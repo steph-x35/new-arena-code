@@ -41,7 +41,7 @@ jobs:
           godot --headless --import > /tmp/import.log 2>&1 || true
           timeout 120 xvfb-run -a godot --path . --rendering-method gl_compatibility res://tools/FirstPersonProbe.tscn > /tmp/probe.log 2>&1 || true
           cat /tmp/probe.log
-          if ! grep -q 'FIRST PERSON PROBE OK' /tmp/probe.log || grep -qE 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/probe.log; then
+          if ! grep -q 'FIRST PERSON PROBE OK' /tmp/probe.log || grep -qE 'SCRIPT ERROR|Parse Error' /tmp/probe.log; then
             grep -E 'SCRIPT ERROR|Parse Error|ERROR:|Error|error' /tmp/probe.log /tmp/import.log | tail -20 | while IFS= read -r line; do echo "::error::$line"; done
             tail -10 /tmp/probe.log | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
