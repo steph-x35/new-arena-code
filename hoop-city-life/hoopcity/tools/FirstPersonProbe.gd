@@ -68,9 +68,9 @@ func _ready() -> void:
 	var bracket_mesh: BoxMesh = bracket.mesh
 	assert(bracket_mesh.size.z > 0.5)
 	# Side-on view shows the board, ring bracket, and pole as one assembly.
-	camera.position = scene.first_person.net_rim + Vector3(3.5, 0.0, -0.2)
+	camera.position = scene.first_person.net_rim + Vector3(2.7, -0.9, 1.0)
 	camera.look_at(scene.first_person.net_rim, Vector3.UP)
-	await get_tree().process_frame
+	for i in 6: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png("/tmp/hoop-side.png")
 	scene.first_person.camera_initialized = false
 	scene.first_person.sync()
