@@ -20,6 +20,8 @@ var court
 var arms: Array[Dictionary] = []
 var net_strands: Array[Dictionary] = []
 var net_rim: Vector3
+var center_logo: MeshInstance3D
+var side_graffiti: Label3D
 var camera_initialized := false
 var view_pos := Vector3.ZERO
 var last_loaded_ball := Vector3.ZERO
@@ -196,6 +198,10 @@ func _add_center_logo(world: Node3D) -> void:
 	var logo := MeshInstance3D.new()
 	logo.mesh = plane
 	logo.position = Vector3(0, 0.052, 0)
+	# Court space: screen right is -Z in 3D; the near sideline is +X.
+	# This is a fixed court marking, never a billboard facing the camera.
+	logo.rotation.y = PI * 0.5
+	center_logo = logo
 	world.add_child(logo)
 
 func _update_lighting() -> void:
@@ -214,6 +220,7 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 	if outdoor:
 		# Low-poly park silhouettes keep the horizon readable without expensive assets.
 		var fence := Color(0.18, 0.22, 0.21)
+		_make_lateral_wall(world, width, length, fence)
 		for side in [-1.0, 1.0]:
 			var z: float = side * (length * 0.5 + 1.3)
 			var night: float = CourtStage.night_amount()
@@ -225,18 +232,6 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 				var bh: float = 5.0 + float((k * 7) % 5) * 1.15
 				var block: Color = Color(0.38, 0.42, 0.50).lerp(Color(0.30, 0.33, 0.42), float((k * 3) % 10) / 10.0).lerp(Color(0.05, 0.06, 0.11), night)
 				_box(world, Vector3(bx, bh * 0.5, z + side * 14.0), Vector3(3.8, bh, 3.0), block)
-			var career_name: String = String(Game.profile.get("name", "")).to_upper().strip_edges()
-			if not career_name.is_empty():
-				var graffiti := Label3D.new()
-				graffiti.text = career_name.left(18)
-				graffiti.font_size = 64
-				graffiti.pixel_size = clampf(0.020 - career_name.length() * 0.00055, 0.010, 0.016)
-				graffiti.modulate = Color(0.92, 0.92, 0.90)
-				graffiti.outline_modulate = Color(0.06, 0.06, 0.07)
-				graffiti.outline_size = 9
-				graffiti.position = Vector3(-3.2, 0.55, z - side * 0.10)
-				if side > 0.0: graffiti.rotation_degrees.y = 180.0
-				world.add_child(graffiti)
 			# Small red, blue and gold street tags echo CourtStage's graffiti.
 			for k in 3:
 				var tag_color: Color = [Color(0.86, 0.25, 0.30), Color(0.25, 0.55, 0.82), Color(0.95, 0.72, 0.20)][k]
@@ -291,6 +286,41 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 			var z: float = side * (length * 0.5 + 1.8)
 			_box(world, Vector3(0, 3.5, z), Vector3(width + 6.0, 7, 0.2), wall)
 			_box(world, Vector3(0, 0.8, z - side * 0.12), Vector3(width + 6.0, 1.6, 0.12), Color(0.13, 0.16, 0.19))
+
+func _make_lateral_wall(world: Node3D, width: float, length: float, fence: Color) -> void:
+	# SoloCourt's graffiti is on negative court-Y: the LEFT of the player
+	# when looking towards the right hoop. It remains fixed in world space.
+	var wall_root := Node3D.new()
+	wall_root.name = "HCLSideWall"
+	wall_root.position = Vector3(-width * 0.5 - 1.3, 0, 0)
+	wall_root.rotation.y = PI * 0.5
+	world.add_child(wall_root)
+	var night: float = CourtStage.night_amount()
+	var wall_col := Color(0.60, 0.58, 0.55).lerp(Color(0.17, 0.18, 0.22), night)
+	_box(wall_root, Vector3(0, 0.48, 0), Vector3(length + 2.6, 0.96, 0.16), wall_col)
+	_fence_mesh(wall_root, length + 2.6, 0)
+	_box(wall_root, Vector3(0, 2.1, 0), Vector3(length + 2.6, 0.07, 0.07), fence)
+	for k in 10:
+		var x: float = -(length + 2.6) * 0.5 + float(k) * (length + 2.6) / 9.0
+		_box(wall_root, Vector3(x, 1.1, 0), Vector3(0.09, 2.2, 0.09), fence)
+	var career_name: String = String(Game.profile.get("name", "")).to_upper().strip_edges()
+	if not career_name.is_empty():
+		var graffiti := Label3D.new()
+		graffiti.name = "CareerGraffiti"
+		graffiti.text = career_name.left(18)
+		graffiti.font_size = 64
+		graffiti.pixel_size = clampf(0.020 - career_name.length() * 0.00055, 0.010, 0.016)
+		graffiti.modulate = Color(0.92, 0.92, 0.90)
+		graffiti.outline_modulate = Color(0.06, 0.06, 0.07)
+		graffiti.outline_size = 9
+		graffiti.position = Vector3(0, 0.55, 0.10)
+		wall_root.add_child(graffiti)
+		side_graffiti = graffiti
+	for k in 6:
+		var tag_color: Color = [Color(0.86, 0.25, 0.30), Color(0.25, 0.55, 0.82), Color(0.95, 0.72, 0.20)][k % 3]
+		var spot := _sphere(wall_root, 0.22, tag_color.darkened(0.15 * night))
+		spot.position = Vector3((-10.0 + float(k) * 4.0) if k < 3 else (-2.0 + float(k) * 4.0), 0.48, 0.09)
+		spot.scale = Vector3(1.25, 0.8, 0.04)
 
 func _fence_mesh(world: Node3D, width: float, z: float) -> void:
 	# A single lightweight wire grid mesh, rather than hundreds of draw calls.
@@ -450,15 +480,16 @@ func _make_hoop(world: Node3D, side: float) -> void:
 		net_rim = Vector3(0, height, rim_z)
 	for i in 12:
 		for row in 3:
-			var strand := _box(world, Vector3.ZERO, Vector3.ONE, Color(0.90, 0.90, 0.84))
-			if side > 0.0:
-				net_strands.append({"mesh": strand, "index": i, "row": row})
-			else:
-				var a := TAU * float(i) / 12.0 + float(row % 2) * TAU / 24.0
-				var b := TAU * float(i) / 12.0 + float((row + 1) % 2) * TAU / 24.0
-				var top := Vector3(cos(a) * lerpf(0.22, 0.14, row / 3.0), height - 0.44 * row / 3.0, rim_z + sin(a) * lerpf(0.22, 0.14, row / 3.0))
-				var bottom := Vector3(cos(b) * lerpf(0.22, 0.14, (row + 1) / 3.0), height - 0.44 * (row + 1) / 3.0, rim_z + sin(b) * lerpf(0.22, 0.14, (row + 1) / 3.0))
-				_segment(strand, top, bottom, 0.008)
+			for direction in [-1.0, 1.0]:
+				var strand := _box(world, Vector3.ZERO, Vector3.ONE, Color(0.90, 0.90, 0.84))
+				if side > 0.0:
+					net_strands.append({"mesh": strand, "index": i, "row": row, "direction": direction})
+				else:
+					var a := TAU * float(i) / 12.0 + direction * float(row % 2) * TAU / 24.0
+					var b := TAU * float(i) / 12.0 + direction * float((row + 1) % 2) * TAU / 24.0
+					var top := Vector3(cos(a) * lerpf(0.22, 0.14, row / 3.0), height - 0.44 * row / 3.0, rim_z + sin(a) * lerpf(0.22, 0.14, row / 3.0))
+					var bottom := Vector3(cos(b) * lerpf(0.22, 0.14, (row + 1) / 3.0), height - 0.44 * (row + 1) / 3.0, rim_z + sin(b) * lerpf(0.22, 0.14, (row + 1) / 3.0))
+					_segment(strand, top, bottom, 0.006)
 
 func _segment(mesh: MeshInstance3D, a: Vector3, b: Vector3, radius: float) -> void:
 	mesh.position = (a + b) * 0.5
@@ -480,22 +511,30 @@ func _limb(mesh: MeshInstance3D, a: Vector3, b: Vector3, radius: float) -> void:
 		mesh.scale = Vector3(radius, radius, maxf(distance * 0.5, 0.001))
 
 func _update_net() -> void:
+	# Swish follows the existing ball/net contact, while a rim hit still gives
+	# the net a shorter residual shake. Visual only: never affects ball physics.
 	var wobble: float = court.net_wobble
 	var contact: Vector2 = court.court_art.solo_net_contact
+	if court.dunk_phase in ["hang", "drop"] and court.dunk_ball_t < 0.55:
+		contact = Vector2(clampf(court.dunk_ball_t / 0.45, 0.0, 1.0), 0.0)
 	for piece in net_strands:
 		var i: int = piece["index"]
 		var row: int = piece["row"]
+		var direction: float = piece["direction"]
 		var endpoints: Array[Vector3] = []
 		for j in 2:
 			var level: float = float(row + j) / 3.0
-			var angle: float = TAU * float(i) / 12.0 + float((row + j) % 2) * TAU / 24.0
-			var flare := 0.0
+			var angle: float = TAU * float(i) / 12.0 + direction * float((row + j) % 2) * TAU / 24.0
+			var push := 0.0
 			if contact.x >= 0.0:
-				flare = maxf(0.0, 1.0 - absf(level - contact.x) * 3.0) * 0.045
-			var r: float = lerpf(0.22, 0.14, level) + flare
-			var sway: float = sin(court.net_t * 8.0 + level * 2.0) * wobble * level * 0.025
-			endpoints.append(net_rim + Vector3(cos(angle) * r + sway, -0.44 * level, sin(angle) * r))
-		_segment(piece["mesh"], endpoints[0], endpoints[1], 0.008)
+				push = maxf(0.0, 1.0 - absf(level - contact.x) * 2.5) * smoothstep(0.0, 0.33, level)
+			# The mouth stays anchored; the middle opens around the ball and
+			# the lower strands pull down, then settle as the 2D reaction fades.
+			var r: float = lerpf(0.22, 0.14, level) + push * 0.075
+			var sway: float = sin(court.net_t * 13.0 + level * 3.0 + angle) * wobble * level * 0.045
+			var sideways: float = contact.y * push * 0.035 if contact.x >= 0.0 else 0.0
+			endpoints.append(net_rim + Vector3(cos(angle) * r + sway + sideways, -0.44 * level - push * 0.045, sin(angle) * r + sway * 0.55))
+		_segment(piece["mesh"], endpoints[0], endpoints[1], 0.006)
 
 func sync() -> void:
 	if not visible or camera == null:
@@ -573,12 +612,14 @@ func sync() -> void:
 
 	var side: float = -1.0 if court.hand_left else 1.0
 	var bounce_phase: float = clampf(1.0 - court._drib_t / 0.42, 0.0, 1.0)
-	var bounce: float = sin(bounce_phase * PI)
-	var ball_x: float = side * 0.40
+	# A parabolic bounce touches the floor exactly with the existing thud;
+	# speed eases to zero at the apex, without speeding the 2D dribble clock.
+	var bounce: float = 4.0 * bounce_phase * (1.0 - bounce_phase)
+	var ball_x: float = side * 0.62
 	if court.trick_t > 0.0:
 		var duration: float = 0.80 if court.trick_kind == "spin" else 0.45
 		var trick_progress: float = clampf(1.0 - court.trick_t / duration, 0.0, 1.0)
-		ball_x = lerpf(-side * 0.40, side * 0.40, smoothstep(0.0, 1.0, trick_progress))
+		ball_x = lerpf(-side * 0.62, side * 0.62, smoothstep(0.0, 1.0, trick_progress))
 		bounce = absf(cos(trick_progress * PI))
 	var hold_position := Vector3(ball_x, -1.48 + 0.78 * bounce, -1.90 + 0.55 * bounce)
 	if court.charging and court.layup_left <= 0.0:

@@ -3,6 +3,7 @@ extends Node2D
 func _ready() -> void:
 	Game.profile = Game.default_profile()
 	Game.profile["last_building"] = "park"
+	Game.profile["name"] = "SAKER"
 	var scene = load("res://src/scenes/SoloCourt.tscn").instantiate()
 	add_child(scene)
 	await get_tree().process_frame
@@ -16,6 +17,9 @@ func _ready() -> void:
 	assert(scene.first_person.hand_ball.visible)
 	assert(scene.first_person.npc_viewports.size() == scene.npcs.size())
 	assert(scene.solo_weather_layer.layer == 11)
+	assert(absf(scene.first_person.center_logo.rotation.y - PI * 0.5) < 0.001)
+	assert(scene.first_person.side_graffiti.text == "SAKER")
+	assert(scene.first_person.side_graffiti.global_position.x < -Court.COURT_H * 0.5 * scene.first_person.SCALE)
 	# Sample the bounce on the same 0.42-second clock as the dribble thud.
 	scene.set_process(false)
 	scene._drib_t = 0.42
@@ -26,11 +30,41 @@ func _ready() -> void:
 	var high: float = scene.first_person.hand_ball.position.y
 	assert(high - low > 0.7)
 	assert(scene.first_person.hand_ball.position.z > -1.5)
+	assert(scene.first_person.hand_ball.position.x > 0.60)
+	scene.hand_left = true
+	scene.first_person.sync()
+	assert(scene.first_person.hand_ball.position.x < -0.60)
+	scene.hand_left = false
+	scene.first_person.sync()
 	assert(scene._first_person_target() == scene.RIM)
 	assert(scene.first_person.arms.size() == 2)
 	assert(scene.first_person.arms[0]["forearm"].position.length() > 0.1)
 	await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png("/tmp/first-person-preview.png")
+	# Look from the 2D near sideline: logo must read upright on the floor.
+	var camera: Camera3D = scene.first_person.camera
+	camera.position = Vector3(4.0, 6.0, 0.0)
+	camera.look_at(Vector3.ZERO, Vector3.UP)
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/hcl-logo.png")
+	camera.position = Vector3(0.0, 1.65, -4.5)
+	camera.look_at(scene.first_person.side_graffiti.global_position, Vector3.UP)
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/hcl-wall.png")
+	scene.first_person.camera_initialized = false
+	scene.first_person.sync()
+	# Verify the swish deformation follows contact without changing physics.
+	scene.net_wobble = 0.0
+	scene.court_art.solo_net_contact = Vector2(-1, 0)
+	scene.first_person._update_net()
+	var strand: MeshInstance3D = scene.first_person.net_strands[0]["mesh"]
+	var resting: Vector3 = strand.position
+	scene.court_art.solo_net_contact = Vector2(0.5, 0.5)
+	scene.first_person._update_net()
+	assert(strand.position.distance_to(resting) > 0.005)
+	assert(scene.first_person.net_strands.size() == 72)
+	scene.court_art.solo_net_contact = Vector2(-1, 0)
+	scene.first_person._update_net()
 	# HCL's real avatar renderer is visible on a billboard, not a block figure.
 	var original_pos: Vector2 = scene.npcs[0]["pos"]
 	var original_state: String = scene.npcs[0]["state"]
