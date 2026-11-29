@@ -66,6 +66,18 @@ func _ready() -> void:
 	scene.ball_live = false
 	scene.solo_loose = false
 	scene.first_person.sync()
+	# A left-handed profile must load on the left; a short tap is still a fake.
+	Game.profile["hand"] = "L"
+	scene._shoot_down()
+	scene.charge = scene.ideal
+	scene.first_person.sync()
+	assert(scene.first_person.hand_ball.position.x < 0.0)
+	scene.charge = 0.08
+	scene._shoot_up()
+	assert(scene.pump_t > 0.0 and not scene.ball_live)
+	Game.profile["hand"] = "R"
+	scene.pump_t = 0.0
+	scene.first_person.sync()
 	# The visual camera actually travels toward the rim and rises in a dunk.
 	scene.dunk_phase = "rise"
 	scene.dunk_rise_t = 0.7

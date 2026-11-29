@@ -6,6 +6,7 @@ var viewport: SubViewport
 var camera: Camera3D
 var ball: MeshInstance3D
 var hand_ball: MeshInstance3D
+var ball_shadow: MeshInstance3D
 var people: Array[Node3D] = []
 var court
 var arms: Array[Dictionary] = []
@@ -89,8 +90,28 @@ func setup(source: Node2D, outdoor: bool) -> void:
 	camera.current = true
 	ball = _sphere(world, 0.125, Color(0.78, 0.32, 0.09))
 	hand_ball = _sphere(camera, 0.125, Color(0.78, 0.32, 0.09))
+	var leather := _ball_material()
+	for sphere in [ball, hand_ball]:
+		sphere.material_override = leather
+		var ball_mesh: SphereMesh = sphere.mesh
+		ball_mesh.radial_segments = 24
+		ball_mesh.rings = 12
 	_ball_seams(ball)
 	_ball_seams(hand_ball)
+	var shadow_mesh := CylinderMesh.new()
+	shadow_mesh.top_radius = 0.18
+	shadow_mesh.bottom_radius = 0.18
+	shadow_mesh.height = 0.005
+	shadow_mesh.radial_segments = 20
+	var shadow_mat := StandardMaterial3D.new()
+	shadow_mat.albedo_color = Color(0.02, 0.025, 0.03, 0.28)
+	shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shadow_mesh.material = shadow_mat
+	ball_shadow = MeshInstance3D.new()
+	ball_shadow.mesh = shadow_mesh
+	ball_shadow.visible = false
+	world.add_child(ball_shadow)
 	# Two articulated arms are driven from the ball/shot/dunk state each frame.
 	var skin: Color = Game.skin_color()
 	for side in [-1.0, 1.0]:
@@ -159,6 +180,16 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 				upper.position = Vector3(x - 0.55, 5.4, tree_z + 0.2 * side)
 	else:
 		var wall := Color(0.29, 0.30, 0.32)
+		# A simple enclosed gym rather than an empty dark horizon.
+		for x_side in [-1.0, 1.0]:
+			var x: float = x_side * (width * 0.5 + 1.8)
+			_box(world, Vector3(x, 3.5, 0), Vector3(0.2, 7.0, length + 4.0), wall)
+			_box(world, Vector3(x - x_side * 0.12, 0.8, 0), Vector3(0.12, 1.6, length + 4.0), Color(0.13, 0.16, 0.19))
+			for z in [-9.0, -3.0, 3.0, 9.0]:
+				_box(world, Vector3(x - x_side * 0.15, 3.8, z), Vector3(0.10, 4.4, 0.18), Color(0.19, 0.20, 0.22))
+		for z in [-9.0, -3.0, 3.0, 9.0]:
+			_box(world, Vector3(0, 6.85, z), Vector3(width + 3.5, 0.12, 0.22), Color(0.18, 0.19, 0.21))
+			_box(world, Vector3(0, 6.70, z), Vector3(3.0, 0.07, 0.35), Color(0.85, 0.84, 0.72))
 		for side in [-1.0, 1.0]:
 			var z: float = side * (length * 0.5 + 1.8)
 			_box(world, Vector3(0, 3.5, z), Vector3(width + 6.0, 7, 0.2), wall)
@@ -184,6 +215,21 @@ func _fence_mesh(world: Node3D, width: float, z: float) -> void:
 	var instance := MeshInstance3D.new()
 	instance.mesh = wires
 	world.add_child(instance)
+
+func _ball_material() -> StandardMaterial3D:
+	# Fine leather-like stipple; the seam geometry remains a separate mesh.
+	var image := Image.create(128, 128, false, Image.FORMAT_RGB8)
+	for y in 128:
+		for x in 128:
+			var n: float = float((x * 83 + y * 71 + x * y * 19) % 37) / 36.0
+			var d: float = 0.84 + n * 0.16
+			image.set_pixel(x, y, Color(0.77 * d, 0.30 * d, 0.075 * d))
+	image.generate_mipmaps()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = ImageTexture.create_from_image(image)
+	mat.roughness = 0.82
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return mat
 
 func _floor_material(outdoor: bool) -> StandardMaterial3D:
 	# Small deterministic repeating texture, generated once; no large image assets.
@@ -423,6 +469,11 @@ func sync() -> void:
 	elif dunk_drop:
 		var fall: float = clampf(court.dunk_ball_t * 1.7, 0.0, 1.0)
 		ball.position = Vector3(0, lerpf(Court.RIM_HEIGHT * SCALE, 0.125, fall * fall), -court.RIM.x * SCALE)
+	ball_shadow.visible = ball.visible
+	if ball.visible:
+		ball_shadow.position = Vector3(ball.position.x, 0.052, ball.position.z)
+		var shadow_size: float = clampf(1.0 - ball.position.y * 0.16, 0.35, 1.0)
+		ball_shadow.scale = Vector3(shadow_size, 1.0, shadow_size)
 
 	var side: float = -1.0 if court.hand_left else 1.0
 	var bounce_phase: float = clampf(1.0 - court._drib_t / 0.42, 0.0, 1.0)
