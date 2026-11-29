@@ -46,7 +46,7 @@ jobs:
           timeout 120 xvfb-run -a stdbuf -oL -eL godot --path . --rendering-method gl_compatibility res://tools/FirstPersonProbe.tscn > /tmp/probe.log 2>&1 || true
           cat /tmp/probe.log
           if ! grep -q 'FIRST PERSON PROBE OK' /tmp/probe.log || grep -qE 'SCRIPT ERROR|Parse Error' /tmp/probe.log; then
-            tail -40 /tmp/probe.log | while IFS= read -r line; do echo "::error::PROBE $line"; done
+            python3 -c "import gzip,base64; print('::error::PROBELOG:' + base64.b64encode(gzip.compress(open('/tmp/probe.log','rb').read())).decode())"
             grep -E 'SCRIPT ERROR|Parse Error|ERROR:|Error|error' /tmp/probe.log | tail -20 | while IFS= read -r line; do echo "::error::$line"; done || true
             tail -10 /tmp/probe.log | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
