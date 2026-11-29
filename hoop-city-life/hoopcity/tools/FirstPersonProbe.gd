@@ -22,6 +22,8 @@ func _ready() -> void:
 	scene.first_person.sync()
 	var high: float = scene.first_person.hand_ball.position.y
 	assert(high - low > 0.7)
+	assert(scene.first_person.hand_ball.position.z > -1.5)
+	assert(scene._first_person_target() == scene.RIM)
 	assert(scene.first_person.arms.size() == 2)
 	assert(scene.first_person.arms[0]["forearm"].position.length() > 0.1)
 	await get_tree().process_frame
@@ -51,6 +53,11 @@ func _ready() -> void:
 	scene.first_person.sync()
 	assert(scene.first_person.ball.visible and not scene.first_person.hand_ball.visible)
 	assert(absf(scene.first_person.ball.position.x - 0.4) < 0.01)
+	scene.solo_loose = true
+	scene._pick_ok = true
+	scene.ball_h = 1.0
+	scene.ball_pos = Vector2(-450, 25)
+	assert(scene._first_person_target() == scene.ball_pos)
 	scene._toggle_first_person()
 	assert(not scene.first_person_on and not scene.first_person.visible)
 	assert(scene.first_person.viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED)

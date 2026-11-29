@@ -78,7 +78,7 @@ func setup(source: Node2D, outdoor: bool) -> void:
 		_arc(world, Vector3(0, 0.058, rim_z), 6.75, side, white)
 		_make_hoop(world, side)
 	camera = Camera3D.new()
-	camera.fov = 78.0
+	camera.fov = 85.0
 	camera.near = 0.05
 	world.add_child(camera)
 	camera.current = true
@@ -307,7 +307,7 @@ func sync() -> void:
 	var toward: Vector2 = (court.RIM - p).normalized()
 	if toward.length_squared() < 0.01:
 		toward = Vector2.RIGHT
-	var near_rim: Vector2 = court.RIM - toward * (0.68 / SCALE)
+	var near_rim: Vector2 = court.RIM - toward * (1.05 / SCALE)
 	var lift := 0.0
 	if court.dunk_phase == "rise":
 		var f: float = court._dunk_prog()
@@ -332,7 +332,9 @@ func sync() -> void:
 	else:
 		view_pos = view_pos.lerp(desired, clampf(delta * 15.0, 0.0, 1.0))
 	camera.position = view_pos
-	var target := Vector3(0, Court.RIM_HEIGHT * SCALE - 0.30, -court.RIM.x * SCALE)
+	var target_court: Vector2 = court._first_person_target()
+	var aim_height: float = 1.65 if court.dunk_phase == "" else Court.RIM_HEIGHT * SCALE - 0.30
+	var target := Vector3(target_court.y * SCALE, aim_height, -target_court.x * SCALE)
 	if Vector2(camera.position.x - target.x, camera.position.z - target.z).length() > 0.05:
 		camera.look_at(target, Vector3.UP)
 
@@ -357,7 +359,7 @@ func sync() -> void:
 		var trick_progress: float = clampf(1.0 - court.trick_t / duration, 0.0, 1.0)
 		ball_x = lerpf(-side * 0.40, side * 0.40, smoothstep(0.0, 1.0, trick_progress))
 		bounce = absf(cos(trick_progress * PI))
-	var hold_position := Vector3(ball_x, -1.48 + 0.78 * bounce, -2.35)
+	var hold_position := Vector3(ball_x, -1.48 + 0.78 * bounce, -1.90 + 0.55 * bounce)
 	if court.charging or court.pump_t > 0.0:
 		hold_position = Vector3(side * 0.10, -0.28, -0.90)
 	elif court.layup_left > 0.0:
@@ -380,7 +382,7 @@ func sync() -> void:
 			elif signf(ball_x) == arm_side:
 				# The hand follows at the top of the bounce, then separates as
 				# the ball falls and returns instead of sticking to it.
-				palm_target = Vector3(ball_x, maxf(hold_position.y + 0.16, -0.98), hold_position.z + 0.10)
+				palm_target = Vector3(ball_x, maxf(hold_position.y + 0.16, -0.90), lerpf(-1.05, hold_position.z + 0.10, smoothstep(0.45, 1.0, bounce)))
 		elif court.dunk_phase == "hang":
 			var grip: Vector3 = camera.to_local(net_rim + Vector3(arm_side * 0.16, 0.02, 0.17))
 			palm_target = grip

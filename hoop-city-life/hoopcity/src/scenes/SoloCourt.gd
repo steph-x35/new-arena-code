@@ -145,6 +145,7 @@ var night_tint: CanvasModulate
 var first_person
 var first_person_on := false
 var btn_view: Button
+var fp_dunk_meter
 
 func _exit_tree() -> void:
 	Sfx.stop_amb()
@@ -323,6 +324,13 @@ func _build_hud() -> void:
 	btn_view.pressed.connect(_toggle_first_person)
 	root.add_child(btn_view)
 	btn_view.visible = not pregame_warmup
+	fp_dunk_meter = preload("res://src/scenes/FirstPersonDunkMeter.gd").new()
+	fp_dunk_meter.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	fp_dunk_meter.position = Vector2(-110, 68)
+	fp_dunk_meter.size = Vector2(220, 36)
+	fp_dunk_meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fp_dunk_meter.visible = false
+	root.add_child(fp_dunk_meter)
 
 	# HALF-COURT GREEN CHALLENGE (v2.40.4): COPPA dorata disegnata a mano
 	# (niente emoji: identica su ogni dispositivo), ALLINEATA sotto Leave —
@@ -356,12 +364,20 @@ func _build_hud() -> void:
 	btn_hc_big.visible = false
 	root.add_child(btn_hc_big)
 
+func _first_person_target() -> Vector2:
+	# On a loose low rebound, look where the player needs to recover the ball.
+	if solo_loose and ball_live and _pick_ok and ball_h < 65.0 and player_pos.distance_to(ball_pos) > 60.0:
+		return ball_pos
+	return RIM
+
 func _toggle_first_person() -> void:
 	if first_person == null:
 		first_person = preload("res://src/scenes/SoloFirstPerson.gd").new()
 		add_child(first_person)
 		first_person.setup(self, outdoor)
 	first_person_on = not first_person_on
+	if not first_person_on and fp_dunk_meter:
+		fp_dunk_meter.visible = false
 	first_person.visible = first_person_on
 	first_person.viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if first_person_on else SubViewport.UPDATE_DISABLED
 	btn_view.text = "VISUALE 2D" if first_person_on else "1ª PERSONA"
@@ -787,7 +803,7 @@ func _process(delta: float) -> void:
 	elif not charging and layup_left <= 0.0 and dunk_phase == "" and not talking:
 		var mv: Vector2 = joystick.output
 		if first_person_on:
-			var forward := (RIM - player_pos).normalized()
+			var forward := (_first_person_target() - player_pos).normalized()
 			if forward.length_squared() < 0.01:
 				forward = Vector2.RIGHT
 			var right := Vector2(-forward.y, forward.x)
@@ -891,6 +907,12 @@ func _process(delta: float) -> void:
 		# but never called, so the arc sat parked in the top-left corner of the
 		# screen while the player shot from wherever he happened to be.
 		_place_meter()
+	if fp_dunk_meter:
+		fp_dunk_meter.visible = first_person_on and dunk_phase == "rise"
+		if fp_dunk_meter.visible:
+			fp_dunk_meter.progress = _dunk_prog()
+			fp_dunk_meter.window = _dunk_window()
+			fp_dunk_meter.queue_redraw()
 	if first_person_on:
 		first_person.sync()
 	queue_redraw()
