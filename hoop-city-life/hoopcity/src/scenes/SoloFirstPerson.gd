@@ -24,6 +24,7 @@ var center_logo: MeshInstance3D
 var side_graffiti: Label3D
 var camera_initialized := false
 var view_pos := Vector3.ZERO
+var view_direction := Vector3.FORWARD
 var last_loaded_ball := Vector3.ZERO
 var shot_release_start := Vector3.ZERO
 var shot_release_world := Vector3.ZERO
@@ -449,7 +450,9 @@ func _make_hoop(world: Node3D, side: float) -> void:
 	var rim_z: float = -side * (Court.COURT_W * 0.5 - Court.FIBA_HOOP_INSET) * SCALE
 	var height: float = Court.RIM_HEIGHT * SCALE
 	_box(world, Vector3(0, height * 0.5, rim_z - side * 0.8), Vector3(0.13, height, 0.13), Color(0.22, 0.23, 0.25))
-	var board_z: float = rim_z - side * 0.30
+	# Match the simulation's ball-centre collision plane at RIM.x + 42:
+	# front face is one ball radius beyond that plane.
+	var board_z: float = rim_z - side * ((42.0 + Court.BALL_R) * SCALE + 0.04)
 	_box(world, Vector3(0, height + 0.45, board_z), Vector3(1.8, 1.05, 0.08), Color(0.79, 0.83, 0.82))
 	# Frame, target square and the short metal support make the basket readable
 	# from distance and close-up without using a heavy imported model.
@@ -570,7 +573,8 @@ func sync() -> void:
 	var desired := Vector3(p.y * SCALE, 1.65 + lift + bob, -p.x * SCALE)
 	if court.dunk_phase == "hang":
 		desired.x += sin(court.hang_swing_t * 2.0) * 0.045
-	if not camera_initialized:
+	var snap_view: bool = not camera_initialized
+	if snap_view:
 		view_pos = desired
 		camera_initialized = true
 	else:
@@ -578,13 +582,22 @@ func sync() -> void:
 	camera.position = view_pos
 	var target_court: Vector2 = court._first_person_target()
 	var target := Vector3(target_court.y * SCALE, 1.65, -target_court.x * SCALE)
-	if court.dunk_phase != "":
-		# Face the hoop from the actual approach side. Looking almost level
-		# leaves the real surroundings beyond the basket in view.
-		var forward := Vector3(toward.y, 0.0, -toward.x).normalized()
-		target = camera.position + forward * 4.0 + Vector3(0, 0.20, 0)
-	if Vector2(camera.position.x - target.x, camera.position.z - target.z).length() > 0.05:
-		camera.look_at(target, Vector3.UP)
+	if court.dunk_phase != "" or court.layup_left > 0.0:
+		# Track the real basket from the player's approach, tilting upward to
+		# see the finish. Position and direction ease back after landing.
+		var rim := Vector3(court.RIM.y * SCALE, Court.RIM_HEIGHT * SCALE + 0.10, -court.RIM.x * SCALE)
+		var horizontal := Vector3(rim.x - view_pos.x, 0.0, rim.z - view_pos.z)
+		if horizontal.length() < 0.18:
+			horizontal = Vector3(toward.y, 0.0, -toward.x) * 0.18
+		target = view_pos + horizontal + Vector3(0.0, maxf(rim.y - view_pos.y, 0.10), 0.0)
+	var look: Vector3 = target - view_pos
+	if look.length_squared() > 0.0025:
+		look = look.normalized()
+		if snap_view or view_direction.length_squared() < 0.1:
+			view_direction = look
+		else:
+			view_direction = view_direction.slerp(look, clampf(delta * 11.0, 0.0, 1.0)).normalized()
+		camera.look_at(view_pos + view_direction, Vector3.UP)
 
 	# Game physics, timing and scoring still belong to SoloCourt. The visual
 	# hands complete a brief release and blend into that existing flight path.

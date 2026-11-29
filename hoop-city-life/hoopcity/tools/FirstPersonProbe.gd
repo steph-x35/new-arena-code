@@ -141,7 +141,9 @@ func _ready() -> void:
 	scene.first_person.sync()
 	var layup_low: float = scene.first_person.hand_ball.position.y
 	scene.layup_left = 0.43
+	scene.first_person.camera_initialized = false
 	scene.first_person.sync()
+	assert(-scene.first_person.camera.global_basis.z.y > 0.25)
 	assert(scene.first_person.hand_ball.position.y > layup_low + 0.6)
 	var weak: Dictionary = scene.first_person.arms[0]
 	assert(weak["palm"].position.y < -0.9)
@@ -169,7 +171,7 @@ func _ready() -> void:
 	assert(scene.first_person.camera.position.y > start_position.y + 0.25)
 	assert(scene.first_person.camera.position.z < start_position.z - 1.0)
 	assert(scene.first_person.camera.position.y < Court.RIM_HEIGHT * scene.first_person.SCALE - 0.3)
-	assert(-scene.first_person.camera.global_basis.z.y >= 0.0)
+	assert(-scene.first_person.camera.global_basis.z.y > 0.15)
 	await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png("/tmp/first-person-dunk.png")
 	scene._dunk_throw()
@@ -190,6 +192,53 @@ func _ready() -> void:
 	scene.ball_h = 1.0
 	scene.ball_pos = Vector2(-450, 25)
 	assert(scene._first_person_target() == scene.ball_pos)
+	# Contact with visible iron produces a small continuous upward rebound.
+	scene.shot_made = false
+	scene.ball_ghost_rim = false
+	scene.through_rim = false
+	scene.ball_live = true
+	scene.ball_recall = false
+	scene.solo_loose = true
+	scene.prev_pos = scene.RIM + Vector2(-18, 0)
+	scene.ball_pos = scene.prev_pos + Vector2(1, 0)
+	scene.prev_h = scene.RIM_HEIGHT + 1.0
+	scene.ball_h = scene.RIM_HEIGHT - 1.0
+	scene.ball_vel = Vector2(140, 0)
+	scene.ball_vh = -240.0
+	var before_iron: Vector2 = scene.ball_pos
+	scene._collide_rim()
+	assert(scene.ball_pos.distance_to(before_iron) < 3.0)
+	assert(scene.ball_vh > 0.0 and scene.ball_vel.x < 0.0)
+	assert(not scene.through_rim)
+	# Backboard contact reflects only inside its visible width.
+	scene.layup_bank = false
+	scene.ball_pos = scene.RIM + Vector2(43, 0)
+	scene.ball_h = scene.RIM_HEIGHT + 20
+	scene.ball_vel = Vector2(180, 30)
+	scene._collide_backboard()
+	assert(scene.ball_vel.x < 0 and absf(scene.ball_pos.x - scene.RIM.x - 42) < 0.01)
+	scene.ball_pos = scene.RIM + Vector2(43, 100)
+	scene.ball_vel = Vector2(180, 0)
+	scene._collide_backboard()
+	assert(scene.ball_vel.x > 0)
+	# Follow an actual missed flight: finite positions, bounded steps, and
+	# dissipating floor bounces without being falsely counted as a swish.
+	scene.ball_ghost_rim = false
+	scene.shot_made = false
+	scene._launch_ball(scene.RIM + Vector2(-300, 0), scene.RIM + Vector2(17, 0))
+	var saw_impact := false
+	for i in 240:
+		var before: Vector2 = scene.ball_pos
+		var previous_height: float = scene.ball_h
+		var previous_vh: float = scene.ball_vh
+		scene._step_ball(1.0 / 60.0)
+		assert(scene.ball_pos.is_finite() and is_finite(scene.ball_h))
+		assert(scene.ball_pos.distance_to(before) < 20.0)
+		assert(scene.ball_h >= 0.0)
+		if previous_vh < 0.0 and scene.ball_vh > 0.0 and previous_height > 1.0:
+			saw_impact = true
+	assert(saw_impact and not scene.through_rim)
+	assert(scene.ball_h < 20.0)
 	scene._toggle_first_person()
 	assert(not scene.first_person_on and not scene.first_person.visible)
 	scene._place_meter()
