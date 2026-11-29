@@ -47,6 +47,20 @@ jobs:
             exit 1
           fi
           test -s /tmp/first-person-preview.png
+      - name: Inspect screenshot for visual review
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PYCODE'
+          import base64, io
+          from PIL import Image
+          image = Image.open('/tmp/first-person-preview.png').convert('RGB')
+          image.thumbnail((480, 270))
+          out = io.BytesIO()
+          image.save(out, format='JPEG', quality=40, optimize=True)
+          text = base64.b64encode(out.getvalue()).decode()
+          for i in range(0, len(text), 6000):
+              print('::notice::FPIMAGE%02d:%s' % (i // 6000, text[i:i+6000]))
+          PYCODE
       - name: Upload screenshot
         uses: actions/upload-artifact@v4
         with:
