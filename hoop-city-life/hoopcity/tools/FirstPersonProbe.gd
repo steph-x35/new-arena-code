@@ -1,7 +1,7 @@
 extends Node2D
 
 func _ready() -> void:
-	print("PROBE START")
+	push_warning("PROBE START")
 	Game.profile = Game.default_profile()
 	Game.profile["last_building"] = "park"
 	Game.profile["name"] = "SAKER"
@@ -9,12 +9,12 @@ func _ready() -> void:
 	add_child(scene)
 	await get_tree().process_frame
 	assert(scene.first_person == null)
-	print("PROBE TOGGLE")
+	push_warning("PROBE TOGGLE")
 	scene._toggle_first_person()
-	print("PROBE CREATED")
+	push_warning("PROBE CREATED")
 	for i in 30:
 		await get_tree().process_frame
-	print("PROBE FRAMES")
+	push_warning("PROBE FRAMES")
 	assert(scene.first_person_on and scene.first_person.visible)
 	assert(scene.first_person.camera.current)
 	assert(not scene.court_art.visible)

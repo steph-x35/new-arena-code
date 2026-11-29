@@ -43,7 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           godot --headless --import > /tmp/import.log 2>&1 || true
-          timeout 240 xvfb-run -a stdbuf -oL -eL godot --path . --rendering-method gl_compatibility res://tools/FirstPersonProbe.tscn > /tmp/probe.log 2>&1 || true
+          timeout 120 xvfb-run -a stdbuf -oL -eL godot --path . --rendering-method gl_compatibility res://tools/FirstPersonProbe.tscn > /tmp/probe.log 2>&1 || true
           cat /tmp/probe.log
           if ! grep -q 'FIRST PERSON PROBE OK' /tmp/probe.log || grep -qE 'SCRIPT ERROR|Parse Error' /tmp/probe.log; then
             tail -40 /tmp/probe.log | while IFS= read -r line; do echo "::error::PROBE $line"; done
