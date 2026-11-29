@@ -146,6 +146,7 @@ var first_person
 var first_person_on := false
 var btn_view: Button
 var fp_dunk_meter
+var solo_weather_layer: CanvasLayer
 
 func _exit_tree() -> void:
 	Sfx.stop_amb()
@@ -212,6 +213,7 @@ func _build_hud() -> void:
 	if outdoor:
 		var rain_l := CanvasLayer.new()
 		rain_l.layer = 8
+		solo_weather_layer = rain_l
 		add_child(rain_l)
 		var rain_c := Control.new()
 		rain_c.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -379,7 +381,9 @@ func _toggle_first_person() -> void:
 	if not first_person_on and fp_dunk_meter:
 		fp_dunk_meter.visible = false
 	first_person.visible = first_person_on
-	first_person.viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if first_person_on else SubViewport.UPDATE_DISABLED
+	first_person.set_rendering(first_person_on)
+	if solo_weather_layer:
+		solo_weather_layer.layer = 11 if first_person_on else 8
 	btn_view.text = "VISUALE 2D" if first_person_on else "1ª PERSONA"
 	if first_person_on:
 		first_person.sync()

@@ -13,6 +13,8 @@ func _ready() -> void:
 	assert(scene.first_person_on and scene.first_person.visible)
 	assert(scene.first_person.camera.current)
 	assert(scene.first_person.hand_ball.visible)
+	assert(scene.first_person.npc_viewports.size() == scene.npcs.size())
+	assert(scene.solo_weather_layer.layer == 11)
 	# Sample the bounce on the same 0.42-second clock as the dribble thud.
 	scene.set_process(false)
 	scene._drib_t = 0.42
@@ -28,6 +30,17 @@ func _ready() -> void:
 	assert(scene.first_person.arms[0]["forearm"].position.length() > 0.1)
 	await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png("/tmp/first-person-preview.png")
+	# HCL's real avatar renderer is visible on a billboard, not a block figure.
+	var original_pos: Vector2 = scene.npcs[0]["pos"]
+	var original_state: String = scene.npcs[0]["state"]
+	scene.npcs[0]["pos"] = Vector2(430, -90)
+	scene.npcs[0]["state"] = "wait"
+	scene.first_person.sync()
+	for i in 5: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/hcl-characters.png")
+	scene.npcs[0]["pos"] = original_pos
+	scene.npcs[0]["state"] = original_state
+	scene.first_person.sync()
 	# Exercise the actual touch actions and the first-person shot pose over time.
 	scene._shoot_down()
 	assert(scene.charging)
@@ -111,5 +124,26 @@ func _ready() -> void:
 	scene._toggle_first_person()
 	assert(not scene.first_person_on and not scene.first_person.visible)
 	assert(scene.first_person.viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+	assert(scene.solo_weather_layer.layer == 8)
+	for vp in scene.first_person.npc_viewports:
+		assert(vp.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+	# Indoor floor must use the selected HCL parquet palette (including black).
+	var old_floor: int = int(Settings.get_v("floor_style", 0))
+	Settings.set_v("floor_style", 1)
+	var material: StandardMaterial3D = scene.first_person._floor_material(false)
+	var sample: Color = material.albedo_texture.get_image().get_pixel(5, 5)
+	assert(sample.r < 0.25 and sample.g < 0.25 and sample.b < 0.25)
+	Settings.set_v("floor_style", old_floor)
+	scene.queue_free()
+	await get_tree().process_frame
+	Game.profile["last_building"] = "court"
+	var indoor = load("res://src/scenes/SoloCourt.tscn").instantiate()
+	add_child(indoor)
+	await get_tree().process_frame
+	assert(not indoor.outdoor)
+	indoor._toggle_first_person()
+	for i in 20: await get_tree().process_frame
+	assert(indoor.first_person.npc_viewports.size() == 2)
+	get_viewport().get_texture().get_image().save_png("/tmp/hcl-indoor.png")
 	print("FIRST PERSON PROBE OK")
 	get_tree().quit()

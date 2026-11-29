@@ -8,6 +8,14 @@ var ball: MeshInstance3D
 var hand_ball: MeshInstance3D
 var ball_shadow: MeshInstance3D
 var people: Array[Node3D] = []
+var npc_viewports: Array[SubViewport] = []
+var npc_drawers: Array[Node2D] = []
+var npc_balls: Array[MeshInstance3D] = []
+var outdoor_view := false
+var sky_colors: ProceduralSkyMaterial
+var sun_light: DirectionalLight3D
+var scene_environment: Environment
+var last_night := -1.0
 var court
 var arms: Array[Dictionary] = []
 var net_strands: Array[Dictionary] = []
@@ -22,6 +30,7 @@ var had_shot_load := false
 
 func setup(source: Node2D, outdoor: bool) -> void:
 	court = source
+	outdoor_view = outdoor
 	layer = 10
 	var container := SubViewportContainer.new()
 	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -40,6 +49,7 @@ func setup(source: Node2D, outdoor: bool) -> void:
 	if outdoor:
 		var sky := Sky.new()
 		var sky_material := ProceduralSkyMaterial.new()
+		sky_colors = sky_material
 		sky_material.sky_top_color = Color(0.24, 0.43, 0.65)
 		sky_material.sky_horizon_color = Color(0.75, 0.83, 0.86)
 		sky_material.ground_bottom_color = Color(0.25, 0.34, 0.22)
@@ -54,8 +64,10 @@ func setup(source: Node2D, outdoor: bool) -> void:
 	environment.ambient_light_color = Color(0.85, 0.88, 0.93)
 	environment.ambient_light_energy = 0.9
 	env.environment = environment
+	scene_environment = environment
 	world.add_child(env)
 	var sun := DirectionalLight3D.new()
+	sun_light = sun
 	sun.rotation_degrees = Vector3(-55, -35, 0)
 	sun.light_energy = 0.8
 	world.add_child(sun)
@@ -72,9 +84,15 @@ func setup(source: Node2D, outdoor: bool) -> void:
 		_box(world, Vector3(0, 0.05, z), Vector3(width, 0.01, 0.045), white)
 	# Court markings and key: readable references for distance and positioning.
 	_circle(world, Vector3(0, 0.056, 0), 1.8, white)
+	_add_center_logo(world)
 	for side in [-1.0, 1.0]:
 		var end_z: float = -side * length * 0.5
 		var free_z: float = end_z + side * 5.8
+		var floor_col: Color = Color(0.44, 0.46, 0.50) if outdoor else CourtStage.floor_colours()["base"]
+		var paint_col: Color = Color(0.20, 0.42, 0.38, 0.75) if outdoor else CourtStage.floor_colours()["paint"]
+		var painted: Color = floor_col.blend(paint_col)
+		painted.a = 1.0
+		_box(world, Vector3(0, 0.044, (end_z + free_z) * 0.5), Vector3(4.90, 0.008, 5.8), painted)
 		for x in [-2.45, 2.45]:
 			_box(world, Vector3(x, 0.056, (end_z + free_z) * 0.5), Vector3(0.045, 0.01, 5.8), white)
 		_box(world, Vector3(0, 0.056, free_z), Vector3(4.9, 0.01, 0.045), white)
@@ -133,20 +151,64 @@ func setup(source: Node2D, outdoor: bool) -> void:
 	for i in mini(court.npcs.size(), 3):
 		var person := Node3D.new()
 		world.add_child(person)
-		var look: Dictionary = court.npcs[i]["look"]
-		var skin_color: Color = look.get("skin", Color(0.65, 0.43, 0.31))
-		_box(person, Vector3(0, 1.14, 0), Vector3(0.40, 0.55, 0.24), look.get("jersey", Color(0.18, 0.40, 0.72)))
-		_box(person, Vector3(0, 0.78, 0), Vector3(0.41, 0.24, 0.24), look.get("shorts", Color(0.12, 0.13, 0.16)))
-		var head := _sphere(person, 0.16, skin_color)
-		head.position.y = 1.60
-		var hair := _sphere(person, 0.16, look.get("hair", Color(0.1, 0.08, 0.06)))
-		hair.position.y = 1.71
-		hair.scale = Vector3(1.03, 0.42, 1.03)
-		for limb_side in [-1.0, 1.0]:
-			_box(person, Vector3(limb_side * 0.27, 1.10, 0), Vector3(0.12, 0.53, 0.14), skin_color)
-			_box(person, Vector3(limb_side * 0.11, 0.37, 0), Vector3(0.15, 0.65, 0.17), skin_color)
-			_box(person, Vector3(limb_side * 0.11, 0.05, -0.05), Vector3(0.17, 0.10, 0.30), look.get("shoes", Color.WHITE))
+		# Render the actual HCL avatar/animations instead of anonymous 3D blocks.
+		var character_view := SubViewport.new()
+		character_view.size = Vector2i(160, 160)
+		character_view.transparent_bg = true
+		character_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		viewport.add_child(character_view)
+		var character = preload("res://src/scenes/Solo3DAvatar.gd").new()
+		character.court = court
+		character.npc_index = i
+		character_view.add_child(character)
+		npc_viewports.append(character_view)
+		npc_drawers.append(character)
+		var sprite := Sprite3D.new()
+		sprite.texture = character_view.get_texture()
+		sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sprite.pixel_size = 0.0115
+		sprite.position.y = 0.86
+		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+		person.add_child(sprite)
 		people.append(person)
+		var npc_ball := _sphere(world, 0.125, Color(0.78, 0.32, 0.09))
+		npc_ball.material_override = leather
+		_ball_seams(npc_ball)
+		npc_ball.visible = false
+		npc_balls.append(npc_ball)
+	_update_lighting()
+
+func set_rendering(enabled: bool) -> void:
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if enabled else SubViewport.UPDATE_DISABLED
+	for i in npc_viewports.size():
+		npc_viewports[i].render_target_update_mode = SubViewport.UPDATE_ALWAYS if enabled else SubViewport.UPDATE_DISABLED
+		npc_drawers[i].set_process(enabled)
+
+func _add_center_logo(world: Node3D) -> void:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(2.5, 2.5)
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = load("res://assets/center_logo.png")
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.roughness = 1.0
+	plane.material = material
+	var logo := MeshInstance3D.new()
+	logo.mesh = plane
+	logo.position = Vector3(0, 0.052, 0)
+	world.add_child(logo)
+
+func _update_lighting() -> void:
+	if not outdoor_view or sky_colors == null:
+		return
+	var night: float = CourtStage.night_amount()
+	if absf(night - last_night) < 0.01:
+		return
+	last_night = night
+	sky_colors.sky_top_color = Color(0.32, 0.54, 0.74).lerp(Color(0.045, 0.06, 0.14), night)
+	sky_colors.sky_horizon_color = Color(0.68, 0.80, 0.88).lerp(Color(0.18, 0.16, 0.22), night)
+	sun_light.light_energy = lerpf(0.8, 0.35, night)
+	scene_environment.ambient_light_energy = lerpf(0.9, 0.65, night)
 
 func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -> void:
 	if outdoor:
@@ -154,6 +216,27 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 		var fence := Color(0.18, 0.22, 0.21)
 		for side in [-1.0, 1.0]:
 			var z: float = side * (length * 0.5 + 1.3)
+			var night: float = CourtStage.night_amount()
+			var wall_col := Color(0.60, 0.58, 0.55).lerp(Color(0.17, 0.18, 0.22), night)
+			_box(world, Vector3(0, 0.48, z), Vector3(width + 1.7, 0.96, 0.16), wall_col)
+			# The same muted city-block palette used by CourtStage.
+			for k in 9:
+				var bx: float = -18.0 + float(k) * 4.5
+				var bh: float = 5.0 + float((k * 7) % 5) * 1.15
+				var block: Color = Color(0.38, 0.42, 0.50).lerp(Color(0.30, 0.33, 0.42), float((k * 3) % 10) / 10.0).lerp(Color(0.05, 0.06, 0.11), night)
+				_box(world, Vector3(bx, bh * 0.5, z + side * 14.0), Vector3(3.8, bh, 3.0), block)
+			var career_name: String = String(Game.profile.get("name", "")).to_upper().strip_edges()
+			if not career_name.is_empty():
+				var graffiti := Label3D.new()
+				graffiti.text = career_name.left(18)
+				graffiti.font_size = 48
+				graffiti.pixel_size = 0.008
+				graffiti.modulate = Color(0.92, 0.92, 0.90)
+				graffiti.outline_modulate = Color(0.06, 0.06, 0.07)
+				graffiti.outline_size = 9
+				graffiti.position = Vector3(-3.2, 0.55, z - side * 0.10)
+				if side > 0.0: graffiti.rotation_degrees.y = 180.0
+				world.add_child(graffiti)
 			for i in 7:
 				var x: float = -width * 0.5 - 0.8 + i * (width + 1.6) / 6.0
 				_box(world, Vector3(x, 1.1, z), Vector3(0.09, 2.2, 0.09), fence)
@@ -173,11 +256,19 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 				var x: float = -12.0 + float(i) * 6.0
 				var tree_z: float = z + side * (3.5 + float(i % 2))
 				_box(world, Vector3(x, 1.9, tree_z), Vector3(0.35, 3.8, 0.35), Color(0.34, 0.24, 0.17))
-				var canopy := _sphere(world, 1.55, Color(0.20 + 0.025 * i, 0.41 + 0.02 * i, 0.23))
-				canopy.position = Vector3(x, 4.5, tree_z)
-				canopy.scale = Vector3(1.15, 0.80, 0.90)
-				var upper := _sphere(world, 1.2, Color(0.22 + 0.025 * i, 0.44 + 0.02 * i, 0.23))
-				upper.position = Vector3(x - 0.55, 5.4, tree_z + 0.2 * side)
+				var foliage: float = WeatherArt.foliage()
+				if foliage > 0.05:
+					var leaf: Color = WeatherArt.leaf_color().lerp(Color(0.04, 0.08, 0.07), night)
+					var canopy := _sphere(world, 1.55, leaf)
+					canopy.position = Vector3(x, 4.5, tree_z)
+					canopy.scale = Vector3(1.15, 0.80, 0.90) * lerpf(0.35, 1.0, foliage)
+					var upper := _sphere(world, 1.2, leaf.lightened(0.08))
+					upper.position = Vector3(x - 0.55, 5.4, tree_z + 0.2 * side)
+					upper.scale = Vector3.ONE * lerpf(0.35, 1.0, foliage)
+				else:
+					for branch in [-1.0, 1.0]:
+						var limb := _box(world, Vector3(x + branch * 0.35, 4.0, tree_z), Vector3(0.11, 1.15, 0.11), Color(0.32, 0.23, 0.15))
+						limb.rotation_degrees.z = branch * 35.0
 	else:
 		var wall := Color(0.29, 0.30, 0.32)
 		# A simple enclosed gym rather than an empty dark horizon.
@@ -234,20 +325,19 @@ func _ball_material() -> StandardMaterial3D:
 func _floor_material(outdoor: bool) -> StandardMaterial3D:
 	# Small deterministic repeating texture, generated once; no large image assets.
 	var img := Image.create(256, 256, false, Image.FORMAT_RGB8)
+	var colours: Dictionary = CourtStage.floor_colours()
+	var base: Color = Color(0.44, 0.46, 0.50) if outdoor else colours["base"]
+	var alternate: Color = Color(0.42, 0.44, 0.48) if outdoor else colours["plank"]
 	for y in 256:
 		for x in 256:
 			var noise: float = float((x * 73 + y * 151 + x * y * 17) % 29) / 28.0
-			var c: Color
-			if outdoor:
-				var grain := 0.27 + noise * 0.07
-				c = Color(grain * 0.91, grain, grain * 0.95)
-			else:
-				var plank: int = x / 32
-				var grain := 0.42 + noise * 0.035 + float((plank * 7) % 5) * 0.012
-				if x % 32 < 2 or (y + (plank % 2) * 64) % 128 < 2:
-					grain *= 0.65
-				c = Color(grain * 1.16, grain * 0.78, grain * 0.50)
+			var c: Color = base if (x / 32) % 2 == 0 else alternate
+			c = c * (0.94 + noise * 0.12)
+			if not outdoor and (x % 32 < 2 or (y + ((x / 32) % 2) * 64) % 128 < 2):
+				c = c.darkened(0.16)
+			c.a = 1.0
 			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = ImageTexture.create_from_image(img)
 	material.uv1_scale = Vector3(5.0, 8.0, 1.0)
@@ -551,6 +641,23 @@ func sync() -> void:
 		arm["palm"].rotation_degrees.x = wrist_angle
 
 	_update_net()
+	_update_lighting()
 	for i in mini(people.size(), court.npcs.size()):
-		var npc_pos: Vector2 = court.npcs[i]["pos"]
+		var n: Dictionary = court.npcs[i]
+		var npc_pos: Vector2 = n["pos"]
 		people[i].position = Vector3(npc_pos.y * SCALE, 0, -npc_pos.x * SCALE)
+		var state: String = n["state"]
+		npc_balls[i].visible = state in ["shoot", "fall", "chase"]
+		if state == "shoot":
+			var t: float = clampf(float(n["t"]), 0.0, 1.0)
+			var q: Vector2 = npc_pos.lerp(court.LEFT_RIM, t)
+			var height: float = lerpf(1.2, Court.RIM_HEIGHT * SCALE, t) + sin(t * PI) * 2.0
+			npc_balls[i].position = Vector3(q.y * SCALE, height, -q.x * SCALE)
+		elif state == "fall":
+			var t: float = clampf(float(n["t"]) / 0.9, 0.0, 1.0)
+			var q: Vector2 = court.LEFT_RIM.lerp(Vector2(n["target"]), minf(t / 0.65, 1.0))
+			var height: float = lerpf(Court.RIM_HEIGHT * SCALE, 0.125, minf(t / 0.65, 1.0)) + sin(clampf((t - 0.65) / 0.35, 0.0, 1.0) * PI) * 0.35
+			npc_balls[i].position = Vector3(q.y * SCALE, height, -q.x * SCALE)
+		elif state == "chase":
+			var q: Vector2 = n["target"]
+			npc_balls[i].position = Vector3(q.y * SCALE, 0.125, -q.x * SCALE)
