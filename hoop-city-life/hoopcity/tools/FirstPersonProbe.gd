@@ -28,6 +28,44 @@ func _ready() -> void:
 	assert(scene.first_person.arms[0]["forearm"].position.length() > 0.1)
 	await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png("/tmp/first-person-preview.png")
+	# Exercise the actual touch actions and the first-person shot pose over time.
+	scene._shoot_down()
+	assert(scene.charging)
+	scene.charge = 0.20
+	scene.first_person.sync()
+	var pocket: Vector3 = scene.first_person.hand_ball.position
+	scene.charge = scene.ideal
+	scene.first_person.sync()
+	var loaded: Vector3 = scene.first_person.hand_ball.position
+	assert(loaded.y > pocket.y + 0.2)
+	assert(scene.first_person.hand_ball.visible)
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/shot-load.png")
+	scene._shoot_up()
+	assert(scene.ball_live and scene.shot_anim > 0.0)
+	var game_ball_pos: Vector2 = scene.ball_pos
+	scene.shot_anim = 0.06
+	scene.first_person.sync()
+	assert(scene.first_person.hand_ball.visible and not scene.first_person.ball.visible)
+	assert(scene.ball_pos == game_ball_pos)
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/shot-release.png")
+	scene.shot_anim = 0.18
+	scene.first_person.sync()
+	assert(scene.first_person.ball.visible and not scene.first_person.hand_ball.visible)
+	var shooting_arm: Dictionary = scene.first_person.arms[0] if Game.shooting_hand() < 0.0 else scene.first_person.arms[1]
+	var extended: Vector3 = shooting_arm["palm"].position
+	assert(extended.y > 0.1)
+	assert(shooting_arm["palm"].rotation_degrees.x < -30.0)
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/shot-follow.png")
+	scene.shot_anim = 0.85
+	scene.first_person.sync()
+	assert(shooting_arm["palm"].position.y < -0.90)
+	scene.shot_anim = 0.0
+	scene.ball_live = false
+	scene.solo_loose = false
+	scene.first_person.sync()
 	# The visual camera actually travels toward the rim and rises in a dunk.
 	scene.dunk_phase = "rise"
 	scene.dunk_rise_t = 0.7

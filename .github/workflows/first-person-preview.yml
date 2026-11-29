@@ -77,6 +77,45 @@ jobs:
           for i in range(0, len(text), 3000):
               print('::notice::DUNKIMAGE%02d:%s' % (i // 3000, text[i:i+3000]))
           PYCODE
+      - name: Inspect shot-load screenshot
+        run: |
+          python3 - <<'PYCODE'
+          import base64, io
+          from PIL import Image
+          image = Image.open('/tmp/shot-load.png').convert('RGB')
+          image.thumbnail((480, 270))
+          out = io.BytesIO()
+          image.save(out, format='JPEG', quality=40, optimize=True)
+          text = base64.b64encode(out.getvalue()).decode()
+          for i in range(0, len(text), 3000):
+              print('::notice::SHOTLOAD%02d:%s' % (i // 3000, text[i:i+3000]))
+          PYCODE
+      - name: Inspect shot-release screenshot
+        run: |
+          python3 - <<'PYCODE'
+          import base64, io
+          from PIL import Image
+          image = Image.open('/tmp/shot-release.png').convert('RGB')
+          image.thumbnail((480, 270))
+          out = io.BytesIO()
+          image.save(out, format='JPEG', quality=40, optimize=True)
+          text = base64.b64encode(out.getvalue()).decode()
+          for i in range(0, len(text), 3000):
+              print('::notice::SHOTRELEASE%02d:%s' % (i // 3000, text[i:i+3000]))
+          PYCODE
+      - name: Inspect shot-follow screenshot
+        run: |
+          python3 - <<'PYCODE'
+          import base64, io
+          from PIL import Image
+          image = Image.open('/tmp/shot-follow.png').convert('RGB')
+          image.thumbnail((480, 270))
+          out = io.BytesIO()
+          image.save(out, format='JPEG', quality=40, optimize=True)
+          text = base64.b64encode(out.getvalue()).decode()
+          for i in range(0, len(text), 3000):
+              print('::notice::SHOTFOLLOW%02d:%s' % (i // 3000, text[i:i+3000]))
+          PYCODE
       - name: Upload screenshot
         uses: actions/upload-artifact@v4
         with:

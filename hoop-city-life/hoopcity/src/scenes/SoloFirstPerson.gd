@@ -13,6 +13,11 @@ var net_strands: Array[Dictionary] = []
 var net_rim: Vector3
 var camera_initialized := false
 var view_pos := Vector3.ZERO
+var last_loaded_ball := Vector3.ZERO
+var shot_release_start := Vector3.ZERO
+var shot_release_world := Vector3.ZERO
+var shot_visual_active := false
+var had_shot_load := false
 
 func setup(source: Node2D, outdoor: bool) -> void:
 	court = source
@@ -99,6 +104,10 @@ func setup(source: Node2D, outdoor: bool) -> void:
 			finger.scale = Vector3(0.72, 0.75, 2.2)
 			finger.position = Vector3((float(i) - 1.5) * 0.04, 0.0, -0.09)
 			fingers.append(finger)
+		var thumb := _sphere(palm, 0.031, skin)
+		thumb.scale = Vector3(0.8, 0.7, 1.65)
+		thumb.position = Vector3(-side * 0.095, -0.005, -0.015)
+		thumb.rotation_degrees.y = side * 35.0
 		arms.append({"side": side, "upper": upper, "forearm": forearm, "palm": palm})
 	for i in mini(court.npcs.size(), 3):
 		var person := Node3D.new()
@@ -128,6 +137,17 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 				var x: float = -width * 0.5 - 0.8 + i * (width + 1.6) / 6.0
 				_box(world, Vector3(x, 1.1, z), Vector3(0.09, 2.2, 0.09), fence)
 			_box(world, Vector3(0, 2.1, z), Vector3(width + 1.7, 0.07, 0.07), fence)
+			_box(world, Vector3(0, 0.12, z), Vector3(width + 1.7, 0.05, 0.05), fence)
+			_fence_mesh(world, width + 1.6, z)
+			# Benches and floodlights sit behind the fence, not on the court.
+			for bx in [-5.4, 5.4]:
+				var bz: float = z + side * 1.35
+				_box(world, Vector3(bx, 0.50, bz), Vector3(2.0, 0.12, 0.48), Color(0.37, 0.28, 0.20))
+				_box(world, Vector3(bx, 0.95, bz + side * 0.19), Vector3(2.0, 0.55, 0.10), Color(0.35, 0.26, 0.18))
+				for dx in [-0.75, 0.75]:
+					_box(world, Vector3(bx + dx, 0.23, bz), Vector3(0.08, 0.46, 0.08), fence)
+				_box(world, Vector3(bx * 1.7, 3.2, bz + side * 1.4), Vector3(0.12, 6.4, 0.12), fence)
+				_box(world, Vector3(bx * 1.7, 6.3, bz + side * 1.4), Vector3(0.75, 0.28, 0.28), Color(0.80, 0.82, 0.77))
 			for i in 5:
 				var x: float = -12.0 + float(i) * 6.0
 				var tree_z: float = z + side * (3.5 + float(i % 2))
@@ -143,6 +163,27 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 			var z: float = side * (length * 0.5 + 1.8)
 			_box(world, Vector3(0, 3.5, z), Vector3(width + 6.0, 7, 0.2), wall)
 			_box(world, Vector3(0, 0.8, z - side * 0.12), Vector3(width + 6.0, 1.6, 0.12), Color(0.13, 0.16, 0.19))
+
+func _fence_mesh(world: Node3D, width: float, z: float) -> void:
+	# A single lightweight wire grid mesh, rather than hundreds of draw calls.
+	var wires := ImmediateMesh.new()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.31, 0.34, 0.32, 0.48)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	wires.surface_begin(Mesh.PRIMITIVE_LINES, mat)
+	for i in 57:
+		var x: float = -width * 0.5 + width * float(i) / 56.0
+		wires.surface_add_vertex(Vector3(x, 0.15, z))
+		wires.surface_add_vertex(Vector3(x, 2.1, z))
+	for i in 9:
+		var y: float = 0.15 + float(i) * 0.24
+		wires.surface_add_vertex(Vector3(-width * 0.5, y, z))
+		wires.surface_add_vertex(Vector3(width * 0.5, y, z))
+	wires.surface_end()
+	var instance := MeshInstance3D.new()
+	instance.mesh = wires
+	world.add_child(instance)
 
 func _floor_material(outdoor: bool) -> StandardMaterial3D:
 	# Small deterministic repeating texture, generated once; no large image assets.
@@ -234,7 +275,23 @@ func _make_hoop(world: Node3D, side: float) -> void:
 	var rim_z: float = -side * (Court.COURT_W * 0.5 - Court.FIBA_HOOP_INSET) * SCALE
 	var height: float = Court.RIM_HEIGHT * SCALE
 	_box(world, Vector3(0, height * 0.5, rim_z - side * 0.8), Vector3(0.13, height, 0.13), Color(0.22, 0.23, 0.25))
-	_box(world, Vector3(0, height + 0.45, rim_z - side * 0.30), Vector3(1.8, 1.05, 0.08), Color(0.83, 0.86, 0.85))
+	var board_z: float = rim_z - side * 0.30
+	_box(world, Vector3(0, height + 0.45, board_z), Vector3(1.8, 1.05, 0.08), Color(0.79, 0.83, 0.82))
+	# Frame, target square and the short metal support make the basket readable
+	# from distance and close-up without using a heavy imported model.
+	var front_z: float = board_z + side * 0.047
+	var frame := Color(0.22, 0.25, 0.27)
+	for x in [-0.90, 0.90]:
+		_box(world, Vector3(x, height + 0.45, front_z), Vector3(0.035, 1.08, 0.015), frame)
+	for y in [height - 0.075, height + 0.975]:
+		_box(world, Vector3(0, y, front_z), Vector3(1.83, 0.035, 0.015), frame)
+	var mark := Color(0.93, 0.93, 0.88)
+	for x in [-0.29, 0.29]:
+		_box(world, Vector3(x, height + 0.23, front_z + side * 0.01), Vector3(0.025, 0.42, 0.015), mark)
+	for y in [height + 0.03, height + 0.43]:
+		_box(world, Vector3(0, y, front_z + side * 0.01), Vector3(0.60, 0.025, 0.015), mark)
+	_box(world, Vector3(0, height - 0.05, rim_z - side * 0.16), Vector3(0.15, 0.10, 0.38), frame)
+	_box(world, Vector3(0, 0.52, rim_z - side * 0.80), Vector3(0.28, 1.04, 0.28), Color(0.18, 0.22, 0.28))
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.21
 	ring.outer_radius = 0.24
@@ -338,13 +395,30 @@ func sync() -> void:
 	if Vector2(camera.position.x - target.x, camera.position.z - target.z).length() > 0.05:
 		camera.look_at(target, Vector3.UP)
 
-	# Physical game ball remains in court space; during a dunk the existing
-	# 2D animation owns the throw-through until it becomes a live rebound.
+	# Game physics, timing and scoring still belong to SoloCourt. The visual
+	# hands complete a brief release and blend into that existing flight path.
+	var is_jump_shot: bool = court.shot_anim > 0.0 and court.dunk_phase == "" and court.layup_left <= 0.0
+	var shooting_side: float = -1.0 if Game.shooting_hand() < 0.0 else 1.0
+	if is_jump_shot and not shot_visual_active:
+		shot_release_start = last_loaded_ball if had_shot_load else Vector3(shooting_side * 0.24, 0.02, -0.88)
+		var release_tip := Vector3(shooting_side * 0.17, 0.28, -1.08)
+		shot_release_world = camera.to_global(release_tip)
+		shot_visual_active = true
+	elif not is_jump_shot:
+		shot_visual_active = false
+		if not court.charging:
+			had_shot_load = false
+	var in_hand_release: bool = is_jump_shot and court.shot_anim < 0.12
 	var dunk_drop: bool = court.dunk_phase in ["hang", "drop"] and not court.ball_live
-	ball.visible = court.ball_live or court.ball_recall or dunk_drop
-	hand_ball.visible = not ball.visible and not court.solo_loose
+	ball.visible = (court.ball_live or court.ball_recall or dunk_drop) and not in_hand_release
+	hand_ball.visible = (not ball.visible and not court.solo_loose) or in_hand_release
 	if court.ball_live or court.ball_recall:
-		ball.position = Vector3(court.ball_pos.y * SCALE, maxf(court.ball_h * SCALE, 0.125), -court.ball_pos.x * SCALE)
+		var real_ball := Vector3(court.ball_pos.y * SCALE, maxf(court.ball_h * SCALE, 0.125), -court.ball_pos.x * SCALE)
+		if is_jump_shot and court.shot_anim < 0.32:
+			var blend: float = smoothstep(0.12, 0.32, court.shot_anim)
+			ball.position = shot_release_world.lerp(real_ball, blend)
+		else:
+			ball.position = real_ball
 		ball.rotation.z = court.ball_spin
 	elif dunk_drop:
 		var fall: float = clampf(court.dunk_ball_t * 1.7, 0.0, 1.0)
@@ -360,38 +434,71 @@ func sync() -> void:
 		ball_x = lerpf(-side * 0.40, side * 0.40, smoothstep(0.0, 1.0, trick_progress))
 		bounce = absf(cos(trick_progress * PI))
 	var hold_position := Vector3(ball_x, -1.48 + 0.78 * bounce, -1.90 + 0.55 * bounce)
-	if court.charging or court.pump_t > 0.0:
-		hold_position = Vector3(side * 0.10, -0.28, -0.90)
+	if court.charging and court.layup_left <= 0.0:
+		# Gather at the strong side, then lift to the set point by the face.
+		var load: float = clampf(court.charge / maxf(court.ideal * 0.85, 0.20), 0.0, 1.0)
+		var gather := Vector3(shooting_side * 0.40, -0.72, -1.12)
+		var pocket := Vector3(shooting_side * 0.28, -0.32, -0.91)
+		var set_point := Vector3(shooting_side * 0.23, 0.06, -0.84)
+		if load < 0.42:
+			hold_position = gather.lerp(pocket, smoothstep(0.0, 0.42, load))
+		else:
+			hold_position = pocket.lerp(set_point, smoothstep(0.42, 1.0, load))
+		last_loaded_ball = hold_position
+		had_shot_load = true
+	elif court.pump_t > 0.0:
+		var fake: float = 1.0 - absf((1.0 - court.pump_t / 0.35) * 2.0 - 1.0)
+		hold_position = Vector3(shooting_side * 0.31, lerpf(-0.62, -0.05, fake), -0.95)
+	elif in_hand_release:
+		var extend: float = smoothstep(0.0, 0.12, court.shot_anim)
+		hold_position = shot_release_start.lerp(Vector3(shooting_side * 0.17, 0.28, -1.08), extend)
 	elif court.layup_left > 0.0:
-		hold_position = Vector3(side * 0.22, -0.12, -0.95)
+		hold_position = Vector3(shooting_side * 0.22, -0.12, -0.95)
 	elif court.dunk_phase == "rise":
 		var f: float = smoothstep(0.0, 1.0, court._dunk_prog())
 		hold_position = Vector3(side * lerpf(0.38, 0.16, f), lerpf(-0.65, 0.32, f), lerpf(-1.15, -0.85, f))
+
 	hand_ball.position = hold_position
 	hand_ball.rotation.z = court.dribble_t * 0.7
 
 	for arm in arms:
 		var arm_side: float = arm["side"]
-		var shoulder := Vector3(arm_side * 0.54, -0.88, -0.50)
-		var palm_target := Vector3(arm_side * 0.42, -0.98, -1.15)
-		if hand_ball.visible:
+		var strong: bool = arm_side == shooting_side
+		var shoulder := Vector3(arm_side * 0.50, -0.88, -0.48)
+		var rest := Vector3(arm_side * 0.42, -1.04, -0.95)
+		var palm_target := rest
+		var wrist_angle := 0.0
+		if is_jump_shot:
+			var elapsed: float = court.shot_anim
+			var start_hand: Vector3 = shot_release_start + (Vector3(0, -0.13, 0.04) if strong else Vector3(arm_side * 0.14, -0.02, 0.03))
+			var follow := Vector3(shooting_side * 0.17, 0.20, -1.04)
+			if strong:
+				var extension: float = smoothstep(0.0, 0.14, elapsed)
+				palm_target = start_hand.lerp(follow, extension)
+				wrist_angle = -45.0 * smoothstep(0.08, 0.22, elapsed)
+				var settle: float = smoothstep(0.42, 0.88, elapsed)
+				palm_target = palm_target.lerp(rest, settle)
+				wrist_angle *= 1.0 - settle
+			else:
+				palm_target = start_hand.lerp(rest, smoothstep(0.06, 0.45, elapsed))
+		elif hand_ball.visible:
 			if court.charging or court.pump_t > 0.0 or court.layup_left > 0.0:
-				palm_target = hold_position + Vector3(arm_side * 0.17, -0.02, 0.05)
+				# Shooting hand supports under/behind the ball; guide hand is
+				# on its side and does not push it on release.
+				palm_target = hold_position + (Vector3(0, -0.13, 0.04) if strong else Vector3(arm_side * 0.14, -0.02, 0.03))
 			elif court.dunk_phase == "rise":
 				palm_target = hold_position + Vector3(arm_side * 0.15, -0.02, 0.04)
 			elif signf(ball_x) == arm_side:
-				# The hand follows at the top of the bounce, then separates as
-				# the ball falls and returns instead of sticking to it.
 				palm_target = Vector3(ball_x, maxf(hold_position.y + 0.16, -0.90), lerpf(-1.05, hold_position.z + 0.10, smoothstep(0.45, 1.0, bounce)))
 		elif court.dunk_phase == "hang":
 			var grip: Vector3 = camera.to_local(net_rim + Vector3(arm_side * 0.16, 0.02, 0.17))
 			palm_target = grip
-		elif court.shot_anim > 0.0 and court.shot_anim < 0.32:
-			palm_target = Vector3(arm_side * 0.18, 0.10, -0.90)
 		var elbow: Vector3 = shoulder.lerp(palm_target, 0.50) + Vector3(arm_side * 0.08, -0.12, 0.10)
 		_limb(arm["upper"], shoulder, elbow, 0.10)
 		_limb(arm["forearm"], elbow, palm_target, 0.075)
 		arm["palm"].position = palm_target
+		arm["palm"].rotation_degrees.x = wrist_angle
+
 	_update_net()
 	for i in mini(people.size(), court.npcs.size()):
 		var npc_pos: Vector2 = court.npcs[i]["pos"]
