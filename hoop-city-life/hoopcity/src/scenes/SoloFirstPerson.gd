@@ -46,7 +46,15 @@ func setup(source: Node2D, outdoor: bool) -> void:
 		_box(world, Vector3(x, 0.05, 0), Vector3(0.045, 0.01, length), white)
 	for z in [-length / 2.0, 0.0, length / 2.0]:
 		_box(world, Vector3(0, 0.05, z), Vector3(width, 0.01, 0.045), white)
+	# Court markings and key: readable references for distance and positioning.
+	_circle(world, Vector3(0, 0.056, 0), 1.8, white)
 	for side in [-1.0, 1.0]:
+		var end_z: float = -side * length * 0.5
+		var free_z: float = end_z + side * 5.8
+		for x in [-2.45, 2.45]:
+			_box(world, Vector3(x, 0.056, (end_z + free_z) * 0.5), Vector3(0.045, 0.01, 5.8), white)
+		_box(world, Vector3(0, 0.056, free_z), Vector3(4.9, 0.01, 0.045), white)
+		_circle(world, Vector3(0, 0.057, free_z), 1.8, white)
 		_make_hoop(world, side)
 	camera = Camera3D.new()
 	camera.fov = 78.0
@@ -55,20 +63,22 @@ func setup(source: Node2D, outdoor: bool) -> void:
 	camera.current = true
 	ball = _sphere(world, 0.15, Color(0.78, 0.32, 0.09))
 	hand_ball = _sphere(camera, 0.15, Color(0.78, 0.32, 0.09))
+	_ball_seams(ball)
+	_ball_seams(hand_ball)
 	# Simple first-person hand; the prototype does not change the avatar.
 	var hand := _sphere(camera, 0.12, Color(0.66, 0.42, 0.29))
 	hand.position = Vector3(0.48, -0.43, -0.77)
-	if outdoor:
-		for i in 3:
-			var person := Node3D.new()
-			world.add_child(person)
-			_box(person, Vector3(0, 0.95, 0), Vector3(0.4, 0.9, 0.22), [Color(0.16, 0.45, 0.85), Color(0.72, 0.20, 0.22), Color(0.20, 0.55, 0.30)][i])
-			var head := _sphere(person, 0.16, Color(0.65, 0.43, 0.31))
-			head.position.y = 1.55
-			_box(person, Vector3(-0.11, 0.25, 0), Vector3(0.15, 0.5, 0.18), Color(0.12, 0.13, 0.16))
-			_box(person, Vector3(0.11, 0.25, 0), Vector3(0.15, 0.5, 0.18), Color(0.12, 0.13, 0.16))
-			people.append(person)
-
+	var arm := _box(camera, Vector3(0.65, -0.65, -0.77), Vector3(0.20, 0.50, 0.20), Color(0.66, 0.42, 0.29))
+	arm.rotation_degrees.z = -25
+	for i in (3 if outdoor else 2):
+		var person := Node3D.new()
+		world.add_child(person)
+		_box(person, Vector3(0, 0.95, 0), Vector3(0.4, 0.9, 0.22), [Color(0.16, 0.45, 0.85), Color(0.72, 0.20, 0.22), Color(0.20, 0.55, 0.30)][i])
+		var head := _sphere(person, 0.16, Color(0.65, 0.43, 0.31))
+		head.position.y = 1.55
+		_box(person, Vector3(-0.11, 0.25, 0), Vector3(0.15, 0.5, 0.18), Color(0.12, 0.13, 0.16))
+		_box(person, Vector3(0.11, 0.25, 0), Vector3(0.15, 0.5, 0.18), Color(0.12, 0.13, 0.16))
+		people.append(person)
 func _material(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
@@ -97,6 +107,32 @@ func _sphere(parent: Node3D, radius: float, color: Color) -> MeshInstance3D:
 	parent.add_child(instance)
 	return instance
 
+func _line(parent: Node3D, a: Vector3, b: Vector3, thickness: float, color: Color) -> void:
+	var mid := (a + b) * 0.5
+	var line := _box(parent, mid, Vector3(thickness, thickness, a.distance_to(b)), color)
+	if a.distance_to(b) > 0.001:
+		line.look_at(b, Vector3.UP if absf((b - a).normalized().y) < 0.99 else Vector3.FORWARD)
+
+func _circle(parent: Node3D, center: Vector3, radius: float, color: Color) -> void:
+	for i in 36:
+		var a := TAU * float(i) / 36.0
+		var b := TAU * float(i + 1) / 36.0
+		_line(parent, center + Vector3(cos(a) * radius, 0, sin(a) * radius), center + Vector3(cos(b) * radius, 0, sin(b) * radius), 0.04, color)
+
+func _ball_seams(parent: Node3D) -> void:
+	for i in 3:
+		var mesh := TorusMesh.new()
+		mesh.inner_radius = 0.149
+		mesh.outer_radius = 0.153
+		mesh.rings = 24
+		mesh.ring_segments = 5
+		mesh.material = _material(Color(0.12, 0.08, 0.06))
+		var seam := MeshInstance3D.new()
+		seam.mesh = mesh
+		if i == 1: seam.rotation_degrees.x = 90
+		if i == 2: seam.rotation_degrees.z = 90
+		parent.add_child(seam)
+
 func _make_hoop(world: Node3D, side: float) -> void:
 	var rim_z: float = -side * (Court.COURT_W * 0.5 - Court.FIBA_HOOP_INSET) * SCALE
 	var height: float = Court.RIM_HEIGHT * SCALE
@@ -112,6 +148,14 @@ func _make_hoop(world: Node3D, side: float) -> void:
 	rim.mesh = ring
 	rim.position = Vector3(0, height, rim_z)
 	world.add_child(rim)
+	# Light, tapered net: enough detail to read a made basket without a heavy mesh.
+	var net_color := Color(0.91, 0.91, 0.85)
+	for i in 12:
+		var a := TAU * float(i) / 12.0
+		var b := TAU * float(i + 1) / 12.0
+		var top := Vector3(cos(a) * 0.22, height, rim_z + sin(a) * 0.22)
+		var bottom := Vector3(cos(b) * 0.14, height - 0.42, rim_z + sin(b) * 0.14)
+		_line(world, top, bottom, 0.012, net_color)
 
 func sync() -> void:
 	if not visible or camera == null:

@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   build-web:
+    if: ${{ !startsWith(github.event.head_commit.message, 'test-preview:') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

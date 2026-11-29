@@ -1,0 +1,76 @@
+name: First person Android preview
+on:
+  push:
+    paths:
+      - 'hoop-city-life/hoopcity/tools/FirstPersonProbe.gd'
+      - '.github/workflows/first-person-preview.yml'
+permissions:
+  contents: write
+jobs:
+  preview:
+    if: startsWith(github.event.head_commit.message, 'test-preview:')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Godot and Android export templates
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri
+          curl -fLsS https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          sudo install /tmp/godot/Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+          curl -fLsS https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -o /tmp/templates.zip
+          unzip -q /tmp/templates.zip -d /tmp/godot-templates
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
+          cp -r /tmp/godot-templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
+      - name: Configure separate preview app
+        run: |
+          mkdir -p ~/.config/godot
+          cp hoop-city-life/.config/godot/editor_settings-4.3.tres ~/.config/godot/editor_settings-4.tres
+          sed -i "s|export/android/java_sdk_path = .*|export/android/java_sdk_path = \"$JAVA_HOME\"|; s|export/android/android_sdk_path = .*|export/android/android_sdk_path = \"$ANDROID_HOME\"|; s|export/android/debug_keystore = .*|export/android/debug_keystore = \"$GITHUB_WORKSPACE/hoop-city-life/hoopcity/keystore/debug.keystore\"|" ~/.config/godot/editor_settings-4.tres
+          sed -i 's/package\/unique_name="com.example.hoopcity"/package\/unique_name="com.example.hoopcity.firstpersonpreview"/; s/package\/name="Hoop City Life"/package\/name="HCL Prima Persona Prova"/' hoop-city-life/hoopcity/export_presets.cfg
+      - name: Import and test actual 3D view
+        working-directory: hoop-city-life/hoopcity
+        run: |
+          set -euo pipefail
+          godot --headless --import > /tmp/import.log 2>&1
+          xvfb-run -a godot --path . --rendering-method gl_compatibility res://tools/FirstPersonProbe.tscn > /tmp/probe.log 2>&1
+          cat /tmp/probe.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/probe.log; then exit 1; fi
+          grep -q 'FIRST PERSON PROBE OK' /tmp/probe.log
+          test -s /tmp/first-person-preview.png
+      - name: Upload screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: first-person-screenshot
+          path: /tmp/first-person-preview.png
+      - name: Build separate Android APK
+        working-directory: hoop-city-life/hoopcity
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          godot --headless --export-release Android build/HCL-Prima-Persona-Prova.apk > /tmp/export.log 2>&1 || { cat /tmp/export.log; exit 1; }
+          test -s build/HCL-Prima-Persona-Prova.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/HCL-Prima-Persona-Prova.apk
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HCL-Prima-Persona-Prova
+          path: hoop-city-life/hoopcity/build/HCL-Prima-Persona-Prova.apk
+          retention-days: 7
+      - name: Make preview APK downloadable
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag=hcl-first-person-7af9a30a
+          file=hoop-city-life/hoopcity/build/HCL-Prima-Persona-Prova.apk
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$file" --clobber
+          else
+            gh release create "$tag" "$file" --target "$GITHUB_SHA" --prerelease --latest=false --title 'Hoop City - prima persona (prova)' --notes 'APK sperimentale separato: non sostituisce la versione ufficiale. Il profilo di prova è separato.'
+          fi
