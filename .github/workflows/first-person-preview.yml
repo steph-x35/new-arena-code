@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'hoop-city-life/hoopcity/tools/FirstPersonProbe.gd'
+      - 'hoop-city-life/hoopcity/src/scenes/SoloFirstPerson.gd'
       - '.github/workflows/first-person-preview.yml'
 permissions:
   contents: write
