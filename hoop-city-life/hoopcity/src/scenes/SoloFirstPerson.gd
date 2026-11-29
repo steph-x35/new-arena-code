@@ -229,14 +229,20 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 			if not career_name.is_empty():
 				var graffiti := Label3D.new()
 				graffiti.text = career_name.left(18)
-				graffiti.font_size = 48
-				graffiti.pixel_size = 0.008
+				graffiti.font_size = 64
+				graffiti.pixel_size = clampf(0.020 - career_name.length() * 0.00055, 0.010, 0.016)
 				graffiti.modulate = Color(0.92, 0.92, 0.90)
 				graffiti.outline_modulate = Color(0.06, 0.06, 0.07)
 				graffiti.outline_size = 9
 				graffiti.position = Vector3(-3.2, 0.55, z - side * 0.10)
 				if side > 0.0: graffiti.rotation_degrees.y = 180.0
 				world.add_child(graffiti)
+			# Small red, blue and gold street tags echo CourtStage's graffiti.
+			for k in 3:
+				var tag_color: Color = [Color(0.86, 0.25, 0.30), Color(0.25, 0.55, 0.82), Color(0.95, 0.72, 0.20)][k]
+				var spot := _sphere(world, 0.22, tag_color.darkened(0.15 * night))
+				spot.position = Vector3(1.0 + float(k) * 2.2, 0.48, z - side * 0.09)
+				spot.scale = Vector3(1.25, 0.8, 0.04)
 			for i in 7:
 				var x: float = -width * 0.5 - 0.8 + i * (width + 1.6) / 6.0
 				_box(world, Vector3(x, 1.1, z), Vector3(0.09, 2.2, 0.09), fence)

@@ -12,6 +12,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 	assert(scene.first_person_on and scene.first_person.visible)
 	assert(scene.first_person.camera.current)
+	assert(not scene.court_art.visible)
 	assert(scene.first_person.hand_ball.visible)
 	assert(scene.first_person.npc_viewports.size() == scene.npcs.size())
 	assert(scene.solo_weather_layer.layer == 11)
@@ -123,6 +124,7 @@ func _ready() -> void:
 	assert(scene._first_person_target() == scene.ball_pos)
 	scene._toggle_first_person()
 	assert(not scene.first_person_on and not scene.first_person.visible)
+	assert(scene.court_art.visible)
 	assert(scene.first_person.viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED)
 	assert(scene.solo_weather_layer.layer == 8)
 	for vp in scene.first_person.npc_viewports:

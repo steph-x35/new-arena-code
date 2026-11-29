@@ -381,7 +381,10 @@ func _toggle_first_person() -> void:
 	if not first_person_on and fp_dunk_meter:
 		fp_dunk_meter.visible = false
 	first_person.visible = first_person_on
+	# The 3D view covers the 2D artwork; skip its redraw while it is hidden.
+	court_art.visible = not first_person_on
 	first_person.set_rendering(first_person_on)
+	queue_redraw()
 	if solo_weather_layer:
 		solo_weather_layer.layer = 11 if first_person_on else 8
 	btn_view.text = "VISUALE 2D" if first_person_on else "1ª PERSONA"
@@ -1689,6 +1692,8 @@ func _end_session() -> void:
 
 # ------------------------------------------------------------------ drawing
 func _draw() -> void:
+	if first_person_on:
+		return
 	_draw_graffiti()
 	_draw_npcs()
 	_draw_player()
