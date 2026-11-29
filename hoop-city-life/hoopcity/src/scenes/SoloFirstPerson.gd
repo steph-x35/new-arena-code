@@ -449,10 +449,14 @@ func _ball_seams(parent: Node3D) -> void:
 func _make_hoop(world: Node3D, side: float) -> void:
 	var rim_z: float = -side * (Court.COURT_W * 0.5 - Court.FIBA_HOOP_INSET) * SCALE
 	var height: float = Court.RIM_HEIGHT * SCALE
-	_box(world, Vector3(0, height * 0.5, rim_z - side * 0.8), Vector3(0.13, height, 0.13), Color(0.22, 0.23, 0.25))
 	# Match the simulation's ball-centre collision plane at RIM.x + 42:
 	# front face is one ball radius beyond that plane.
 	var board_z: float = rim_z - side * ((42.0 + Court.BALL_R) * SCALE + 0.04)
+	var pole_z: float = board_z - side * 0.52
+	_box(world, Vector3(0, height * 0.5, pole_z), Vector3(0.13, height, 0.13), Color(0.22, 0.23, 0.25))
+	# Continuous supports: the board connects to the pole and the iron is
+	# bolted to the board, with no floating or cut-off pieces from the side.
+	_box(world, Vector3(0, height + 0.05, (pole_z + board_z) * 0.5), Vector3(0.16, 0.14, absf(pole_z - board_z) + 0.12), Color(0.22, 0.23, 0.25))
 	_box(world, Vector3(0, height + 0.45, board_z), Vector3(1.8, 1.05, 0.08), Color(0.79, 0.83, 0.82))
 	# Frame, target square and the short metal support make the basket readable
 	# from distance and close-up without using a heavy imported model.
@@ -467,8 +471,10 @@ func _make_hoop(world: Node3D, side: float) -> void:
 		_box(world, Vector3(x, height + 0.23, front_z + side * 0.01), Vector3(0.025, 0.42, 0.015), mark)
 	for y in [height + 0.03, height + 0.43]:
 		_box(world, Vector3(0, y, front_z + side * 0.01), Vector3(0.60, 0.025, 0.015), mark)
-	_box(world, Vector3(0, height - 0.05, rim_z - side * 0.16), Vector3(0.15, 0.10, 0.38), frame)
-	_box(world, Vector3(0, 0.52, rim_z - side * 0.80), Vector3(0.28, 1.04, 0.28), Color(0.18, 0.22, 0.28))
+	var rim_back: float = rim_z - side * 0.20
+	var bracket := _box(world, Vector3(0, height - 0.015, (rim_back + front_z) * 0.5), Vector3(0.15, 0.08, absf(rim_back - front_z) + 0.04), frame)
+	bracket.name = "RimBracketRight" if side > 0.0 else "RimBracketLeft"
+	_box(world, Vector3(0, 0.52, pole_z), Vector3(0.28, 1.04, 0.28), Color(0.18, 0.22, 0.28))
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.21
 	ring.outer_radius = 0.24
@@ -620,7 +626,7 @@ func sync() -> void:
 	ball.visible = (court.ball_live or court.ball_recall or dunk_drop) and not in_hand_release
 	hand_ball.visible = (not ball.visible and not court.solo_loose) or in_hand_release
 	if court.ball_live or court.ball_recall:
-		var real_ball := Vector3(court.ball_pos.y * SCALE, maxf(court.ball_h * SCALE, 0.125), -court.ball_pos.x * SCALE)
+		var real_ball := Vector3(court.ball_pos.y * SCALE, maxf(court.ball_h, 0.0) * SCALE + 0.125, -court.ball_pos.x * SCALE)
 		if layup_active and court.layup_left <= 0.42:
 			var blend: float = smoothstep(0.0, 0.18, 0.42 - court.layup_left)
 			ball.position = camera.to_global(layup_tip).lerp(real_ball, blend)
@@ -640,10 +646,8 @@ func sync() -> void:
 		ball_shadow.scale = Vector3(shadow_size, 1.0, shadow_size)
 
 	var side: float = -1.0 if court.hand_left else 1.0
-	var bounce_phase: float = clampf(1.0 - court._drib_t / 0.42, 0.0, 1.0)
-	# A parabolic bounce touches the floor exactly with the existing thud;
-	# speed eases to zero at the apex, without speeding the 2D dribble clock.
-	var bounce: float = 4.0 * bounce_phase * (1.0 - bounce_phase)
+	# Exact same phase and cadence as Avatar.DRIBBLE in the 2D court.
+	var bounce: float = absf(sin(court.dribble_t * 1.15))
 	var ball_x: float = side * 0.62
 	if court.trick_t > 0.0:
 		var duration: float = 0.80 if court.trick_kind == "spin" else 0.45

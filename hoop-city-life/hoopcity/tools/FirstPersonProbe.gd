@@ -20,12 +20,12 @@ func _ready() -> void:
 	assert(absf(scene.first_person.center_logo.rotation.y - PI * 0.5) < 0.001)
 	assert(scene.first_person.side_graffiti.text == "SAKER")
 	assert(scene.first_person.side_graffiti.global_position.x < -Court.COURT_H * 0.5 * scene.first_person.SCALE)
-	# Sample the bounce on the same 0.42-second clock as the dribble thud.
+	# Exactly the same phase as the 2D Avatar dribble.
 	scene.set_process(false)
-	scene._drib_t = 0.42
+	scene.dribble_t = 0.0
 	scene.first_person.sync()
 	var low: float = scene.first_person.hand_ball.position.y
-	scene._drib_t = 0.21
+	scene.dribble_t = PI / (2.0 * 1.15)
 	scene.first_person.sync()
 	var high: float = scene.first_person.hand_ball.position.y
 	assert(high - low > 0.7)
@@ -63,6 +63,17 @@ func _ready() -> void:
 	scene.first_person._update_net()
 	assert(strand.position.distance_to(resting) > 0.005)
 	assert(scene.first_person.net_strands.size() == 72)
+	var bracket: MeshInstance3D = scene.first_person.viewport.find_child("RimBracketRight", true, false)
+	assert(bracket != null)
+	var bracket_mesh: BoxMesh = bracket.mesh
+	assert(bracket_mesh.size.z > 0.5)
+	# Side-on view shows the board, ring bracket, and pole as one assembly.
+	camera.position = scene.first_person.net_rim + Vector3(3.5, 0.0, -0.2)
+	camera.look_at(scene.first_person.net_rim, Vector3.UP)
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/hoop-side.png")
+	scene.first_person.camera_initialized = false
+	scene.first_person.sync()
 	scene.court_art.solo_net_contact = Vector2(-1, 0)
 	scene.first_person._update_net()
 	# HCL's real avatar renderer is visible on a billboard, not a block figure.
@@ -176,6 +187,7 @@ func _ready() -> void:
 	get_viewport().get_texture().get_image().save_png("/tmp/first-person-dunk.png")
 	scene._dunk_throw()
 	assert(scene.fp_make_effect.kind == "dunk")
+	assert(scene.dunk_physical_ball and scene.ball_live and scene.ball_vh < 0.0)
 	scene.dunk_phase = "hang"
 	scene.dunk_ball_t = 0.15
 	scene.first_person.sync()
@@ -239,6 +251,30 @@ func _ready() -> void:
 			saw_impact = true
 	assert(saw_impact and not scene.through_rim)
 	assert(scene.ball_h < 20.0)
+	# Falling from rim height yields multiple genuine rebounds, with the
+	# rendered ball lifting smoothly above its radius at the floor.
+	scene.ball_live = true
+	scene.solo_loose = true
+	scene.first_floor_contact = false
+	scene.floor_pickup_delay = 0.0
+	scene.ball_pos = scene.RIM + Vector2(-120, 0)
+	scene.ball_h = scene.RIM_HEIGHT
+	scene.ball_vh = 0.0
+	scene.ball_vel = Vector2(20, 0)
+	var bounces := 0
+	var max_after_first := 0.0
+	for i in 150:
+		var v_before: float = scene.ball_vh
+		scene._step_ball(1.0 / 60.0)
+		if v_before < -60.0 and scene.ball_vh > 0.0:
+			bounces += 1
+		if bounces == 1:
+			max_after_first = maxf(max_after_first, scene.ball_h)
+	assert(bounces >= 2 and max_after_first > 40.0)
+	scene.ball_h = 4.0
+	scene.shot_anim = 0.0
+	scene.first_person.sync()
+	assert(absf(scene.first_person.ball.position.y - (0.125 + 4.0 * scene.first_person.SCALE)) < 0.001)
 	scene._toggle_first_person()
 	assert(not scene.first_person_on and not scene.first_person.visible)
 	scene._place_meter()

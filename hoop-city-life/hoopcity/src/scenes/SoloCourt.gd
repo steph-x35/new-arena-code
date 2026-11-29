@@ -86,6 +86,9 @@ var prev_h := 0.0
 # che resta com'e'.)
 var solo_loose := false
 var _pick_ok := false
+var first_floor_contact := false
+var floor_pickup_delay := 0.0
+var dunk_physical_ball := false
 var _shot_ms := 0
 var ball_recall := false
 var _recall_t := 0.0
@@ -489,7 +492,7 @@ func _update_npcs(delta: float) -> void:
 			"rebound":
 				# Wait at the basket the user shoots at, not behind the shooter.
 				var goal: Vector2 = RIM + Vector2(-90.0, 65.0)
-				if solo_loose and ball_live and _pick_ok:
+				if solo_loose and ball_live and _pick_ok and floor_pickup_delay <= 0.0 and dunk_phase == "":
 					goal = ball_pos
 					if Vector2(n["pos"]).distance_to(goal) < 65.0 and ball_h < 90.0:
 						_recall_ball()
@@ -649,7 +652,9 @@ func _talk_to_nearby() -> void:
 		later.pressed.connect(func(): overlay.queue_free()))
 
 func _process(delta: float) -> void:
+	var old_dribble_phase: float = dribble_t
 	dribble_t += delta * 4.2
+	floor_pickup_delay = maxf(0.0, floor_pickup_delay - delta)
 	net_t += delta
 	net_wobble = HoopArt.decay(net_wobble, delta)
 	trick_t = maxf(trick_t - delta, 0.0)
@@ -746,7 +751,7 @@ func _process(delta: float) -> void:
 	# cammandoci sopra. Se si ferma fuori dalla zona raggiungibile, rotola
 	# piano dentro (cosi' non ce n'e' mai una impossibile da prendere).
 	if solo_loose and not ball_recall:
-		if ball_live and _pick_ok and ball_h < 90.0 \
+		if ball_live and _pick_ok and ball_h < 90.0 and floor_pickup_delay <= 0.0 and dunk_phase == "" \
 		and player_pos.distance_to(ball_pos) < 85.0:
 			_pickup_loose()
 		elif ball_live and ball_settled > 0.8 \
@@ -808,9 +813,8 @@ func _process(delta: float) -> void:
 		Sfx.squeak()
 	_prev_mv = mv_now
 	if not ball_live and dunk_phase == "" and shot_anim <= 0.0 and not charging:
-		_drib_t -= delta
-		if _drib_t <= 0.0:
-			_drib_t = 0.42
+		# The sound crosses the same floor-contact phase as the 2D ball.
+		if floori(old_dribble_phase * 1.15 / PI) != floori(dribble_t * 1.15 / PI):
 			Sfx.dribble_thud()
 	if shot_anim > 0.0:
 		shot_anim += delta
@@ -874,7 +878,7 @@ func _process(delta: float) -> void:
 			Sfx.play("body", -6.0, randf_range(0.90, 1.0))
 			# ANCHE LA SCHIACCIATA LASCIA LA PALLA A TERRA: cade da sotto il
 			# ferro e aspetta, come ogni altro tiro.
-			if not hc_mode:
+			if not hc_mode and not dunk_physical_ball:
 				solo_loose = true
 				_pick_ok = false
 				_shot_ms = int(Time.get_ticks_msec())
@@ -1288,6 +1292,7 @@ func _dunk_tap() -> void:
 ## until the dunk button is released.
 func _start_dunk() -> void:
 	dunk_phase = "rise"
+	dunk_physical_ball = false
 	dunk_anim = 0.0
 	dunk_timed = ""
 	dunk_ball_t = 0.0
@@ -1320,6 +1325,23 @@ func _dunk_throw() -> void:
 	_drain_energy(-1.6)
 	session_score += 2
 	dunk_ball_t = 0.0
+	if first_person_on and not hc_mode:
+		# The ball drops through the net into the same live floor physics as
+		# every shot; do not replace it with a new ball on landing.
+		dunk_physical_ball = true
+		solo_loose = true
+		_pick_ok = false
+		first_floor_contact = false
+		floor_pickup_delay = 0.0
+		_shot_ms = int(Time.get_ticks_msec())
+		ball_pos = RIM
+		ball_h = RIM_HEIGHT - 12.0
+		ball_vel = Vector2.ZERO
+		ball_vh = -110.0
+		ball_settled = 0.0
+		ball_live = true
+		ball_ghost_rim = true
+		through_rim = true
 	# VERDETTO DEL TEMPO: al campetto non c'e' nessuno che stoppa, quindi la
 	# schiacciata va sempre dentro — ma solo quella a tempo e' "pulita".
 	if dunk_timed == "":
@@ -1503,6 +1525,8 @@ func _shoot_up() -> void:
 ## The parabola is exact (no drag), so a green release always drops in.
 func _launch_ball(from: Vector2, aim: Vector2) -> void:
 	ball_pos = from
+	first_floor_contact = false
+	floor_pickup_delay = 0.0
 	ball_h = 55.0
 	ball_live = true
 	ball_settled = 0.0
@@ -1530,7 +1554,7 @@ func _step_ball(delta: float) -> void:
 		ball_h += ball_vh * h
 		_collide_rim()
 		_collide_backboard()
-		_collide_floor()
+		_collide_floor(h)
 		_keep_ball_in_play()
 	ball_spin += ball_vel.x * delta * 0.024
 
@@ -1569,7 +1593,8 @@ func _step_net_contact(delta: float) -> void:
 
 func _collide_rim() -> void:
 	if ball_h <= RIM_HEIGHT and prev_h >= RIM_HEIGHT and ball_vh < 0.0:
-		_pick_ok = true
+		if not first_person_on:
+			_pick_ok = true
 		var span: float = prev_h - ball_h
 		var f: float = 0.0 if span <= 0.0 else (prev_h - RIM_HEIGHT) / span
 		var cx: float = lerpf(prev_pos.x, ball_pos.x, clampf(f, 0.0, 1.0))
@@ -1656,17 +1681,25 @@ func _collide_backboard() -> void:
 			if court_art != null and court_art.has_method("rim_fx"):
 				court_art.rim_fx("iron", RIM)
 
-func _collide_floor() -> void:
+func _collide_floor(step: float) -> void:
 	if ball_h <= 0.0:
 		ball_h = 0.0
 		_pick_ok = true
-		if absf(ball_vh) > 60.0:
-			ball_vh = -absf(ball_vh) * 0.58
-			ball_vel *= 0.86
+		if not first_floor_contact:
+			first_floor_contact = true
+			# Let the first bounce be seen, even if the shooter is under it.
+			floor_pickup_delay = 0.38 if first_person_on else 0.0
+		if ball_vh < -60.0:
+			ball_vh = -ball_vh * 0.70
+			ball_vel *= 0.87
+			ball_settled = 0.0
+			Sfx.dribble_thud()
 		else:
 			ball_vh = 0.0
-			ball_vel *= 0.90
-			ball_settled += 0.016
+			# Time-based rolling friction and settled timer, independent of FPS
+			# and of the number of collision substeps.
+			ball_vel *= pow(0.25, step)
+			ball_settled += step
 
 func _end_session() -> void:
 	if session_over:
@@ -2201,7 +2234,7 @@ func _draw_player() -> void:
 		_draw_ball_at(bpos, BALL_R)
 
 	# Dunk ball dropping through the net while the player hangs.
-	if dunk_phase == "hang" or dunk_phase == "drop":
+	if (dunk_phase == "hang" or dunk_phase == "drop") and not dunk_physical_ball:
 		# the made dunk drops through the net and lands at the centre of the
 		# short baseline, under the stanchion -- not at the dunker's feet
 		var f: float = clampf(dunk_ball_t * 1.7, 0.0, 1.0)
