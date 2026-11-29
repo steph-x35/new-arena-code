@@ -42,6 +42,7 @@ func setup(source: Node2D, outdoor: bool) -> void:
 	var width := Court.COURT_H * SCALE
 	var length := Court.COURT_W * SCALE
 	var white := Color(0.88, 0.88, 0.80)
+	_make_backdrop(world, outdoor, width, length)
 	for x in [-width / 2.0, width / 2.0]:
 		_box(world, Vector3(x, 0.05, 0), Vector3(0.045, 0.01, length), white)
 	for z in [-length / 2.0, 0.0, length / 2.0]:
@@ -66,9 +67,10 @@ func setup(source: Node2D, outdoor: bool) -> void:
 	_ball_seams(ball)
 	_ball_seams(hand_ball)
 	# Simple first-person hand; the prototype does not change the avatar.
-	var hand := _sphere(camera, 0.12, Color(0.66, 0.42, 0.29))
-	hand.position = Vector3(0.48, -0.43, -0.77)
-	var arm := _box(camera, Vector3(0.65, -0.65, -0.77), Vector3(0.20, 0.50, 0.20), Color(0.66, 0.42, 0.29))
+	var skin: Color = Game.skin_color()
+	var hand := _sphere(camera, 0.12, skin)
+	hand.position = Vector3(0.31, -0.43, -0.77)
+	var arm := _box(camera, Vector3(0.48, -0.65, -0.77), Vector3(0.20, 0.50, 0.20), skin)
 	arm.rotation_degrees.z = -25
 	for i in (3 if outdoor else 2):
 		var person := Node3D.new()
@@ -79,6 +81,30 @@ func setup(source: Node2D, outdoor: bool) -> void:
 		_box(person, Vector3(-0.11, 0.25, 0), Vector3(0.15, 0.5, 0.18), Color(0.12, 0.13, 0.16))
 		_box(person, Vector3(0.11, 0.25, 0), Vector3(0.15, 0.5, 0.18), Color(0.12, 0.13, 0.16))
 		people.append(person)
+
+func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -> void:
+	if outdoor:
+		# Low-poly park silhouettes keep the horizon readable without expensive assets.
+		var fence := Color(0.18, 0.22, 0.21)
+		for side in [-1.0, 1.0]:
+			var z: float = side * (length * 0.5 + 1.3)
+			for i in 7:
+				var x: float = -width * 0.5 - 0.8 + i * (width + 1.6) / 6.0
+				_box(world, Vector3(x, 1.1, z), Vector3(0.09, 2.2, 0.09), fence)
+			_box(world, Vector3(0, 2.1, z), Vector3(width + 1.7, 0.07, 0.07), fence)
+			for i in 5:
+				var x: float = -12.0 + float(i) * 6.0
+				var tree_z: float = z + side * (3.5 + float(i % 2))
+				_box(world, Vector3(x, 1.9, tree_z), Vector3(0.35, 3.8, 0.35), Color(0.34, 0.24, 0.17))
+				var canopy := _sphere(world, 1.55, Color(0.20 + 0.025 * i, 0.41 + 0.02 * i, 0.23))
+				canopy.position = Vector3(x, 4.5, tree_z)
+	else:
+		var wall := Color(0.29, 0.30, 0.32)
+		for side in [-1.0, 1.0]:
+			var z: float = side * (length * 0.5 + 1.8)
+			_box(world, Vector3(0, 3.5, z), Vector3(width + 6.0, 7, 0.2), wall)
+			_box(world, Vector3(0, 0.8, z - side * 0.12), Vector3(width + 6.0, 1.6, 0.12), Color(0.13, 0.16, 0.19))
+
 func _material(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
@@ -170,7 +196,7 @@ func sync() -> void:
 	hand_ball.visible = not ball.visible
 	if ball.visible:
 		ball.position = Vector3(court.ball_pos.y * SCALE, maxf(court.ball_h * SCALE, 0.15), -court.ball_pos.x * SCALE)
-	hand_ball.position = Vector3(0.32, -0.34 - 0.14 * absf(sin(court.dribble_t)), -0.75)
+	hand_ball.position = Vector3(0.14, -0.34 - 0.14 * absf(sin(court.dribble_t)), -0.75)
 	for i in mini(people.size(), court.npcs.size()):
 		var npc_pos: Vector2 = court.npcs[i]["pos"]
 		people[i].position = Vector3(npc_pos.y * SCALE, 0, -npc_pos.x * SCALE)
