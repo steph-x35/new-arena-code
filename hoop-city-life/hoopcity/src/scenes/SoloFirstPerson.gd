@@ -137,6 +137,8 @@ func setup(source: Node2D, outdoor: bool) -> void:
 	for side in [-1.0, 1.0]:
 		var upper := _sphere(camera, 1.0, skin)
 		var forearm := _sphere(camera, 1.0, skin)
+		var elbow_joint := _sphere(camera, 0.085, skin)
+		var wrist_joint := _sphere(camera, 0.070, skin)
 		var palm := _sphere(camera, 0.095, skin)
 		palm.scale = Vector3(0.95, 0.52, 1.30)
 		var fingers: Array[MeshInstance3D] = []
@@ -149,7 +151,7 @@ func setup(source: Node2D, outdoor: bool) -> void:
 		thumb.scale = Vector3(0.8, 0.7, 1.65)
 		thumb.position = Vector3(-side * 0.095, -0.005, -0.015)
 		thumb.rotation_degrees.y = side * 35.0
-		arms.append({"side": side, "upper": upper, "forearm": forearm, "palm": palm})
+		arms.append({"side": side, "upper": upper, "forearm": forearm, "elbow": elbow_joint, "wrist": wrist_joint, "palm": palm})
 	for i in mini(court.npcs.size(), 3):
 		var person := Node3D.new()
 		world.add_child(person)
@@ -561,6 +563,10 @@ func sync() -> void:
 	elif court.layup_left > 0.0:
 		lift = sin((1.0 - court.layup_left / 0.8) * PI) * 0.32
 	var bob: float = sin(court.dribble_t * 2.0) * 0.025 * minf(move.length(), 1.0) if court.dunk_phase == "" else 0.0
+	# Eyes stay below the ring; reaching up is done by the arms, not by
+	# raising the camera above the backboard and looking down on the basket.
+	if court.dunk_phase != "":
+		lift = minf(lift, maxf(Court.RIM_HEIGHT * SCALE - 0.42 - 1.65, 0.0))
 	var desired := Vector3(p.y * SCALE, 1.65 + lift + bob, -p.x * SCALE)
 	if court.dunk_phase == "hang":
 		desired.x += sin(court.hang_swing_t * 2.0) * 0.045
@@ -571,8 +577,12 @@ func sync() -> void:
 		view_pos = view_pos.lerp(desired, clampf(delta * 15.0, 0.0, 1.0))
 	camera.position = view_pos
 	var target_court: Vector2 = court._first_person_target()
-	var aim_height: float = 1.65 if court.dunk_phase == "" else Court.RIM_HEIGHT * SCALE - 0.30
-	var target := Vector3(target_court.y * SCALE, aim_height, -target_court.x * SCALE)
+	var target := Vector3(target_court.y * SCALE, 1.65, -target_court.x * SCALE)
+	if court.dunk_phase != "":
+		# Face the hoop from the actual approach side. Looking almost level
+		# leaves the real surroundings beyond the basket in view.
+		var forward := Vector3(toward.y, 0.0, -toward.x).normalized()
+		target = camera.position + forward * 4.0 + Vector3(0, 0.20, 0)
 	if Vector2(camera.position.x - target.x, camera.position.z - target.z).length() > 0.05:
 		camera.look_at(target, Vector3.UP)
 
@@ -589,13 +599,19 @@ func sync() -> void:
 		shot_visual_active = false
 		if not court.charging:
 			had_shot_load = false
+	var layup_active: bool = court.layup_left > 0.0
+	var layup_progress: float = clampf((0.8 - court.layup_left) / 0.38, 0.0, 1.0) if layup_active else 0.0
+	var layup_tip := Vector3(shooting_side * 0.28, 0.36, -1.05)
 	var in_hand_release: bool = is_jump_shot and court.shot_anim < 0.12
 	var dunk_drop: bool = court.dunk_phase in ["hang", "drop"] and not court.ball_live
 	ball.visible = (court.ball_live or court.ball_recall or dunk_drop) and not in_hand_release
 	hand_ball.visible = (not ball.visible and not court.solo_loose) or in_hand_release
 	if court.ball_live or court.ball_recall:
 		var real_ball := Vector3(court.ball_pos.y * SCALE, maxf(court.ball_h * SCALE, 0.125), -court.ball_pos.x * SCALE)
-		if is_jump_shot and court.shot_anim < 0.32:
+		if layup_active and court.layup_left <= 0.42:
+			var blend: float = smoothstep(0.0, 0.18, 0.42 - court.layup_left)
+			ball.position = camera.to_global(layup_tip).lerp(real_ball, blend)
+		elif is_jump_shot and court.shot_anim < 0.32:
 			var blend: float = smoothstep(0.12, 0.32, court.shot_anim)
 			ball.position = shot_release_world.lerp(real_ball, blend)
 		else:
@@ -640,8 +656,8 @@ func sync() -> void:
 	elif in_hand_release:
 		var extend: float = smoothstep(0.0, 0.12, court.shot_anim)
 		hold_position = shot_release_start.lerp(Vector3(shooting_side * 0.17, 0.28, -1.08), extend)
-	elif court.layup_left > 0.0:
-		hold_position = Vector3(shooting_side * 0.22, -0.12, -0.95)
+	elif layup_active:
+		hold_position = Vector3(shooting_side * 0.40, -0.72, -1.05).lerp(layup_tip, smoothstep(0.0, 1.0, layup_progress))
 	elif court.dunk_phase == "rise":
 		var f: float = smoothstep(0.0, 1.0, court._dunk_prog())
 		hold_position = Vector3(side * lerpf(0.38, 0.16, f), lerpf(-0.65, 0.32, f), lerpf(-1.15, -0.85, f))
@@ -669,8 +685,14 @@ func sync() -> void:
 				wrist_angle *= 1.0 - settle
 			else:
 				palm_target = start_hand.lerp(rest, smoothstep(0.06, 0.45, elapsed))
+		elif layup_active:
+			if strong:
+				var raised: Vector3 = hold_position + Vector3(0, -0.12, 0.06)
+				var follow: float = smoothstep(0.06, 0.42, 0.42 - court.layup_left)
+				palm_target = raised.lerp(rest, follow)
+				wrist_angle = -25.0 * smoothstep(0.0, 0.12, 0.42 - court.layup_left) * (1.0 - follow)
 		elif hand_ball.visible:
-			if court.charging or court.pump_t > 0.0 or court.layup_left > 0.0:
+			if court.charging or court.pump_t > 0.0:
 				# Shooting hand supports under/behind the ball; guide hand is
 				# on its side and does not push it on release.
 				palm_target = hold_position + (Vector3(0, -0.13, 0.04) if strong else Vector3(arm_side * 0.14, -0.02, 0.03))
@@ -682,8 +704,10 @@ func sync() -> void:
 			var grip: Vector3 = camera.to_local(net_rim + Vector3(arm_side * 0.16, 0.02, 0.17))
 			palm_target = grip
 		var elbow: Vector3 = shoulder.lerp(palm_target, 0.50) + Vector3(arm_side * 0.08, -0.12, 0.10)
-		_limb(arm["upper"], shoulder, elbow, 0.10)
-		_limb(arm["forearm"], elbow, palm_target, 0.075)
+		_limb(arm["upper"], shoulder, elbow, 0.105)
+		_limb(arm["forearm"], elbow, palm_target, 0.085)
+		arm["elbow"].position = elbow
+		arm["wrist"].position = palm_target
 		arm["palm"].position = palm_target
 		arm["palm"].rotation_degrees.x = wrist_angle
 

@@ -1,7 +1,6 @@
 extends Node2D
 
 func _ready() -> void:
-	push_warning("PROBE START")
 	Game.profile = Game.default_profile()
 	Game.profile["last_building"] = "park"
 	Game.profile["name"] = "SAKER"
@@ -9,12 +8,9 @@ func _ready() -> void:
 	add_child(scene)
 	await get_tree().process_frame
 	assert(scene.first_person == null)
-	push_warning("PROBE TOGGLE")
 	scene._toggle_first_person()
-	push_warning("PROBE CREATED")
 	for i in 30:
 		await get_tree().process_frame
-	push_warning("PROBE FRAMES")
 	assert(scene.first_person_on and scene.first_person.visible)
 	assert(scene.first_person.camera.current)
 	assert(not scene.court_art.visible)
@@ -87,6 +83,10 @@ func _ready() -> void:
 	scene.first_person.sync()
 	var pocket: Vector3 = scene.first_person.hand_ball.position
 	scene.charge = scene.ideal
+	scene._place_meter()
+	assert(scene.meter.size == Vector2(200, 130))
+	assert(absf(scene.meter.position.x + 100.0 - get_viewport_rect().size.x * 0.5) < 1.0)
+	assert(scene.meter.position.y == 58.0)
 	scene.first_person.sync()
 	var loaded: Vector3 = scene.first_person.hand_ball.position
 	assert(loaded.y > pocket.y + 0.2)
@@ -94,6 +94,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png("/tmp/shot-load.png")
 	scene._shoot_up()
+	assert(scene.fp_make_effect.kind == "green" and scene.fp_make_effect.remaining > 0.0)
 	assert(scene.ball_live and scene.shot_anim > 0.0)
 	var game_ball_pos: Vector2 = scene.ball_pos
 	scene.shot_anim = 0.06
@@ -130,6 +131,31 @@ func _ready() -> void:
 	Game.profile["hand"] = "R"
 	scene.pump_t = 0.0
 	scene.first_person.sync()
+	# Layup gathers with one arm and blends into the original bank-shot flight.
+	scene.player_pos = scene.RIM + Vector2(-90, 0)
+	scene.solo_loose = false
+	scene.ball_live = false
+	scene._shoot_down()
+	assert(scene.layup_left > 0.0)
+	scene.layup_left = 0.76
+	scene.first_person.sync()
+	var layup_low: float = scene.first_person.hand_ball.position.y
+	scene.layup_left = 0.43
+	scene.first_person.sync()
+	assert(scene.first_person.hand_ball.position.y > layup_low + 0.6)
+	var weak: Dictionary = scene.first_person.arms[0]
+	assert(weak["palm"].position.y < -0.9)
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/fp-layup.png")
+	scene._release_layup()
+	scene.layup_left = 0.38
+	scene.first_person.sync()
+	assert(scene.ball_live and scene.layup_bank and scene.first_person.ball.visible)
+	scene.layup_left = 0.0
+	scene.ball_live = false
+	scene.solo_loose = false
+	scene.shot_anim = 0.0
+	scene.player_pos = Vector2.ZERO
 	# The visual camera actually travels toward the rim and rises in a dunk.
 	scene.dunk_phase = "rise"
 	scene.dunk_rise_t = 0.7
@@ -142,8 +168,12 @@ func _ready() -> void:
 	scene.first_person.sync()
 	assert(scene.first_person.camera.position.y > start_position.y + 0.25)
 	assert(scene.first_person.camera.position.z < start_position.z - 1.0)
+	assert(scene.first_person.camera.position.y < Court.RIM_HEIGHT * scene.first_person.SCALE - 0.3)
+	assert(-scene.first_person.camera.global_basis.z.y >= 0.0)
 	await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png("/tmp/first-person-dunk.png")
+	scene._dunk_throw()
+	assert(scene.fp_make_effect.kind == "dunk")
 	scene.dunk_phase = "hang"
 	scene.dunk_ball_t = 0.15
 	scene.first_person.sync()
@@ -162,6 +192,8 @@ func _ready() -> void:
 	assert(scene._first_person_target() == scene.ball_pos)
 	scene._toggle_first_person()
 	assert(not scene.first_person_on and not scene.first_person.visible)
+	scene._place_meter()
+	assert(scene.meter.size == Vector2(120, 78))
 	assert(scene.court_art.visible)
 	assert(scene.first_person.viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED)
 	assert(scene.solo_weather_layer.layer == 8)

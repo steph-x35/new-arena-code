@@ -146,6 +146,8 @@ var first_person
 var first_person_on := false
 var btn_view: Button
 var fp_dunk_meter
+var fp_make_effect
+var fp_three_pending := false
 var solo_weather_layer: CanvasLayer
 
 func _exit_tree() -> void:
@@ -307,6 +309,11 @@ func _build_hud() -> void:
 	meter.visible = false
 	meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(meter)
+	fp_make_effect = preload("res://src/scenes/FirstPersonMakeEffect.gd").new()
+	fp_make_effect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fp_make_effect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fp_make_effect.visible = false
+	root.add_child(fp_make_effect)
 
 	var leave := Button.new()
 	leave.text = "< Leave"
@@ -380,6 +387,8 @@ func _toggle_first_person() -> void:
 	first_person_on = not first_person_on
 	if not first_person_on and fp_dunk_meter:
 		fp_dunk_meter.visible = false
+		fp_make_effect.remaining = 0.0
+		fp_make_effect.visible = false
 	first_person.visible = first_person_on
 	# The 3D view covers the 2D artwork; skip its redraw while it is hidden.
 	court_art.visible = not first_person_on
@@ -943,7 +952,8 @@ func _place_meter() -> void:
 	if meter == null or not has_meta("cam"):
 		return
 	if first_person_on:
-		meter.position = Vector2(get_viewport_rect().size.x * 0.5 - 60.0, get_viewport_rect().size.y * 0.38)
+		meter.size = Vector2(200, 130)
+		meter.position = Vector2(get_viewport_rect().size.x * 0.5 - meter.size.x * 0.5, 58.0)
 		return
 	var cam: Camera2D = get_meta("cam")
 	var h: float = 64.0 * Game.height_factor()
@@ -1299,6 +1309,8 @@ func _dunk_throw() -> void:
 	streak += 1
 	best_streak = maxi(best_streak, streak)
 	net_wobble = 1.0
+	if first_person_on:
+		fp_make_effect.play_effect("dunk")
 	Sfx.dunk_haptic()
 	if court_art != null:
 		court_art.net_bump(1, 1.0)
@@ -1389,6 +1401,8 @@ func _shoot_up() -> void:
 		verdict_col = Color(1.0, 0.45, 0.38)
 
 	var ft: float = _distance_ft()
+	if first_person_on and layup_left <= 0.0 and zone == "green":
+		fp_make_effect.play_effect("green")
 	var skill: float = float(Game.attr_eff("three" if ft > Court.THREE_FT else ("mid" if ft > 15.0 else "close")))
 	var base: float
 	if ft <= 5.0:
@@ -1477,6 +1491,7 @@ func _shoot_up() -> void:
 			aim = RIM + Vector2(away * randf_range(50.0, 90.0), -40.0)
 	_launch_ball(ball_from, aim)
 	ball_ghost_rim = (zone == "green")
+	fp_three_pending = ft > Court.THREE_FT and shot_made and layup_left <= 0.0
 
 	if attempts % 12 == 0:
 		SaveSystem.save_game()
@@ -1564,6 +1579,9 @@ func _collide_rim() -> void:
 				net_entry_speed = ball_vel.x
 				net_reaction_left = 0.55
 				scored_this_shot = true
+				if first_person_on and fp_three_pending:
+					fp_make_effect.play_effect("three")
+				fp_three_pending = false
 				net_wobble = 1.0
 				Sfx.play("swish", -2.5)
 				Sfx.haptic(35)
