@@ -131,6 +131,9 @@ var hud_layer: CanvasLayer
 var court_art: Node2D
 var outdoor := true
 var night_tint: CanvasModulate
+var first_person
+var first_person_on := false
+var btn_view: Button
 
 func _exit_tree() -> void:
 	Sfx.stop_amb()
@@ -282,6 +285,15 @@ func _build_hud() -> void:
 	leave.pressed.connect(_leave)
 	root.add_child(leave)
 
+	btn_view = Button.new()
+	btn_view.text = "1ª PERSONA"
+	btn_view.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	btn_view.position = Vector2(-310, 24)
+	btn_view.custom_minimum_size = Vector2(150, 60)
+	btn_view.add_theme_font_size_override("font_size", 18)
+	btn_view.pressed.connect(_toggle_first_person)
+	root.add_child(btn_view)
+
 	# HALF-COURT GREEN CHALLENGE (v2.40.4): COPPA dorata disegnata a mano
 	# (niente emoji: identica su ogni dispositivo), ALLINEATA sotto Leave —
 	# stessa x e stessa larghezza. Un tap la APRE col nome intero, il tap
@@ -313,6 +325,18 @@ func _build_hud() -> void:
 	btn_hc_big.pressed.connect(_toggle_hc)
 	btn_hc_big.visible = false
 	root.add_child(btn_hc_big)
+
+func _toggle_first_person() -> void:
+	if first_person == null:
+		first_person = preload("res://src/scenes/SoloFirstPerson.gd").new()
+		add_child(first_person)
+		first_person.setup(self, outdoor)
+	first_person_on = not first_person_on
+	first_person.visible = first_person_on
+	first_person.viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if first_person_on else SubViewport.UPDATE_DISABLED
+	btn_view.text = "VISUALE 2D" if first_person_on else "1ª PERSONA"
+	if first_person_on:
+		first_person.sync()
 
 func _hc_expand() -> void:
 	## quadratino -> bottone pieno; si richiude da solo in 8 secondi.
@@ -550,6 +574,12 @@ func _process(delta: float) -> void:
 			shot_anim = 0.0
 	elif not charging and dunk_phase == "":
 		var mv: Vector2 = joystick.output
+		if first_person_on:
+			var forward := (RIM - player_pos).normalized()
+			if forward.length_squared() < 0.01:
+				forward = Vector2.RIGHT
+			var right := Vector2(-forward.y, forward.x)
+			mv = right * mv.x - forward * mv.y
 		player_pos += mv * (155.0 if posting else 255.0) * delta
 		# The movement boundary IS the court's painted rectangle.
 		var m := 40.0
@@ -646,6 +676,8 @@ func _process(delta: float) -> void:
 		# but never called, so the arc sat parked in the top-left corner of the
 		# screen while the player shot from wherever he happened to be.
 		_place_meter()
+	if first_person_on:
+		first_person.sync()
 	queue_redraw()
 
 func _meter_lift() -> float:
@@ -665,6 +697,9 @@ func _place_meter() -> void:
 	## space, whatever the camera is doing -- and clamps it inside the viewport
 	## so the green band is never half off the screen near the top sideline.
 	if meter == null or not has_meta("cam"):
+		return
+	if first_person_on:
+		meter.position = Vector2(get_viewport_rect().size.x * 0.5 - 60.0, get_viewport_rect().size.y * 0.38)
 		return
 	var cam: Camera2D = get_meta("cam")
 	var h: float = 64.0 * Game.height_factor()

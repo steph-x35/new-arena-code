@@ -1,0 +1,132 @@
+extends CanvasLayer
+## Experimental view of the existing SoloCourt simulation. It does not own
+## gameplay, scoring or physics; disabling it returns to the original view.
+const SCALE := 0.016
+var viewport: SubViewport
+var camera: Camera3D
+var ball: MeshInstance3D
+var hand_ball: MeshInstance3D
+var people: Array[Node3D] = []
+var court
+
+func setup(source: Node2D, outdoor: bool) -> void:
+	court = source
+	layer = 10
+	var container := SubViewportContainer.new()
+	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	container.stretch = true
+	add_child(container)
+	viewport = SubViewport.new()
+	viewport.size = Vector2i(960, 540)
+	viewport.own_world_3d = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	container.add_child(viewport)
+	var world := Node3D.new()
+	viewport.add_child(world)
+	var env := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.48, 0.69, 0.83) if outdoor else Color(0.16, 0.18, 0.22)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.85, 0.88, 0.93)
+	environment.ambient_light_energy = 0.9
+	env.environment = environment
+	world.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-55, -35, 0)
+	sun.light_energy = 0.8
+	world.add_child(sun)
+	_box(world, Vector3(0, -0.09, 0), Vector3(20, 0.15, 34), Color(0.22, 0.38, 0.19) if outdoor else Color(0.11, 0.12, 0.15))
+	_box(world, Vector3(0, 0, 0), Vector3(Court.COURT_H * SCALE, 0.08, Court.COURT_W * SCALE), Color(0.38, 0.40, 0.39) if outdoor else Color(0.30, 0.21, 0.15))
+	var width := Court.COURT_H * SCALE
+	var length := Court.COURT_W * SCALE
+	var white := Color(0.88, 0.88, 0.80)
+	for x in [-width / 2.0, width / 2.0]:
+		_box(world, Vector3(x, 0.05, 0), Vector3(0.045, 0.01, length), white)
+	for z in [-length / 2.0, 0.0, length / 2.0]:
+		_box(world, Vector3(0, 0.05, z), Vector3(width, 0.01, 0.045), white)
+	for side in [-1.0, 1.0]:
+		_make_hoop(world, side)
+	camera = Camera3D.new()
+	camera.fov = 78.0
+	camera.near = 0.05
+	world.add_child(camera)
+	camera.current = true
+	ball = _sphere(world, 0.15, Color(0.78, 0.32, 0.09))
+	hand_ball = _sphere(camera, 0.15, Color(0.78, 0.32, 0.09))
+	# Simple first-person hand; the prototype does not change the avatar.
+	var hand := _sphere(camera, 0.12, Color(0.66, 0.42, 0.29))
+	hand.position = Vector3(0.48, -0.43, -0.77)
+	if outdoor:
+		for i in 3:
+			var person := Node3D.new()
+			world.add_child(person)
+			_box(person, Vector3(0, 0.95, 0), Vector3(0.4, 0.9, 0.22), [Color(0.16, 0.45, 0.85), Color(0.72, 0.20, 0.22), Color(0.20, 0.55, 0.30)][i])
+			var head := _sphere(person, 0.16, Color(0.65, 0.43, 0.31))
+			head.position.y = 1.55
+			_box(person, Vector3(-0.11, 0.25, 0), Vector3(0.15, 0.5, 0.18), Color(0.12, 0.13, 0.16))
+			_box(person, Vector3(0.11, 0.25, 0), Vector3(0.15, 0.5, 0.18), Color(0.12, 0.13, 0.16))
+			people.append(person)
+
+func _material(color: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.85
+	return mat
+
+func _box(parent: Node3D, pos: Vector3, dimensions: Vector3, color: Color) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	mesh.material = _material(color)
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.position = pos
+	parent.add_child(instance)
+	return instance
+
+func _sphere(parent: Node3D, radius: float, color: Color) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh.radial_segments = 16
+	mesh.rings = 8
+	mesh.material = _material(color)
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	parent.add_child(instance)
+	return instance
+
+func _make_hoop(world: Node3D, side: float) -> void:
+	var rim_z: float = -side * (Court.COURT_W * 0.5 - Court.FIBA_HOOP_INSET) * SCALE
+	var height: float = Court.RIM_HEIGHT * SCALE
+	_box(world, Vector3(0, height * 0.5, rim_z - side * 0.8), Vector3(0.13, height, 0.13), Color(0.22, 0.23, 0.25))
+	_box(world, Vector3(0, height + 0.45, rim_z - side * 0.30), Vector3(1.8, 1.05, 0.08), Color(0.83, 0.86, 0.85))
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.21
+	ring.outer_radius = 0.24
+	ring.rings = 24
+	ring.ring_segments = 8
+	ring.material = _material(Color(0.90, 0.28, 0.08))
+	var rim := MeshInstance3D.new()
+	rim.mesh = ring
+	rim.position = Vector3(0, height, rim_z)
+	world.add_child(rim)
+
+func sync() -> void:
+	if not visible or camera == null:
+		return
+	var p: Vector2 = court.player_pos
+	camera.position = Vector3(p.y * SCALE, 1.65 + court._meter_lift() * SCALE, -p.x * SCALE)
+	var target := Vector3(0, Court.RIM_HEIGHT * SCALE, -court.RIM.x * SCALE)
+	# Avoid look_at's zero-length direction directly under the rim.
+	if Vector2(camera.position.x - target.x, camera.position.z - target.z).length() > 0.05:
+		camera.look_at(target, Vector3.UP)
+	ball.visible = court.ball_live or court.ball_recall
+	hand_ball.visible = not ball.visible
+	if ball.visible:
+		ball.position = Vector3(court.ball_pos.y * SCALE, maxf(court.ball_h * SCALE, 0.15), -court.ball_pos.x * SCALE)
+	hand_ball.position = Vector3(0.32, -0.34 - 0.14 * absf(sin(court.dribble_t)), -0.75)
+	for i in mini(people.size(), court.npcs.size()):
+		var npc_pos: Vector2 = court.npcs[i]["pos"]
+		people[i].position = Vector3(npc_pos.y * SCALE, 0, -npc_pos.x * SCALE)
