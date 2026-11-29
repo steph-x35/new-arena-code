@@ -8,6 +8,11 @@ var ball: MeshInstance3D
 var hand_ball: MeshInstance3D
 var people: Array[Node3D] = []
 var court
+var arms: Array[Dictionary] = []
+var net_strands: Array[Dictionary] = []
+var net_rim: Vector3
+var camera_initialized := false
+var view_pos := Vector3.ZERO
 
 func setup(source: Node2D, outdoor: bool) -> void:
 	court = source
@@ -26,8 +31,19 @@ func setup(source: Node2D, outdoor: bool) -> void:
 	viewport.add_child(world)
 	var env := WorldEnvironment.new()
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.48, 0.69, 0.83) if outdoor else Color(0.16, 0.18, 0.22)
+	if outdoor:
+		var sky := Sky.new()
+		var sky_material := ProceduralSkyMaterial.new()
+		sky_material.sky_top_color = Color(0.24, 0.43, 0.65)
+		sky_material.sky_horizon_color = Color(0.75, 0.83, 0.86)
+		sky_material.ground_bottom_color = Color(0.25, 0.34, 0.22)
+		sky_material.ground_horizon_color = Color(0.60, 0.70, 0.66)
+		sky.sky_material = sky_material
+		environment.sky = sky
+		environment.background_mode = Environment.BG_SKY
+	else:
+		environment.background_mode = Environment.BG_COLOR
+		environment.background_color = Color(0.16, 0.18, 0.22)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.85, 0.88, 0.93)
 	environment.ambient_light_energy = 0.9
@@ -38,7 +54,8 @@ func setup(source: Node2D, outdoor: bool) -> void:
 	sun.light_energy = 0.8
 	world.add_child(sun)
 	_box(world, Vector3(0, -0.09, 0), Vector3(20, 0.15, 34), Color(0.22, 0.38, 0.19) if outdoor else Color(0.11, 0.12, 0.15))
-	_box(world, Vector3(0, 0, 0), Vector3(Court.COURT_H * SCALE, 0.08, Court.COURT_W * SCALE), Color(0.38, 0.40, 0.39) if outdoor else Color(0.30, 0.21, 0.15))
+	var floor := _box(world, Vector3(0, 0, 0), Vector3(Court.COURT_H * SCALE, 0.08, Court.COURT_W * SCALE), Color.WHITE)
+	floor.material_override = _floor_material(outdoor)
 	var width := Court.COURT_H * SCALE
 	var length := Court.COURT_W * SCALE
 	var white := Color(0.88, 0.88, 0.80)
@@ -56,30 +73,49 @@ func setup(source: Node2D, outdoor: bool) -> void:
 			_box(world, Vector3(x, 0.056, (end_z + free_z) * 0.5), Vector3(0.045, 0.01, 5.8), white)
 		_box(world, Vector3(0, 0.056, free_z), Vector3(4.9, 0.01, 0.045), white)
 		_circle(world, Vector3(0, 0.057, free_z), 1.8, white)
+		# Three point line: arc plus the short parallel sections near the baseline.
+		var rim_z: float = -side * (Court.COURT_W * 0.5 - Court.FIBA_HOOP_INSET) * SCALE
+		_arc(world, Vector3(0, 0.058, rim_z), 6.75, side, white)
 		_make_hoop(world, side)
 	camera = Camera3D.new()
 	camera.fov = 78.0
 	camera.near = 0.05
 	world.add_child(camera)
 	camera.current = true
-	ball = _sphere(world, 0.15, Color(0.78, 0.32, 0.09))
-	hand_ball = _sphere(camera, 0.15, Color(0.78, 0.32, 0.09))
+	ball = _sphere(world, 0.125, Color(0.78, 0.32, 0.09))
+	hand_ball = _sphere(camera, 0.125, Color(0.78, 0.32, 0.09))
 	_ball_seams(ball)
 	_ball_seams(hand_ball)
-	# Simple first-person hand; the prototype does not change the avatar.
+	# Two articulated arms are driven from the ball/shot/dunk state each frame.
 	var skin: Color = Game.skin_color()
-	var hand := _sphere(camera, 0.12, skin)
-	hand.position = Vector3(0.31, -0.43, -0.77)
-	var arm := _box(camera, Vector3(0.48, -0.65, -0.77), Vector3(0.20, 0.50, 0.20), skin)
-	arm.rotation_degrees.z = -25
-	for i in (3 if outdoor else 2):
+	for side in [-1.0, 1.0]:
+		var upper := _sphere(camera, 1.0, skin)
+		var forearm := _sphere(camera, 1.0, skin)
+		var palm := _sphere(camera, 0.095, skin)
+		palm.scale = Vector3(0.95, 0.52, 1.30)
+		var fingers: Array[MeshInstance3D] = []
+		for i in 4:
+			var finger := _sphere(palm, 0.027, skin)
+			finger.scale = Vector3(0.72, 0.75, 2.2)
+			finger.position = Vector3((float(i) - 1.5) * 0.04, 0.0, -0.09)
+			fingers.append(finger)
+		arms.append({"side": side, "upper": upper, "forearm": forearm, "palm": palm})
+	for i in mini(court.npcs.size(), 3):
 		var person := Node3D.new()
 		world.add_child(person)
-		_box(person, Vector3(0, 0.95, 0), Vector3(0.4, 0.9, 0.22), [Color(0.16, 0.45, 0.85), Color(0.72, 0.20, 0.22), Color(0.20, 0.55, 0.30)][i])
-		var head := _sphere(person, 0.16, Color(0.65, 0.43, 0.31))
-		head.position.y = 1.55
-		_box(person, Vector3(-0.11, 0.25, 0), Vector3(0.15, 0.5, 0.18), Color(0.12, 0.13, 0.16))
-		_box(person, Vector3(0.11, 0.25, 0), Vector3(0.15, 0.5, 0.18), Color(0.12, 0.13, 0.16))
+		var look: Dictionary = court.npcs[i]["look"]
+		var skin_color: Color = look.get("skin", Color(0.65, 0.43, 0.31))
+		_box(person, Vector3(0, 1.14, 0), Vector3(0.40, 0.55, 0.24), look.get("jersey", Color(0.18, 0.40, 0.72)))
+		_box(person, Vector3(0, 0.78, 0), Vector3(0.41, 0.24, 0.24), look.get("shorts", Color(0.12, 0.13, 0.16)))
+		var head := _sphere(person, 0.16, skin_color)
+		head.position.y = 1.60
+		var hair := _sphere(person, 0.16, look.get("hair", Color(0.1, 0.08, 0.06)))
+		hair.position.y = 1.71
+		hair.scale = Vector3(1.03, 0.42, 1.03)
+		for limb_side in [-1.0, 1.0]:
+			_box(person, Vector3(limb_side * 0.27, 1.10, 0), Vector3(0.12, 0.53, 0.14), skin_color)
+			_box(person, Vector3(limb_side * 0.11, 0.37, 0), Vector3(0.15, 0.65, 0.17), skin_color)
+			_box(person, Vector3(limb_side * 0.11, 0.05, -0.05), Vector3(0.17, 0.10, 0.30), look.get("shoes", Color.WHITE))
 		people.append(person)
 
 func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -> void:
@@ -98,12 +134,47 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 				_box(world, Vector3(x, 1.9, tree_z), Vector3(0.35, 3.8, 0.35), Color(0.34, 0.24, 0.17))
 				var canopy := _sphere(world, 1.55, Color(0.20 + 0.025 * i, 0.41 + 0.02 * i, 0.23))
 				canopy.position = Vector3(x, 4.5, tree_z)
+				canopy.scale = Vector3(1.15, 0.80, 0.90)
+				var upper := _sphere(world, 1.2, Color(0.22 + 0.025 * i, 0.44 + 0.02 * i, 0.23))
+				upper.position = Vector3(x - 0.55, 5.4, tree_z + 0.2 * side)
 	else:
 		var wall := Color(0.29, 0.30, 0.32)
 		for side in [-1.0, 1.0]:
 			var z: float = side * (length * 0.5 + 1.8)
 			_box(world, Vector3(0, 3.5, z), Vector3(width + 6.0, 7, 0.2), wall)
 			_box(world, Vector3(0, 0.8, z - side * 0.12), Vector3(width + 6.0, 1.6, 0.12), Color(0.13, 0.16, 0.19))
+
+func _floor_material(outdoor: bool) -> StandardMaterial3D:
+	# Small deterministic repeating texture, generated once; no large image assets.
+	var img := Image.create(256, 256, false, Image.FORMAT_RGB8)
+	for y in 256:
+		for x in 256:
+			var noise: float = float((x * 73 + y * 151 + x * y * 17) % 29) / 28.0
+			var c: Color
+			if outdoor:
+				var grain := 0.27 + noise * 0.07
+				c = Color(grain * 0.91, grain, grain * 0.95)
+			else:
+				var plank: int = x / 32
+				var grain := 0.42 + noise * 0.035 + float((plank * 7) % 5) * 0.012
+				if x % 32 < 2 or (y + (plank % 2) * 64) % 128 < 2:
+					grain *= 0.65
+				c = Color(grain * 1.16, grain * 0.78, grain * 0.50)
+			img.set_pixel(x, y, c)
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = ImageTexture.create_from_image(img)
+	material.uv1_scale = Vector3(5.0, 8.0, 1.0)
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	material.roughness = 0.92 if outdoor else 0.58
+	return material
+
+func _arc(world: Node3D, center: Vector3, radius: float, side: float, color: Color) -> void:
+	for i in 28:
+		var a := PI * float(i) / 28.0
+		var b := PI * float(i + 1) / 28.0
+		var p := center + Vector3(cos(a) * radius, 0, side * sin(a) * radius)
+		var q := center + Vector3(cos(b) * radius, 0, side * sin(b) * radius)
+		_line(world, p, q, 0.035, color)
 
 func _material(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
@@ -148,8 +219,8 @@ func _circle(parent: Node3D, center: Vector3, radius: float, color: Color) -> vo
 func _ball_seams(parent: Node3D) -> void:
 	for i in 3:
 		var mesh := TorusMesh.new()
-		mesh.inner_radius = 0.149
-		mesh.outer_radius = 0.153
+		mesh.inner_radius = 0.124
+		mesh.outer_radius = 0.127
 		mesh.rings = 24
 		mesh.ring_segments = 5
 		mesh.material = _material(Color(0.12, 0.08, 0.06))
@@ -174,29 +245,152 @@ func _make_hoop(world: Node3D, side: float) -> void:
 	rim.mesh = ring
 	rim.position = Vector3(0, height, rim_z)
 	world.add_child(rim)
-	# Light, tapered net: enough detail to read a made basket without a heavy mesh.
-	var net_color := Color(0.91, 0.91, 0.85)
+	# Interlaced, slightly tapered net. Segments deform with the existing 2D
+	# ball/net contact and wobble rather than blocking the ball at the rim.
+	if side > 0.0:
+		net_rim = Vector3(0, height, rim_z)
 	for i in 12:
-		var a := TAU * float(i) / 12.0
-		var b := TAU * float(i + 1) / 12.0
-		var top := Vector3(cos(a) * 0.22, height, rim_z + sin(a) * 0.22)
-		var bottom := Vector3(cos(b) * 0.14, height - 0.42, rim_z + sin(b) * 0.14)
-		_line(world, top, bottom, 0.012, net_color)
+		for row in 3:
+			var strand := _box(world, Vector3.ZERO, Vector3.ONE, Color(0.90, 0.90, 0.84))
+			if side > 0.0:
+				net_strands.append({"mesh": strand, "index": i, "row": row})
+			else:
+				var a := TAU * float(i) / 12.0 + float(row % 2) * TAU / 24.0
+				var b := TAU * float(i) / 12.0 + float((row + 1) % 2) * TAU / 24.0
+				var top := Vector3(cos(a) * lerpf(0.22, 0.14, row / 3.0), height - 0.44 * row / 3.0, rim_z + sin(a) * lerpf(0.22, 0.14, row / 3.0))
+				var bottom := Vector3(cos(b) * lerpf(0.22, 0.14, (row + 1) / 3.0), height - 0.44 * (row + 1) / 3.0, rim_z + sin(b) * lerpf(0.22, 0.14, (row + 1) / 3.0))
+				_segment(strand, top, bottom, 0.008)
+
+func _segment(mesh: MeshInstance3D, a: Vector3, b: Vector3, radius: float) -> void:
+	mesh.position = (a + b) * 0.5
+	var distance := a.distance_to(b)
+	mesh.scale = Vector3(radius, radius, maxf(distance, 0.001))
+	if distance > 0.001:
+		var direction := (b - a).normalized()
+		mesh.basis = Basis.looking_at(direction, Vector3.UP if absf(direction.y) < 0.99 else Vector3.FORWARD)
+		mesh.scale = Vector3(radius, radius, maxf(distance, 0.001))
+
+func _limb(mesh: MeshInstance3D, a: Vector3, b: Vector3, radius: float) -> void:
+	# Sphere meshes are elongated into softly rounded segments along local Z.
+	mesh.position = (a + b) * 0.5
+	var distance := a.distance_to(b)
+	mesh.scale = Vector3(radius, radius, maxf(distance * 0.5, 0.001))
+	if distance > 0.001:
+		var direction := (b - a).normalized()
+		mesh.basis = Basis.looking_at(direction, Vector3.UP if absf(direction.y) < 0.99 else Vector3.FORWARD)
+		mesh.scale = Vector3(radius, radius, maxf(distance * 0.5, 0.001))
+
+func _update_net() -> void:
+	var wobble: float = court.net_wobble
+	var contact: Vector2 = court.court_art.solo_net_contact
+	for piece in net_strands:
+		var i: int = piece["index"]
+		var row: int = piece["row"]
+		var endpoints: Array[Vector3] = []
+		for j in 2:
+			var level: float = float(row + j) / 3.0
+			var angle: float = TAU * float(i) / 12.0 + float((row + j) % 2) * TAU / 24.0
+			var flare := 0.0
+			if contact.x >= 0.0:
+				flare = maxf(0.0, 1.0 - absf(level - contact.x) * 3.0) * 0.045
+			var r: float = lerpf(0.22, 0.14, level) + flare
+			var sway: float = sin(court.net_t * 8.0 + level * 2.0) * wobble * level * 0.025
+			endpoints.append(net_rim + Vector3(cos(angle) * r + sway, -0.44 * level, sin(angle) * r))
+		_segment(piece["mesh"], endpoints[0], endpoints[1], 0.008)
 
 func sync() -> void:
 	if not visible or camera == null:
 		return
 	var p: Vector2 = court.player_pos
-	camera.position = Vector3(p.y * SCALE, 1.65 + court._meter_lift() * SCALE, -p.x * SCALE)
-	var target := Vector3(0, Court.RIM_HEIGHT * SCALE, -court.RIM.x * SCALE)
-	# Avoid look_at's zero-length direction directly under the rim.
+	var delta: float = minf(get_process_delta_time(), 0.05)
+	var move: Vector2 = court.joystick.output if court.joystick else Vector2.ZERO
+	var toward: Vector2 = (court.RIM - p).normalized()
+	if toward.length_squared() < 0.01:
+		toward = Vector2.RIGHT
+	var near_rim: Vector2 = court.RIM - toward * (0.68 / SCALE)
+	var lift := 0.0
+	if court.dunk_phase == "rise":
+		var f: float = court._dunk_prog()
+		p = p.lerp(near_rim, smoothstep(0.0, 0.8, f))
+		lift = court._meter_lift() * SCALE
+	elif court.dunk_phase == "hang":
+		p = near_rim
+		lift = court._meter_lift() * SCALE
+	elif court.dunk_phase == "drop":
+		var f: float = clampf(court.dunk_anim / 0.5, 0.0, 1.0)
+		p = near_rim.lerp(p, f)
+		lift = court._meter_lift() * SCALE * (1.0 - f)
+	elif court.layup_left > 0.0:
+		lift = sin((1.0 - court.layup_left / 0.8) * PI) * 0.32
+	var bob: float = sin(court.dribble_t * 2.0) * 0.025 * minf(move.length(), 1.0) if court.dunk_phase == "" else 0.0
+	var desired := Vector3(p.y * SCALE, 1.65 + lift + bob, -p.x * SCALE)
+	if court.dunk_phase == "hang":
+		desired.x += sin(court.hang_swing_t * 2.0) * 0.045
+	if not camera_initialized:
+		view_pos = desired
+		camera_initialized = true
+	else:
+		view_pos = view_pos.lerp(desired, clampf(delta * 15.0, 0.0, 1.0))
+	camera.position = view_pos
+	var target := Vector3(0, Court.RIM_HEIGHT * SCALE - 0.30, -court.RIM.x * SCALE)
 	if Vector2(camera.position.x - target.x, camera.position.z - target.z).length() > 0.05:
 		camera.look_at(target, Vector3.UP)
-	ball.visible = court.ball_live or court.ball_recall
-	hand_ball.visible = not ball.visible
-	if ball.visible:
-		ball.position = Vector3(court.ball_pos.y * SCALE, maxf(court.ball_h * SCALE, 0.15), -court.ball_pos.x * SCALE)
-	hand_ball.position = Vector3(0.14, -0.34 - 0.14 * absf(sin(court.dribble_t)), -0.75)
+
+	# Physical game ball remains in court space; during a dunk the existing
+	# 2D animation owns the throw-through until it becomes a live rebound.
+	var dunk_drop: bool = court.dunk_phase in ["hang", "drop"] and not court.ball_live
+	ball.visible = court.ball_live or court.ball_recall or dunk_drop
+	hand_ball.visible = not ball.visible and not court.solo_loose
+	if court.ball_live or court.ball_recall:
+		ball.position = Vector3(court.ball_pos.y * SCALE, maxf(court.ball_h * SCALE, 0.125), -court.ball_pos.x * SCALE)
+		ball.rotation.z = court.ball_spin
+	elif dunk_drop:
+		var fall: float = clampf(court.dunk_ball_t * 1.7, 0.0, 1.0)
+		ball.position = Vector3(0, lerpf(Court.RIM_HEIGHT * SCALE, 0.125, fall * fall), -court.RIM.x * SCALE)
+
+	var side: float = -1.0 if court.hand_left else 1.0
+	var bounce_phase: float = clampf(1.0 - court._drib_t / 0.42, 0.0, 1.0)
+	var bounce: float = sin(bounce_phase * PI)
+	var ball_x: float = side * 0.40
+	if court.trick_t > 0.0:
+		var duration: float = 0.80 if court.trick_kind == "spin" else 0.45
+		var trick_progress: float = clampf(1.0 - court.trick_t / duration, 0.0, 1.0)
+		ball_x = lerpf(-side * 0.40, side * 0.40, smoothstep(0.0, 1.0, trick_progress))
+		bounce = absf(cos(trick_progress * PI))
+	var hold_position := Vector3(ball_x, -1.48 + 0.78 * bounce, -2.35)
+	if court.charging or court.pump_t > 0.0:
+		hold_position = Vector3(side * 0.10, -0.28, -0.90)
+	elif court.layup_left > 0.0:
+		hold_position = Vector3(side * 0.22, -0.12, -0.95)
+	elif court.dunk_phase == "rise":
+		var f: float = smoothstep(0.0, 1.0, court._dunk_prog())
+		hold_position = Vector3(side * lerpf(0.38, 0.16, f), lerpf(-0.65, 0.32, f), lerpf(-1.15, -0.85, f))
+	hand_ball.position = hold_position
+	hand_ball.rotation.z = court.dribble_t * 0.7
+
+	for arm in arms:
+		var arm_side: float = arm["side"]
+		var shoulder := Vector3(arm_side * 0.54, -0.88, -0.50)
+		var palm_target := Vector3(arm_side * 0.42, -0.98, -1.15)
+		if hand_ball.visible:
+			if court.charging or court.pump_t > 0.0 or court.layup_left > 0.0:
+				palm_target = hold_position + Vector3(arm_side * 0.17, -0.02, 0.05)
+			elif court.dunk_phase == "rise":
+				palm_target = hold_position + Vector3(arm_side * 0.15, -0.02, 0.04)
+			elif signf(ball_x) == arm_side:
+				# The hand follows at the top of the bounce, then separates as
+				# the ball falls and returns instead of sticking to it.
+				palm_target = Vector3(ball_x, maxf(hold_position.y + 0.16, -0.98), hold_position.z + 0.10)
+		elif court.dunk_phase == "hang":
+			var grip: Vector3 = camera.to_local(net_rim + Vector3(arm_side * 0.16, 0.02, 0.17))
+			palm_target = grip
+		elif court.shot_anim > 0.0 and court.shot_anim < 0.32:
+			palm_target = Vector3(arm_side * 0.18, 0.10, -0.90)
+		var elbow: Vector3 = shoulder.lerp(palm_target, 0.50) + Vector3(arm_side * 0.08, -0.12, 0.10)
+		_limb(arm["upper"], shoulder, elbow, 0.10)
+		_limb(arm["forearm"], elbow, palm_target, 0.075)
+		arm["palm"].position = palm_target
+	_update_net()
 	for i in mini(people.size(), court.npcs.size()):
 		var npc_pos: Vector2 = court.npcs[i]["pos"]
 		people[i].position = Vector3(npc_pos.y * SCALE, 0, -npc_pos.x * SCALE)

@@ -62,6 +62,19 @@ jobs:
           for i in range(0, len(text), 3000):
               print('::notice::FPIMAGE%02d:%s' % (i // 3000, text[i:i+3000]))
           PYCODE
+      - name: Inspect dunk screenshot
+        run: |
+          python3 - <<'PYCODE'
+          import base64, io
+          from PIL import Image
+          image = Image.open('/tmp/first-person-dunk.png').convert('RGB')
+          image.thumbnail((480, 270))
+          out = io.BytesIO()
+          image.save(out, format='JPEG', quality=40, optimize=True)
+          text = base64.b64encode(out.getvalue()).decode()
+          for i in range(0, len(text), 3000):
+              print('::notice::DUNKIMAGE%02d:%s' % (i // 3000, text[i:i+3000]))
+          PYCODE
       - name: Upload screenshot
         uses: actions/upload-artifact@v4
         with:
