@@ -425,7 +425,7 @@ func _line(parent: Node3D, a: Vector3, b: Vector3, thickness: float, color: Colo
 
 func _circle(parent: Node3D, center: Vector3, radius: float, color: Color) -> void:
 	for i in 36:
-		var a := TAU * float(i) / 36.0
+		var a: float = TAU * float(i) / 36.0
 		var b := TAU * float(i + 1) / 36.0
 		_line(parent, center + Vector3(cos(a) * radius, 0, sin(a) * radius), center + Vector3(cos(b) * radius, 0, sin(b) * radius), 0.04, color)
 
@@ -485,8 +485,8 @@ func _make_hoop(world: Node3D, side: float) -> void:
 				if side > 0.0:
 					net_strands.append({"mesh": strand, "index": i, "row": row, "direction": direction})
 				else:
-					var a := TAU * float(i) / 12.0 + direction * float(row % 2) * TAU / 24.0
-					var b := TAU * float(i) / 12.0 + direction * float((row + 1) % 2) * TAU / 24.0
+					var a: float = TAU * float(i) / 12.0 + direction * float(row % 2) * TAU / 24.0
+					var b: float = TAU * float(i) / 12.0 + direction * float((row + 1) % 2) * TAU / 24.0
 					var top := Vector3(cos(a) * lerpf(0.22, 0.14, row / 3.0), height - 0.44 * row / 3.0, rim_z + sin(a) * lerpf(0.22, 0.14, row / 3.0))
 					var bottom := Vector3(cos(b) * lerpf(0.22, 0.14, (row + 1) / 3.0), height - 0.44 * (row + 1) / 3.0, rim_z + sin(b) * lerpf(0.22, 0.14, (row + 1) / 3.0))
 					_segment(strand, top, bottom, 0.006)
