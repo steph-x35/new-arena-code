@@ -17,6 +17,25 @@ func _ready() -> void:
 	assert(scene.first_person.hand_ball.visible)
 	assert(scene.first_person.npc_viewports.size() == scene.npcs.size())
 	assert(scene.solo_weather_layer.layer == 11)
+	# All four corners reach both the baseline and the true arc endpoint.
+	var width: float = Court.COURT_H * scene.first_person.SCALE
+	var length: float = Court.COURT_W * scene.first_person.SCALE
+	var radius: float = Court.FIBA_ARC_R * scene.first_person.SCALE
+	var corner_x: float = (Court.COURT_H * 0.5 - Court.FIBA_CORNER_INSET) * scene.first_person.SCALE
+	var dz: float = sqrt(radius * radius - corner_x * corner_x)
+	for side in [-1.0, 1.0]:
+		for x_side in [-1.0, 1.0]:
+			var node_name: String = "ThreeCorner_%s_%s" % ["R" if side > 0 else "L", "P" if x_side > 0 else "N"]
+			var corner: MeshInstance3D = scene.first_person.viewport.find_child(node_name, true, false)
+			assert(corner != null)
+			var mesh: BoxMesh = corner.mesh
+			var baseline: float = -side * length * 0.5
+			var rim_z: float = -side * (Court.COURT_W * 0.5 - Court.FIBA_HOOP_INSET) * scene.first_person.SCALE
+			var join: float = rim_z + side * dz
+			assert(absf(corner.position.x - x_side * corner_x) < 0.001)
+			assert(absf(corner.position.z - (baseline + join) * 0.5) < 0.001)
+			assert(absf(mesh.size.z - absf(join - baseline)) < 0.03)
+			assert(absf(corner.position.x) < width * 0.5)
 	assert(absf(scene.first_person.center_logo.rotation.y - PI * 0.5) < 0.001)
 	assert(scene.first_person.side_graffiti.text == "SAKER")
 	assert(scene.first_person.side_graffiti.global_position.x < -Court.COURT_H * 0.5 * scene.first_person.SCALE)
@@ -370,6 +389,25 @@ func _ready() -> void:
 	indoor._toggle_first_person()
 	for i in 20: await get_tree().process_frame
 	assert(indoor.first_person.npc_viewports.size() == 2)
+	var arena: Node3D = indoor.first_person.viewport.find_child("HCLIndoorArena", true, false)
+	assert(arena != null)
+	for row in 8:
+		assert(arena.find_child("BleacherTier%d" % row, true, false) != null)
+	var seats: MultiMeshInstance3D = arena.find_child("EmptyBleacherSeats", true, false)
+	assert(seats.multimesh.instance_count == 304)
+	assert(arena.find_child("ScorersTable", true, false) != null)
+	assert(arena.find_child("TeamBench", true, false) != null)
 	get_viewport().get_texture().get_image().save_png("/tmp/hcl-indoor.png")
+	indoor.set_process(false)
+	var indoor_camera: Camera3D = indoor.first_person.camera
+	indoor_camera.position = Vector3(0.0, 2.1, 0.0)
+	indoor_camera.look_at(Vector3(-width * 0.5 - 4.0, 2.0, 0.0), Vector3.UP)
+	for i in 5: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/hcl-indoor-stands.png")
+	# An elevated view includes both complete corners and the indoor floor.
+	indoor_camera.position = Vector3(0.0, 10.0, -length * 0.48)
+	indoor_camera.look_at(Vector3(0.0, 0.0, -length * 0.22), Vector3.UP)
+	for i in 5: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/hcl-indoor-corner.png")
 	print("FIRST PERSON PROBE OK")
 	get_tree().quit()

@@ -103,7 +103,7 @@ func setup(source: Node2D, outdoor: bool) -> void:
 		_circle(world, Vector3(0, 0.057, free_z), 1.8, white)
 		# Three point line: arc plus the short parallel sections near the baseline.
 		var rim_z: float = -side * (Court.COURT_W * 0.5 - Court.FIBA_HOOP_INSET) * SCALE
-		_arc(world, Vector3(0, 0.058, rim_z), 6.75, side, white)
+		_three_point_line(world, rim_z, end_z, side, white)
 		_make_hoop(world, side)
 	camera = Camera3D.new()
 	camera.fov = 85.0
@@ -275,21 +275,75 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 						var limb := _box(world, Vector3(x + branch * 0.35, 4.0, tree_z), Vector3(0.11, 1.15, 0.11), Color(0.32, 0.23, 0.15))
 						limb.rotation_degrees.z = branch * 35.0
 	else:
-		var wall := Color(0.29, 0.30, 0.32)
-		# A simple enclosed gym rather than an empty dark horizon.
-		for x_side in [-1.0, 1.0]:
-			var x: float = x_side * (width * 0.5 + 1.8)
-			_box(world, Vector3(x, 3.5, 0), Vector3(0.2, 7.0, length + 4.0), wall)
-			_box(world, Vector3(x - x_side * 0.12, 0.8, 0), Vector3(0.12, 1.6, length + 4.0), Color(0.13, 0.16, 0.19))
-			for z in [-9.0, -3.0, 3.0, 9.0]:
-				_box(world, Vector3(x - x_side * 0.15, 3.8, z), Vector3(0.10, 4.4, 0.18), Color(0.19, 0.20, 0.22))
-		for z in [-9.0, -3.0, 3.0, 9.0]:
-			_box(world, Vector3(0, 6.85, z), Vector3(width + 3.5, 0.12, 0.22), Color(0.18, 0.19, 0.21))
-			_box(world, Vector3(0, 6.70, z), Vector3(3.0, 0.07, 0.35), Color(0.85, 0.84, 0.72))
-		for side in [-1.0, 1.0]:
-			var z: float = side * (length * 0.5 + 1.8)
-			_box(world, Vector3(0, 3.5, z), Vector3(width + 6.0, 7, 0.2), wall)
-			_box(world, Vector3(0, 0.8, z - side * 0.12), Vector3(width + 6.0, 1.6, 0.12), Color(0.13, 0.16, 0.19))
+		_make_indoor_arena(world, width, length)
+
+func _make_indoor_arena(world: Node3D, width: float, length: float) -> void:
+	# CourtVisual's arena has an empty eight-row FAR stand (negative 2D y),
+	# benches and scorer's table in front, and a low ad wall on the near side.
+	# Build those same landmarks as fixed 3D geometry, not a crowd or backdrop.
+	var arena := Node3D.new()
+	arena.name = "HCLIndoorArena"
+	world.add_child(arena)
+	var dark := Color(0.09, 0.10, 0.15)
+	var wall := Color(0.12, 0.13, 0.17)
+	var far_x: float = -width * 0.5 - 7.25
+	var near_x: float = width * 0.5 + 2.0
+	var room_width: float = near_x - far_x
+	var room_center: float = (near_x + far_x) * 0.5
+	_box(arena, Vector3(room_center, -0.10, 0), Vector3(room_width, 0.12, length + 5.0), dark)
+	_box(arena, Vector3(far_x, 4.2, 0), Vector3(0.18, 8.4, length + 5.0), wall)
+	_box(arena, Vector3(near_x, 4.2, 0), Vector3(0.18, 8.4, length + 5.0), wall)
+	for side in [-1.0, 1.0]:
+		_box(arena, Vector3(room_center, 4.2, side * (length * 0.5 + 2.4)), Vector3(room_width, 8.4, 0.18), wall)
+	# Ceiling is enclosed and uses a small number of static girders/lights.
+	_box(arena, Vector3(room_center, 8.35, 0), Vector3(room_width, 0.14, length + 5.0), Color(0.08, 0.09, 0.12))
+	for z in [-10.0, -5.0, 0.0, 5.0, 10.0]:
+		_box(arena, Vector3(room_center, 8.15, z), Vector3(room_width, 0.14, 0.18), Color(0.19, 0.20, 0.24))
+		for x in [-3.0, 3.0]:
+			_box(arena, Vector3(x, 8.02, z), Vector3(1.7, 0.06, 0.23), Color(0.88, 0.87, 0.78))
+	# Each tier is a solid step, with empty blue-grey seats instanced in one
+	# draw call. No invented spectators in the user's solo gym.
+	var seats := MultiMesh.new()
+	seats.transform_format = MultiMesh.TRANSFORM_3D
+	var seat_mesh := BoxMesh.new()
+	seat_mesh.size = Vector3(0.38, 0.35, 0.40)
+	seat_mesh.material = _material(Color(0.19, 0.21, 0.28))
+	seats.mesh = seat_mesh
+	var seats_per_row := 38
+	seats.instance_count = 8 * seats_per_row
+	for row in 8:
+		var x: float = -width * 0.5 - 2.55 - float(row) * 0.52
+		var tier_height: float = 0.25 + float(row) * 0.33
+		var tier := _box(arena, Vector3(x, tier_height * 0.5, 0), Vector3(0.52, tier_height, length + 1.2), Color(0.10, 0.11, 0.16).lerp(Color(0.055, 0.06, 0.09), float(row) / 8.0))
+		tier.name = "BleacherTier%d" % row
+		for col in seats_per_row:
+			var z: float = lerpf(-length * 0.5 + 0.2, length * 0.5 - 0.2, float(col) / float(seats_per_row - 1))
+			seats.set_instance_transform(row * seats_per_row + col, Transform3D(Basis.IDENTITY, Vector3(x, tier_height + 0.18, z)))
+	var seats_instance := MultiMeshInstance3D.new()
+	seats_instance.name = "EmptyBleacherSeats"
+	seats_instance.multimesh = seats
+	arena.add_child(seats_instance)
+	# Walkway and rail between seating and team benches.
+	var rail_x: float = -width * 0.5 - 1.48
+	_box(arena, Vector3(rail_x, 0.40, 0), Vector3(0.12, 0.80, length + 0.8), Color(0.13, 0.14, 0.19))
+	_box(arena, Vector3(rail_x + 0.08, 0.82, 0), Vector3(0.07, 0.05, length + 0.8), Color(0.72, 0.49, 0.23))
+	var bench_x: float = -width * 0.5 - 0.70
+	for z in [-6.4, 6.4]:
+		var bench := _box(arena, Vector3(bench_x, 0.32, z), Vector3(0.45, 0.30, 5.8), Color(0.19, 0.21, 0.28))
+		bench.name = "TeamBench"
+		_box(arena, Vector3(bench_x, 0.51, z), Vector3(0.48, 0.09, 5.8), Color(0.32, 0.34, 0.42))
+	var table := _box(arena, Vector3(bench_x, 0.50, 0), Vector3(0.58, 0.90, 3.8), Color(0.42, 0.12, 0.16))
+	table.name = "ScorersTable"
+	_box(arena, Vector3(bench_x, 0.98, 0), Vector3(0.64, 0.08, 3.9), Color(0.82, 0.84, 0.87))
+	# The opposite sideline has the 2D broadcast wall, not another crowd.
+	var ad_x: float = width * 0.5 + 0.72
+	_box(arena, Vector3(ad_x, 0.40, 0), Vector3(0.16, 0.8, length), Color(0.10, 0.11, 0.15))
+	for i in 12:
+		var z: float = -length * 0.5 + (float(i) + 0.5) * length / 12.0
+		_box(arena, Vector3(ad_x - 0.09, 0.45, z), Vector3(0.025, 0.40, length / 12.0 - 0.12), Color(0.38, 0.22, 0.15) if i % 2 == 0 else Color(0.31, 0.32, 0.36))
+	# The speaker blocks are the same minimal dark hanging decor as the 2D.
+	for z in [-length * 0.36, length * 0.36]:
+		_box(arena, Vector3(far_x + 0.4, 6.5, z), Vector3(0.55, 0.85, 0.70), Color(0.12, 0.13, 0.16))
 
 func _make_lateral_wall(world: Node3D, width: float, length: float, fence: Color) -> void:
 	# SoloCourt's graffiti is on negative court-Y: the LEFT of the player
@@ -385,13 +439,24 @@ func _floor_material(outdoor: bool) -> StandardMaterial3D:
 	material.roughness = 0.92 if outdoor else 0.58
 	return material
 
-func _arc(world: Node3D, center: Vector3, radius: float, side: float, color: Color) -> void:
+func _three_point_line(world: Node3D, rim_z: float, end_z: float, side: float, color: Color) -> void:
+	# Same FIBA arc/corner intersection as CourtVisual._draw_lines, mapped
+	# from court X/Y to 3D -Z/X. The straight pieces start at the baseline.
+	var radius: float = Court.FIBA_ARC_R * SCALE
+	var corner_x: float = (Court.COURT_H * 0.5 - Court.FIBA_CORNER_INSET) * SCALE
+	var dz: float = sqrt(maxf(radius * radius - corner_x * corner_x, 0.0))
+	var start_angle: float = acos(clampf(corner_x / radius, -1.0, 1.0))
+	var end_angle: float = PI - start_angle
 	for i in 28:
-		var a := PI * float(i) / 28.0
-		var b := PI * float(i + 1) / 28.0
-		var p := center + Vector3(cos(a) * radius, 0, side * sin(a) * radius)
-		var q := center + Vector3(cos(b) * radius, 0, side * sin(b) * radius)
+		var a: float = lerpf(start_angle, end_angle, float(i) / 28.0)
+		var b: float = lerpf(start_angle, end_angle, float(i + 1) / 28.0)
+		var p := Vector3(cos(a) * radius, 0.058, rim_z + side * sin(a) * radius)
+		var q := Vector3(cos(b) * radius, 0.058, rim_z + side * sin(b) * radius)
 		_line(world, p, q, 0.035, color)
+	var join_z: float = rim_z + side * dz
+	for x_side in [-1.0, 1.0]:
+		var segment := _box(world, Vector3(x_side * corner_x, 0.058, (join_z + end_z) * 0.5), Vector3(0.035, 0.01, absf(join_z - end_z) + 0.02), color)
+		segment.name = "ThreeCorner_%s_%s" % ["R" if side > 0 else "L", "P" if x_side > 0 else "N"]
 
 func _material(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
