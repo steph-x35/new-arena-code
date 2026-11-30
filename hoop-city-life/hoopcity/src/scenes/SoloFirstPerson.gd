@@ -43,16 +43,24 @@ func setup(source: Node2D, outdoor: bool) -> void:
 	court = source
 	outdoor_view = outdoor
 	layer = 10
-	var container := SubViewportContainer.new()
-	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	container.stretch = true
-	add_child(container)
+	# Render to a texture rather than using SubViewportContainer's stretch,
+	# which forces a lower logical resolution when the window is scaled up.
 	viewport = SubViewport.new()
-	viewport.size = Vector2i(960, 540)
 	viewport.own_world_3d = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	container.add_child(viewport)
+	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	add_child(viewport)
+	var picture := TextureRect.new()
+	picture.name = "FirstPersonPicture"
+	picture.texture = viewport.get_texture()
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_SCALE
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(picture)
+	_resize_render_target()
+	get_window().size_changed.connect(_resize_render_target)
 	var world := Node3D.new()
 	viewport.add_child(world)
 	var env := WorldEnvironment.new()
@@ -206,8 +214,26 @@ func setup(source: Node2D, outdoor: bool) -> void:
 		npc_balls.append(npc_ball)
 	_update_lighting()
 
+# Native window resolution up to a sensible cap; the existing optional
+# low-performance setting deliberately keeps a lighter target.
+func _render_size_for(window_size: Vector2i, low: bool, mobile: bool) -> Vector2i:
+	var cap := Vector2(960.0, 540.0) if low else (Vector2(1600.0, 900.0) if mobile else Vector2(1920.0, 1080.0))
+	var width: float = maxf(float(window_size.x), 1.0)
+	var height: float = maxf(float(window_size.y), 1.0)
+	var factor: float = minf(1.0, minf(cap.x / width, cap.y / height))
+	return Vector2i(maxi(roundi(width * factor), 1), maxi(roundi(height * factor), 1))
+
+func _resize_render_target() -> void:
+	if viewport == null:
+		return
+	var mobile: bool = OS.has_feature("mobile")
+	viewport.size = _render_size_for(get_window().size, bool(Settings.get_v("lowgfx", false)), mobile)
+	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if bool(Settings.get_v("lowgfx", false)) else Viewport.SCREEN_SPACE_AA_FXAA
+
 func set_rendering(enabled: bool) -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if enabled else SubViewport.UPDATE_DISABLED
+	if enabled:
+		_resize_render_target()
 	for i in npc_viewports.size():
 		npc_viewports[i].render_target_update_mode = SubViewport.UPDATE_ALWAYS if enabled else SubViewport.UPDATE_DISABLED
 		npc_drawers[i].set_process(enabled)
@@ -479,7 +505,7 @@ func _floor_material(outdoor: bool) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = ImageTexture.create_from_image(img)
 	material.uv1_scale = Vector3(5.0, 8.0, 1.0)
-	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	material.roughness = 0.92 if outdoor else 0.42
 	if not outdoor:
 		material.metallic_specular = 0.5

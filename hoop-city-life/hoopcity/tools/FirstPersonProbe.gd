@@ -20,6 +20,12 @@ func _ready() -> void:
 		await get_tree().process_frame
 	assert(scene.first_person_on and scene.first_person.visible)
 	assert(scene.first_person.camera.current)
+	assert(scene.first_person._render_size_for(Vector2i(1920, 1080), false, false) == Vector2i(1920, 1080))
+	assert(scene.first_person._render_size_for(Vector2i(2400, 1080), false, true) == Vector2i(1600, 720))
+	assert(scene.first_person._render_size_for(Vector2i(1920, 1080), true, false) == Vector2i(960, 540))
+	assert(scene.first_person.viewport.size == scene.first_person._render_size_for(get_window().size, bool(Settings.get_v("lowgfx", false)), OS.has_feature("mobile")))
+	var fp_picture: TextureRect = scene.first_person.find_child("FirstPersonPicture")
+	assert(fp_picture != null and fp_picture.texture == scene.first_person.viewport.get_texture())
 	assert(not scene.court_art.visible)
 	assert(scene.first_person.hand_ball.visible)
 	assert(scene.first_person.npc_viewports.size() == scene.npcs.size())
