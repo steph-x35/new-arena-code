@@ -158,6 +158,8 @@ var fp_three_pending := false
 var solo_weather_layer: CanvasLayer
 
 func _exit_tree() -> void:
+	if not outdoor:
+		Sfx.stop_gym_echo()
 	Sfx.stop_amb()
 	Sfx.stop_music()   # la ritmica vive SOLO dentro il court indoor
 
@@ -819,12 +821,12 @@ func _process(delta: float) -> void:
 	if mv_now.length() > 0.55 and _prev_mv.length() > 0.30 \
 			and mv_now.normalized().dot(_prev_mv.normalized()) < 0.68 and _sq_t <= 0.0:
 		_sq_t = randf_range(0.35, 0.7)
-		Sfx.squeak()
+		Sfx.squeak(not outdoor)
 	_prev_mv = mv_now
 	if not ball_live and dunk_phase == "" and shot_anim <= 0.0 and not charging:
 		# The sound crosses the same floor-contact phase as the 2D ball.
 		if floori(old_dribble_phase * 1.15 / PI) != floori(dribble_t * 1.15 / PI):
-			Sfx.dribble_thud()
+			Sfx.dribble_thud(not outdoor)
 	if shot_anim > 0.0:
 		shot_anim += delta
 		if shot_anim > 0.9:
@@ -1021,7 +1023,7 @@ func _do_trick() -> void:
 			euro_side = -euro_side
 		hand_left = not hand_left
 		facing = 1.0
-		Sfx.squeak()
+		Sfx.squeak(not outdoor)
 		lbl_mid.text = "EUROSTEP"
 		lbl_mid.modulate = Color(0.6, 0.86, 1.0)
 		return
@@ -1042,7 +1044,7 @@ func _do_trick() -> void:
 			facing = signf(hr.x)
 		trick_kind = "dropstep"
 		trick_t = 0.45
-		Sfx.squeak()
+		Sfx.squeak(not outdoor)
 		_drain_energy(-0.5)
 		lbl_mid.text = "DROP STEP"
 		lbl_mid.modulate = Color(0.6, 0.86, 1.0)
@@ -1073,7 +1075,7 @@ func _do_trick() -> void:
 		if absf(mv.x) > 0.15:
 			facing = signf(mv.x)
 	trick_t = 0.45
-	Sfx.squeak()
+	Sfx.squeak(not outdoor)
 	_drain_energy(-0.5)
 	lbl_mid.text = {"crossover": "TRICK", "stepback": "STEPBACK",
 		"behind": "BEHIND THE BACK", "hand_switch": "HAND SWITCH",
@@ -1111,7 +1113,7 @@ func _try_spin() -> void:
 		return
 	trick_kind = "spin"
 	trick_t = 0.80
-	Sfx.squeak()
+	Sfx.squeak(not outdoor)
 	hand_left = not hand_left
 	player_pos.x = clampf(player_pos.x + facing * 55.0,
 		-Court.COURT_W * 0.5 + 40.0, Court.COURT_W * 0.5 - 40.0)
@@ -1724,7 +1726,7 @@ func _collide_floor(step: float) -> void:
 			ball_vh = -ball_vh * 0.70
 			ball_vel *= 0.87
 			ball_settled = 0.0
-			Sfx.dribble_thud()
+			Sfx.dribble_thud(not outdoor)
 		else:
 			ball_vh = 0.0
 			# Time-based rolling friction and settled timer, independent of FPS

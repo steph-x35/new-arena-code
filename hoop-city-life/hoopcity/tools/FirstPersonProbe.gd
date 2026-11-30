@@ -17,6 +17,10 @@ func _ready() -> void:
 	assert(scene.first_person.hand_ball.visible)
 	assert(scene.first_person.npc_viewports.size() == scene.npcs.size())
 	assert(scene.solo_weather_layer.layer == 11)
+	# Outdoor dribbles remain on the normal dry SFX pool.
+	Sfx.dribble_thud(not scene.outdoor)
+	assert(AudioServer.get_bus_index(Sfx.GYM_BUS) == -1)
+	assert(Sfx._pool.back().bus == "SFX")
 	# All four corners reach both the baseline and the true arc endpoint.
 	var width: float = Court.COURT_H * scene.first_person.SCALE
 	var length: float = Court.COURT_W * scene.first_person.SCALE
@@ -386,6 +390,19 @@ func _ready() -> void:
 	add_child(indoor)
 	await get_tree().process_frame
 	assert(not indoor.outdoor)
+	# Only ball and shoes in this gym use a gentle, SFX-controlled reverb.
+	Sfx.dribble_thud(not indoor.outdoor)
+	var gym_bus: int = AudioServer.get_bus_index(Sfx.GYM_BUS)
+	assert(gym_bus >= 0 and AudioServer.get_bus_send(gym_bus) == "SFX")
+	assert(AudioServer.get_bus_effect_count(gym_bus) == 1)
+	var echo: AudioEffectReverb = AudioServer.get_bus_effect(gym_bus, 0)
+	assert(echo != null and echo.wet > 0.0 and echo.wet <= 0.15 and echo.dry == 1.0)
+	assert(AudioServer.is_bus_effect_enabled(gym_bus, 0))
+	assert(Sfx._gym_pool.back().bus == Sfx.GYM_BUS)
+	Sfx._squeak_cd = 0.0
+	Sfx.squeak(not indoor.outdoor)
+	assert(Sfx._gym_pool.back().stream in [Sfx._streams["squeak1"], Sfx._streams["squeak2"], Sfx._streams["squeak3"]])
+	assert(Sfx.music.bus == "Music" and Sfx.ambient.bus == "SFX")
 	indoor._toggle_first_person()
 	for i in 20: await get_tree().process_frame
 	assert(indoor.first_person.npc_viewports.size() == 2)
@@ -409,5 +426,16 @@ func _ready() -> void:
 	indoor_camera.look_at(Vector3(0.0, 0.0, -length * 0.22), Vector3.UP)
 	for i in 5: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png("/tmp/hcl-indoor-corner.png")
+	indoor.queue_free()
+	await get_tree().process_frame
+	assert(not AudioServer.is_bus_effect_enabled(gym_bus, 0))
+	for player in Sfx._gym_pool:
+		assert(not player.playing)
+	# The dry outdoor pool is unchanged and the bus can be reused next visit.
+	Sfx.dribble_thud(false)
+	assert(Sfx._pool.back().bus == "SFX" and not AudioServer.is_bus_effect_enabled(gym_bus, 0))
+	Sfx.dribble_thud(true)
+	assert(AudioServer.is_bus_effect_enabled(gym_bus, 0))
+	Sfx.stop_gym_echo()
 	print("FIRST PERSON PROBE OK")
 	get_tree().quit()

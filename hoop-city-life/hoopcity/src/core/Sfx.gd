@@ -24,6 +24,10 @@ const SFX_NAMES := [
 var _streams: Dictionary = {}
 var _pool: Array[AudioStreamPlayer] = []
 var _pool_i := 0
+# Only SoloCourt's indoor ball/shoe sounds use this small, dedicated pool.
+# Its bus sends into SFX, so the existing SFX volume/mute still governs it.
+var _gym_pool: Array[AudioStreamPlayer] = []
+const GYM_BUS := "SoloGymEcho"
 var _bounce_i := 0
 
 var crowd: AudioStreamPlayer
@@ -165,13 +169,49 @@ func _play_impl(pool: Array, name: String, volume_db: float, pitch: float) -> vo
 ## phase into a machine-gun effect. Pitch nudges with ball speed/height.
 ## Il palleggio suona SEMPRE identico: stesso campione, stessa altezza.
 ## (La rotazione bounce1/2/3 resta per i rimbalzi liberi a terra.)
-func dribble_thud() -> void:
+func _ensure_gym_echo() -> void:
+	var idx: int = AudioServer.get_bus_index(GYM_BUS)
+	if idx < 0:
+		AudioServer.add_bus()
+		idx = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(idx, GYM_BUS)
+		AudioServer.set_bus_send(idx, "SFX")
+		var reverb := AudioEffectReverb.new()
+		reverb.room_size = 0.48
+		reverb.damping = 0.72
+		reverb.wet = 0.12
+		reverb.dry = 1.0
+		reverb.predelay_msec = 18.0
+		AudioServer.add_bus_effect(idx, reverb)
+	AudioServer.set_bus_effect_enabled(idx, 0, true)
+	if _gym_pool.is_empty():
+		for i in 6:
+			var player := AudioStreamPlayer.new()
+			player.bus = GYM_BUS
+			add_child(player)
+			_gym_pool.append(player)
+
+func stop_gym_echo() -> void:
+	# Stop only the gym pool and its tail when leaving the scene; no SFX,
+	# music, crowd or voice bus is changed.
+	for player in _gym_pool:
+		player.stop()
+	var idx: int = AudioServer.get_bus_index(GYM_BUS)
+	if idx >= 0 and AudioServer.get_bus_effect_count(idx) > 0:
+		AudioServer.set_bus_effect_enabled(idx, 0, false)
+
+func dribble_thud(gym_echo := false) -> void:
 	# Da solo resta DELICATO a -13.5. Sopra il pubblico (scrimmage/partite)
 	# il file utente guadagna 2 dB: prima il letto della folla lo copriva
 	# del tutto (-6..-8 dB del letto vs -13 dB del palleggio).
 	# In partita il thud sale sopra il letto di folla (stesso suono
 	# delicato dei court solo, qui +4.5 dB per restare udibile).
-	play("bounce1", -9.0 if crowd.playing else -13.5, 1.0)
+	var volume: float = -9.0 if crowd.playing else -13.5
+	if gym_echo:
+		_ensure_gym_echo()
+		_play_impl(_gym_pool, "bounce1", volume, 1.0)
+	else:
+		play("bounce1", volume, 1.0)
 
 func bounce(pitch := 1.0) -> void:
 	var n: String = "bounce%d" % (1 + (_bounce_i % 3))
@@ -378,14 +418,20 @@ func play_life() -> void:
 
 ## Sneaker stop on parquet, rate limited so stops never machine-gun.
 var _sq_i := 0
-func squeak() -> void:
+func squeak(gym_echo := false) -> void:
 	# I TRE STRIDORI REALI dell'utente (shoes squeak.mp3): rotazione con
 	# pitch leggermente variabile, resta raro e discreto come da regola.
 	if _squeak_cd > 0.0:
 		return
 	_squeak_cd = 0.32
 	_sq_i += 1
-	play("squeak%d" % (1 + (_sq_i % 3)), -2.0, randf_range(0.95, 1.12))
+	var name: String = "squeak%d" % (1 + (_sq_i % 3))
+	var pitch: float = randf_range(0.95, 1.12)
+	if gym_echo:
+		_ensure_gym_echo()
+		_play_impl(_gym_pool, name, -2.0, pitch)
+	else:
+		play(name, -2.0, pitch)
 
 ## On-court shout from a team-mate ("defense", "ball", ...). Loaded only when
 ## the voice clips exist; a silent no-op otherwise (solo courts never call it).
