@@ -1,4 +1,5 @@
 name: First person Windows preview
+# Separate prerelease only; never updates the official game.
 on:
   push:
     paths:
