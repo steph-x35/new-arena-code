@@ -16,6 +16,10 @@ func _ready() -> void:
 	assert(not scene.court_art.visible)
 	assert(scene.first_person.hand_ball.visible)
 	assert(scene.first_person.npc_viewports.size() == scene.npcs.size())
+	assert(scene.first_person.npc_viewports[0].size == Vector2i(256, 256))
+	var companion: Sprite3D = scene.first_person.people[0].get_child(0)
+	assert(absf(companion.pixel_size * 150.0 - 1.695) < 0.01)
+	assert(absf(companion.position.y - (238.0 - 128.0) * companion.pixel_size) < 0.01)
 	assert(scene.solo_weather_layer.layer == 11)
 	# Outdoor dribbles remain on the normal dry SFX pool.
 	Sfx.dribble_thud(not scene.outdoor)
@@ -89,6 +93,9 @@ func _ready() -> void:
 	assert(scene._first_person_target() == scene.RIM)
 	assert(scene.first_person.arms.size() == 2)
 	assert(scene.first_person.arms[0]["forearm"].position.length() > 0.1)
+	assert(scene.first_person.arms[1]["smooth"].mesh.get_surface_count() == 1)
+	assert(scene.first_person.arms[1]["smooth"].visible)
+	assert(not scene.first_person.arms[1]["forearm"].visible)
 	await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png("/tmp/first-person-preview.png")
 	# Look from the 2D near sideline: logo must read upright on the floor.
@@ -245,6 +252,8 @@ func _ready() -> void:
 	scene.player_pos = Vector2.ZERO
 	# The visual camera actually travels toward the rim and rises in a dunk.
 	scene.dunk_phase = "rise"
+	scene.dunk_style = DunkStyle.TOMAHAWK
+	scene.hand_left = false
 	scene.dunk_rise_t = 0.7
 	scene.dunk_anim = 0.0
 	scene.first_person.camera_initialized = false
@@ -257,8 +266,22 @@ func _ready() -> void:
 	assert(scene.first_person.camera.position.z < start_position.z - 1.0)
 	assert(scene.first_person.camera.position.y < Court.RIM_HEIGHT * scene.first_person.SCALE - 0.3)
 	assert(-scene.first_person.camera.global_basis.z.y > 0.15)
+	# A one-handed dunk uses the actual dribbling hand, a two-handed dunk
+	# raises both, and left-handed finishes mirror the same pose.
+	assert(scene.first_person.arms[1]["palm"].visible and not scene.first_person.arms[0]["palm"].visible)
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/first-person-one-dunk.png")
+	scene.hand_left = true
+	scene.first_person.sync()
+	assert(scene.first_person.arms[0]["palm"].visible and not scene.first_person.arms[1]["palm"].visible)
+	scene.hand_left = false
+	scene.dunk_style = DunkStyle.TWO_HAND
+	scene.first_person.sync()
+	assert(scene.first_person.arms[0]["palm"].visible and scene.first_person.arms[1]["palm"].visible)
+	assert(absf(scene.first_person.hand_ball.position.x) < 0.01)
 	await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png("/tmp/first-person-dunk.png")
+	scene.dunk_style = DunkStyle.TOMAHAWK
 	scene._dunk_throw()
 	assert(scene.fp_make_effect.kind == "dunk")
 	assert(scene.dunk_physical_ball and scene.ball_live and scene.ball_vh < 0.0)
@@ -266,6 +289,7 @@ func _ready() -> void:
 	scene.dunk_ball_t = 0.15
 	scene.court_art.rim_bend[1] = 0.8
 	scene.first_person.sync()
+	assert(scene.first_person.arms[1]["palm"].visible and not scene.first_person.arms[0]["palm"].visible)
 	assert(scene.first_person.rim_pivot.rotation.x > 0.2)
 	scene.court_art.rim_bend[1] = 0.0
 	scene.first_person._update_net()

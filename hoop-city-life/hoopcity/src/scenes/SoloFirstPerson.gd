@@ -137,29 +137,44 @@ func setup(source: Node2D, outdoor: bool) -> void:
 	# Two articulated arms are driven from the ball/shot/dunk state each frame.
 	var skin: Color = Game.skin_color()
 	for side in [-1.0, 1.0]:
+		# One continuously tapered mesh bends through the elbow, rather than
+		# showing detached ellipsoids. The hidden guides still drive the pose.
 		var upper := _sphere(camera, 1.0, skin)
 		var forearm := _sphere(camera, 1.0, skin)
 		var elbow_joint := _sphere(camera, 0.085, skin)
 		var wrist_joint := _sphere(camera, 0.070, skin)
-		var palm := _sphere(camera, 0.095, skin)
-		palm.scale = Vector3(0.95, 0.52, 1.30)
-		var fingers: Array[MeshInstance3D] = []
+		var smooth_arm := MeshInstance3D.new()
+		smooth_arm.name = "SmoothArmLeft" if side < 0.0 else "SmoothArmRight"
+		smooth_arm.mesh = ImmediateMesh.new()
+		var arm_mat := _material(skin)
+		arm_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		smooth_arm.material_override = arm_mat
+		camera.add_child(smooth_arm)
+		var palm := Node3D.new()
+		palm.name = "LeftHand" if side < 0.0 else "RightHand"
+		camera.add_child(palm)
+		var palm_pad := _sphere(palm, 1.0, skin)
+		palm_pad.scale = Vector3(0.071, 0.026, 0.087)
+		# Tapered, gently fanned fingers, scaled in hand space rather than
+		# distorted by the palm. Thumb is mirrored for the other hand.
 		for i in 4:
-			var finger := _sphere(palm, 0.027, skin)
-			finger.scale = Vector3(0.72, 0.75, 2.2)
-			finger.position = Vector3((float(i) - 1.5) * 0.04, 0.0, -0.09)
-			fingers.append(finger)
-		var thumb := _sphere(palm, 0.031, skin)
-		thumb.scale = Vector3(0.8, 0.7, 1.65)
-		thumb.position = Vector3(-side * 0.095, -0.005, -0.015)
-		thumb.rotation_degrees.y = side * 35.0
-		arms.append({"side": side, "upper": upper, "forearm": forearm, "elbow": elbow_joint, "wrist": wrist_joint, "palm": palm})
+			var finger := _sphere(palm, 1.0, skin)
+			var length: float = [0.060, 0.073, 0.071, 0.056][i]
+			finger.scale = Vector3(0.013, 0.013, length * 0.5)
+			finger.position = Vector3((float(i) - 1.5) * 0.030, -0.001, -0.075 - length * 0.36)
+			finger.rotation_degrees.y = (float(i) - 1.5) * 5.0
+		var thumb := _sphere(palm, 1.0, skin)
+		thumb.scale = Vector3(0.018, 0.015, 0.040)
+		thumb.position = Vector3(-side * 0.073, -0.004, -0.020)
+		thumb.rotation_degrees.y = side * 48.0
+		arms.append({"side": side, "upper": upper, "forearm": forearm, "elbow": elbow_joint, "wrist": wrist_joint, "palm": palm, "smooth": smooth_arm})
+
 	for i in mini(court.npcs.size(), 3):
 		var person := Node3D.new()
 		world.add_child(person)
 		# Render the actual HCL avatar/animations instead of anonymous 3D blocks.
 		var character_view := SubViewport.new()
-		character_view.size = Vector2i(160, 160)
+		character_view.size = Vector2i(256, 256)
 		character_view.transparent_bg = true
 		character_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		viewport.add_child(character_view)
@@ -172,8 +187,8 @@ func setup(source: Node2D, outdoor: bool) -> void:
 		var sprite := Sprite3D.new()
 		sprite.texture = character_view.get_texture()
 		sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		sprite.pixel_size = 0.0115
-		sprite.position.y = 0.86
+		sprite.pixel_size = 0.0113
+		sprite.position.y = 1.243
 		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 		person.add_child(sprite)
 		people.append(person)
@@ -616,6 +631,42 @@ func _limb(mesh: MeshInstance3D, a: Vector3, b: Vector3, radius: float) -> void:
 		mesh.basis = Basis.looking_at(direction, Vector3.UP if absf(direction.y) < 0.99 else Vector3.FORWARD)
 		mesh.scale = Vector3(radius, radius, maxf(distance * 0.5, 0.001))
 
+func _smooth_arm(mesh_instance: MeshInstance3D, shoulder: Vector3, elbow: Vector3, wrist: Vector3) -> void:
+	# A low-poly smooth tube along a quadratic curve; only two lightweight
+	# meshes update, and the wrist/elbow never separate as the pose changes.
+	var mesh: ImmediateMesh = mesh_instance.mesh
+	mesh.clear_surfaces()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings := 9
+	var segments := 10
+	var vertices: Array[Vector3] = []
+	var normals: Array[Vector3] = []
+	for r in rings:
+		var t: float = float(r) / float(rings - 1)
+		var center: Vector3 = shoulder * (1.0 - t) * (1.0 - t) + elbow * 2.0 * (1.0 - t) * t + wrist * t * t
+		var tangent: Vector3 = ((elbow - shoulder) * (1.0 - t) + (wrist - elbow) * t).normalized()
+		if tangent.length_squared() < 0.01:
+			tangent = Vector3.FORWARD
+		var ref: Vector3 = Vector3.UP if absf(tangent.dot(Vector3.UP)) < 0.9 else Vector3.RIGHT
+		var u: Vector3 = tangent.cross(ref).normalized()
+		var v: Vector3 = tangent.cross(u).normalized()
+		var radius: float = lerpf(0.105, 0.052, t) + sin(t * PI) * 0.008
+		for j in segments:
+			var angle: float = TAU * float(j) / float(segments)
+			var normal: Vector3 = u * cos(angle) + v * sin(angle)
+			vertices.append(center + normal * radius)
+			normals.append(normal)
+	for r in rings - 1:
+		for j in segments:
+			var a: int = r * segments + j
+			var b: int = r * segments + (j + 1) % segments
+			var c: int = (r + 1) * segments + j
+			var d: int = (r + 1) * segments + (j + 1) % segments
+			for idx in [a, c, b, b, c, d]:
+				mesh.surface_set_normal(normals[idx])
+				mesh.surface_add_vertex(vertices[idx])
+	mesh.surface_end()
+
 func _update_net() -> void:
 	# Swish follows the existing ball/net contact, while a rim hit still gives
 	# the net a shorter residual shake. Visual only: never affects ball physics.
@@ -781,6 +832,12 @@ func sync() -> void:
 		var f: float = smoothstep(0.0, 1.0, court._dunk_prog())
 		hold_position = Vector3(side * lerpf(0.38, 0.16, f), lerpf(-0.65, 0.32, f), lerpf(-1.15, -0.85, f))
 
+	var dunk_active: bool = court.dunk_phase != ""
+	var dunk_sample: Dictionary = DunkStyle.sample(court.dunk_style, court._dunk_prog() if court.dunk_phase == "rise" else 1.0) if dunk_active else {}
+	var dunk_both: bool = bool(dunk_sample.get("both", false))
+	if court.dunk_phase == "rise" and dunk_both:
+		hold_position.x = 0.0
+
 	hand_ball.position = hold_position
 	hand_ball.rotation.z = court.dribble_t * 0.7
 
@@ -789,8 +846,12 @@ func sync() -> void:
 		var strong: bool = arm_side == shooting_side
 		var single_hand: bool = not (is_jump_shot or layup_active or court.charging or court.pump_t > 0.0 or court.dunk_phase != "")
 		var show_arm: bool = not single_hand or arm_side == dribble_side
-		for key in ["upper", "forearm", "elbow", "wrist", "palm"]:
-			arm[key].visible = show_arm
+		if dunk_active and not dunk_both:
+			show_arm = arm_side == side
+		for key in ["upper", "forearm", "elbow", "wrist"]:
+			arm[key].visible = false
+		arm["smooth"].visible = show_arm
+		arm["palm"].visible = show_arm
 		var shoulder := Vector3(arm_side * 0.50, -0.88, -0.48)
 		var rest := Vector3(arm_side * 0.42, -1.04, -0.95)
 		var palm_target := rest
@@ -820,7 +881,7 @@ func sync() -> void:
 				# on its side and does not push it on release.
 				palm_target = hold_position + (Vector3(0, -0.13, 0.04) if strong else Vector3(arm_side * 0.14, -0.02, 0.03))
 			elif court.dunk_phase == "rise":
-				palm_target = hold_position + Vector3(arm_side * 0.15, -0.02, 0.04)
+				palm_target = hold_position + (Vector3(arm_side * 0.14, -0.02, 0.04) if dunk_both else Vector3(0.0, -0.12, 0.04))
 			elif dribble_side == arm_side:
 				# Stay on the active side as the ball travels on its own.
 				var hand_x: float = arm_side * 0.62 if switching else ball_x
@@ -833,6 +894,8 @@ func sync() -> void:
 		_limb(arm["forearm"], elbow, palm_target, 0.085)
 		arm["elbow"].position = elbow
 		arm["wrist"].position = palm_target
+		if show_arm:
+			_smooth_arm(arm["smooth"], shoulder, elbow, palm_target)
 		arm["palm"].position = palm_target
 		arm["palm"].rotation_degrees.x = wrist_angle
 

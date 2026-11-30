@@ -21,11 +21,14 @@ func _draw() -> void:
 		amount = clampf(float(npc.get("t", 0.0)), 0.0, 1.0)
 	elif bool(npc.get("moving", false)):
 		kind = Avatar.RUN
-	var base := Vector2(80, 149)
-	var height := 92.0
+	# Render the original HCL identity at a higher resolution and adult
+	# proportions; the sprite's pixel scale places the feet on the floor.
+	var base := Vector2(128, 238)
+	var height := 150.0
 	var xform := Transform2D()
 	if state == "rest" and not court.outdoor:
 		xform = Transform2D(0.0, Vector2.ONE, 0.0, base) * Transform2D(0.0, Vector2(1.0, 0.68)) * Transform2D(0.0, Vector2.ONE, 0.0, -base)
+	var pose: Dictionary = Avatar.pose(kind, court.dribble_t, amount, "", bool(npc.get("moving", false)))
+	pose["head_scale"] = 0.82
 	Avatar.draw_body(self, base, height, float(npc.get("face", -1.0)),
-		Avatar.pose(kind, court.dribble_t, amount, "", bool(npc.get("moving", false))),
-		npc["look"], state in ["wait", "relocate"], false, true, 10.0, xform)
+		pose, npc["look"], state in ["wait", "relocate"], false, true, 11.0, xform)

@@ -258,7 +258,9 @@ static func draw_body(c: CanvasItem, base: Vector2, h: float, facing: float,
 	# braccia crescono davvero dopo le sessioni coi pesi.
 	bulk = clampf(bulk + clampf(float(cols.get("muscle", 0.0)), 0.0, 1.0) * 0.55, 0.0, 1.0)
 	var lw: float = h * lerpf(0.075, 0.105, bulk)   # limb thickness
-	var head_r: float = h * 0.115
+	# Optional per-pose adjustment for the first-person companion billboard;
+	# all regular 2D avatars retain their original proportions.
+	var head_r: float = h * 0.115 * clampf(float(p.get("head_scale", 1.0)), 0.70, 1.0)
 	var sh_w: float = h * lerpf(0.128, 0.175, bulk) # half shoulder width
 	var hip_w: float = sh_w * 0.82
 

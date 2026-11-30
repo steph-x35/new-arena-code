@@ -52,6 +52,48 @@ jobs:
             exit 1
           fi
           test -s /tmp/first-person-preview.png
+      - name: Inspect first-person-one-dunk detail
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PYCODE'
+          import base64, io
+          from PIL import Image
+          image = Image.open('/tmp/first-person-one-dunk.png').convert('RGB')
+          image.thumbnail((480, 270))
+          out = io.BytesIO()
+          image.save(out, format='JPEG', quality=40, optimize=True)
+          text = base64.b64encode(out.getvalue()).decode()
+          for i in range(0, len(text), 3000):
+              print('::notice::ONEDUNK%02d:%s' % (i // 3000, text[i:i+3000]))
+          PYCODE
+      - name: Inspect first-person-preview detail
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PYCODE'
+          import base64, io
+          from PIL import Image
+          image = Image.open('/tmp/first-person-preview.png').convert('RGB')
+          image.thumbnail((480, 270))
+          out = io.BytesIO()
+          image.save(out, format='JPEG', quality=40, optimize=True)
+          text = base64.b64encode(out.getvalue()).decode()
+          for i in range(0, len(text), 3000):
+              print('::notice::ARMVIEW%02d:%s' % (i // 3000, text[i:i+3000]))
+          PYCODE
+      - name: Inspect hcl-characters detail
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PYCODE'
+          import base64, io
+          from PIL import Image
+          image = Image.open('/tmp/hcl-characters.png').convert('RGB')
+          image.thumbnail((480, 270))
+          out = io.BytesIO()
+          image.save(out, format='JPEG', quality=40, optimize=True)
+          text = base64.b64encode(out.getvalue()).decode()
+          for i in range(0, len(text), 3000):
+              print('::notice::PERSONVIEW%02d:%s' % (i // 3000, text[i:i+3000]))
+          PYCODE
       - name: Inspect hcl-indoor-stands
         run: |
           python3 -m pip install --quiet pillow
