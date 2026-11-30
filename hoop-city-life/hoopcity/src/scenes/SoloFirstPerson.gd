@@ -453,29 +453,49 @@ func _make_hoop(world: Node3D, side: float) -> void:
 	# Front face touches the rear of the orange ring (and the matching
 	# 3D collision plane accounts for the ball radius).
 	var board_z: float = rim_z - side * 0.28
-	var pole_z: float = board_z - side * 0.52
-	_box(world, Vector3(0, height * 0.5, pole_z), Vector3(0.13, height, 0.13), Color(0.22, 0.23, 0.25))
-	# Continuous supports: the board connects to the pole and the iron is
-	# bolted to the board, with no floating or cut-off pieces from the side.
-	_box(world, Vector3(0, height + 0.05, (pole_z + board_z) * 0.5), Vector3(0.16, 0.14, absf(pole_z - board_z) + 0.12), Color(0.22, 0.23, 0.25))
-	_box(world, Vector3(0, height + 0.45, board_z), Vector3(1.8, 1.05, 0.08), Color(0.79, 0.83, 0.82))
-	# Frame, target square and the short metal support make the basket readable
-	# from distance and close-up without using a heavy imported model.
+	# Upright sits behind the backboard, with an angled steel gooseneck and
+	# a subtle padded base, like the street hoop in the reference photo.
+	var pole_z: float = board_z - side * 1.20
+	var steel := Color(0.14, 0.16, 0.18)
+	var pad := Color(0.12, 0.14, 0.17)
+	_box(world, Vector3(0, 1.15, pole_z), Vector3(0.15, 2.30, 0.15), steel)
+	_box(world, Vector3(0, 0.56, pole_z), Vector3(0.29, 1.12, 0.29), pad)
+	_box(world, Vector3(0, 0.04, pole_z), Vector3(0.42, 0.08, 0.42), steel)
+	# Angled boom and the short horizontal arm stay entirely behind glass.
+	var bend_z: float = board_z - side * 0.55
+	_line(world, Vector3(0, 2.05, pole_z), Vector3(0, height + 0.06, bend_z), 0.13, steel)
+	_line(world, Vector3(0, height + 0.06, bend_z), Vector3(0, height + 0.06, board_z - side * 0.035), 0.13, steel)
+	# Slender brace follows the back of the glass without crossing its face.
+	_line(world, Vector3(0, height + 0.06, bend_z), Vector3(0, height + 0.88, board_z - side * 0.035), 0.025, Color(0.35, 0.38, 0.38))
+	# A lightly tinted translucent panel keeps the surroundings visible,
+	# with bright court markings and a darker protective bottom edge.
+	var board := _box(world, Vector3(0, height + 0.45, board_z), Vector3(1.8, 1.05, 0.025), Color.WHITE)
+	board.name = "GlassBackboardRight" if side > 0.0 else "GlassBackboardLeft"
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.76, 0.86, 0.89, 0.30)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.roughness = 0.28
+	glass.metallic = 0.04
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	board.material_override = glass
 	var front_z: float = board_z + side * 0.047
-	var frame := Color(0.22, 0.25, 0.27)
+	var border := Color(0.91, 0.93, 0.92)
+	var frame := Color(0.20, 0.22, 0.24)
 	for x in [-0.90, 0.90]:
-		_box(world, Vector3(x, height + 0.45, front_z), Vector3(0.035, 1.08, 0.015), frame)
-	for y in [height - 0.075, height + 0.975]:
-		_box(world, Vector3(0, y, front_z), Vector3(1.83, 0.035, 0.015), frame)
-	var mark := Color(0.93, 0.93, 0.88)
+		_box(world, Vector3(x, height + 0.45, board_z), Vector3(0.035, 1.08, 0.075), border)
+	_box(world, Vector3(0, height + 0.975, board_z), Vector3(1.83, 0.035, 0.075), border)
+	_box(world, Vector3(0, height - 0.07, board_z), Vector3(1.84, 0.09, 0.09), frame)
+	var mark := Color(0.93, 0.95, 0.94)
 	for x in [-0.29, 0.29]:
 		_box(world, Vector3(x, height + 0.23, front_z + side * 0.01), Vector3(0.025, 0.42, 0.015), mark)
 	for y in [height + 0.03, height + 0.43]:
 		_box(world, Vector3(0, y, front_z + side * 0.01), Vector3(0.60, 0.025, 0.015), mark)
+	# Red breakaway mount bridges glass and iron; the animated pivot remains
+	# at the board so a hanging dunk bends the rim and net together.
 	var rim_back: float = rim_z - side * 0.20
-	var bracket := _box(world, Vector3(0, height - 0.015, (rim_back + front_z) * 0.5), Vector3(0.15, 0.08, absf(rim_back - front_z) + 0.04), frame)
+	var bracket := _box(world, Vector3(0, height - 0.015, (rim_back + front_z) * 0.5), Vector3(0.15, 0.08, absf(rim_back - front_z) + 0.04), Color(0.76, 0.19, 0.10))
 	bracket.name = "RimBracketRight" if side > 0.0 else "RimBracketLeft"
-	_box(world, Vector3(0, 0.52, pole_z), Vector3(0.28, 1.04, 0.28), Color(0.18, 0.22, 0.28))
+	_box(world, Vector3(0, height - 0.035, front_z), Vector3(0.22, 0.16, 0.035), Color(0.76, 0.19, 0.10))
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.21
 	ring.outer_radius = 0.24

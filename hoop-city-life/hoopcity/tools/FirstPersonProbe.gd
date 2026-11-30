@@ -92,6 +92,11 @@ func _ready() -> void:
 	assert(scene.first_person.net_strands.size() == 72)
 	var bracket: MeshInstance3D = scene.first_person.viewport.find_child("RimBracketRight", true, false)
 	assert(bracket != null)
+	var glass_board: MeshInstance3D = scene.first_person.viewport.find_child("GlassBackboardRight", true, false)
+	assert(glass_board != null)
+	var glass_material: StandardMaterial3D = glass_board.material_override
+	assert(glass_material.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA)
+	assert(glass_material.albedo_color.a > 0.1 and glass_material.albedo_color.a < 0.5)
 	var bracket_mesh: BoxMesh = bracket.mesh
 	assert(bracket_mesh.size.z < 0.12)
 	assert(absf(scene.first_person.net_rim.z - scene.first_person.rim_pivot.position.z - 0.233) < 0.01)
@@ -100,6 +105,10 @@ func _ready() -> void:
 	camera.look_at(scene.first_person.net_rim, Vector3.UP)
 	for i in 6: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png("/tmp/hoop-side.png")
+	camera.position = scene.first_person.net_rim + Vector3(0, -0.8, 4.5)
+	camera.look_at(scene.first_person.net_rim, Vector3.UP)
+	for i in 6: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/hoop-front.png")
 	scene.first_person.camera_initialized = false
 	scene.first_person.sync()
 	scene.court_art.solo_net_contact = Vector2(-1, 0)

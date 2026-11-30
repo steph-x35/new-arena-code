@@ -66,6 +66,19 @@ jobs:
           for i in range(0, len(text), 3000):
               print('::notice::HOOPSIDE%02d:%s' % (i // 3000, text[i:i+3000]))
           PYCODE
+      - name: Inspect basket front screenshot
+        run: |
+          python3 - <<'PYCODE'
+          import base64, io
+          from PIL import Image
+          image = Image.open('/tmp/hoop-front.png').convert('RGB')
+          image.thumbnail((480, 270))
+          out = io.BytesIO()
+          image.save(out, format='JPEG', quality=40, optimize=True)
+          text = base64.b64encode(out.getvalue()).decode()
+          for i in range(0, len(text), 3000):
+              print('::notice::HOOPFRONT%02d:%s' % (i // 3000, text[i:i+3000]))
+          PYCODE
       - name: Inspect screenshot for visual review
         run: |
           python3 -m pip install --quiet pillow
