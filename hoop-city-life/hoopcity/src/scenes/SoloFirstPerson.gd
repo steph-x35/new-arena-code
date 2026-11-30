@@ -31,6 +31,13 @@ var shot_release_start := Vector3.ZERO
 var shot_release_world := Vector3.ZERO
 var shot_visual_active := false
 var had_shot_load := false
+var last_player_pos := Vector2.ZERO
+var motion_initialized := false
+var stride_phase := 0.0
+var stride_amount := 0.0
+var landing_pulse := 0.0
+var previous_dunk_phase := ""
+var previous_layup_left := 0.0
 
 func setup(source: Node2D, outdoor: bool) -> void:
 	court = source
@@ -316,6 +323,17 @@ func _make_indoor_arena(world: Node3D, width: float, length: float) -> void:
 		_box(arena, Vector3(room_center, 8.15, z), Vector3(room_width, 0.14, 0.18), Color(0.19, 0.20, 0.24))
 		for x in [-3.0, 3.0]:
 			_box(arena, Vector3(x, 8.02, z), Vector3(1.7, 0.06, 0.23), Color(0.88, 0.87, 0.78))
+	# Two broad, shadowless warm fixtures add soft highlights without costly
+	# real-time shadows or screen-space reflections on mobile devices.
+	for z in [-6.0, 6.0]:
+		var fill := OmniLight3D.new()
+		fill.name = "GymSoftFill"
+		fill.position = Vector3(0.0, 6.8, z)
+		fill.light_color = Color(1.0, 0.91, 0.78)
+		fill.light_energy = 0.55
+		fill.omni_range = 13.0
+		fill.shadow_enabled = false
+		arena.add_child(fill)
 	# Each tier is a solid step, with empty blue-grey seats instanced in one
 	# draw call. No invented spectators in the user's solo gym.
 	var seats := MultiMesh.new()
@@ -462,7 +480,9 @@ func _floor_material(outdoor: bool) -> StandardMaterial3D:
 	material.albedo_texture = ImageTexture.create_from_image(img)
 	material.uv1_scale = Vector3(5.0, 8.0, 1.0)
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	material.roughness = 0.92 if outdoor else 0.58
+	material.roughness = 0.92 if outdoor else 0.42
+	if not outdoor:
+		material.metallic_specular = 0.5
 	return material
 
 func _three_point_line(world: Node3D, rim_z: float, end_z: float, side: float, color: Color) -> void:
@@ -712,7 +732,19 @@ func sync() -> void:
 		return
 	var p: Vector2 = court.player_pos
 	var delta: float = minf(get_process_delta_time(), 0.05)
-	var move: Vector2 = court.joystick.output if court.joystick else Vector2.ZERO
+	# Follow actual player displacement, so keyboard, mouse and touch all use
+	# the same restrained stride, and standing/dribbling never bobs the view.
+	var distance: float = p.distance_to(last_player_pos) * SCALE if motion_initialized else 0.0
+	last_player_pos = p
+	motion_initialized = true
+	var walking: bool = distance > 0.0005 and court.dunk_phase == "" and court.layup_left <= 0.0
+	stride_phase += minf(distance, 0.20) * 5.5
+	stride_amount = move_toward(stride_amount, 1.0 if walking else 0.0, delta * 5.0)
+	if (previous_dunk_phase == "drop" and court.dunk_phase == "") or (previous_layup_left > 0.0 and court.layup_left <= 0.0):
+		landing_pulse = 1.0
+	previous_dunk_phase = court.dunk_phase
+	previous_layup_left = court.layup_left
+	landing_pulse = move_toward(landing_pulse, 0.0, delta * 3.5)
 	var toward: Vector2 = (court.RIM - p).normalized()
 	if toward.length_squared() < 0.01:
 		toward = Vector2.RIGHT
@@ -731,7 +763,7 @@ func sync() -> void:
 		lift = court._meter_lift() * SCALE * (1.0 - f)
 	elif court.layup_left > 0.0:
 		lift = sin((1.0 - court.layup_left / 0.8) * PI) * 0.32
-	var bob: float = sin(court.dribble_t * 2.0) * 0.025 * minf(move.length(), 1.0) if court.dunk_phase == "" else 0.0
+	var bob: float = sin(stride_phase * 2.0) * 0.012 * stride_amount - sin(landing_pulse * PI) * 0.035
 	# Eyes stay below the ring; reaching up is done by the arms, not by
 	# raising the camera above the backboard and looking down on the basket.
 	if court.dunk_phase != "":

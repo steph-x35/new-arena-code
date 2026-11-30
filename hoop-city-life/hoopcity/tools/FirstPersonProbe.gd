@@ -432,6 +432,8 @@ func _ready() -> void:
 	assert(indoor.first_person.npc_viewports.size() == 2)
 	var arena: Node3D = indoor.first_person.viewport.find_child("HCLIndoorArena", true, false)
 	assert(arena != null)
+	var gym_fill: OmniLight3D = arena.find_child("GymSoftFill", true, false)
+	assert(gym_fill != null and not gym_fill.shadow_enabled and gym_fill.light_energy > 0.0)
 	for row in 8:
 		assert(arena.find_child("BleacherTier%d" % row, true, false) != null)
 	var seats: MultiMeshInstance3D = arena.find_child("EmptyBleacherSeats", true, false)
