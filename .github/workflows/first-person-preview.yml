@@ -47,6 +47,7 @@ jobs:
           cat /tmp/probe.log
           if ! grep -q 'FIRST PERSON PROBE OK' /tmp/probe.log || grep -qE 'SCRIPT ERROR|Parse Error' /tmp/probe.log; then
             python3 -c "import gzip,base64; print('::error::PROBELOG:' + base64.b64encode(gzip.compress(open('/tmp/probe.log','rb').read())).decode())"
+            grep -B 1 -A 1 'SoloFirstPerson.gd' /tmp/import.log | tail -25 | while IFS= read -r line; do echo "::error::IMPORT $line"; done || true
             grep -E 'SCRIPT ERROR|Parse Error|ERROR:|Error|error' /tmp/probe.log | tail -20 | while IFS= read -r line; do echo "::error::$line"; done || true
             tail -10 /tmp/probe.log | while IFS= read -r line; do echo "::error::$line"; done
             exit 1

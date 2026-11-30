@@ -159,9 +159,9 @@ func setup(source: Node2D, outdoor: bool) -> void:
 		# distorted by the palm. Thumb is mirrored for the other hand.
 		for i in 4:
 			var finger := _sphere(palm, 1.0, skin)
-			var length: float = [0.060, 0.073, 0.071, 0.056][i]
-			finger.scale = Vector3(0.013, 0.013, length * 0.5)
-			finger.position = Vector3((float(i) - 1.5) * 0.030, -0.001, -0.075 - length * 0.36)
+			var finger_length: float = [0.060, 0.073, 0.071, 0.056][i]
+			finger.scale = Vector3(0.013, 0.013, finger_length * 0.5)
+			finger.position = Vector3((float(i) - 1.5) * 0.030, -0.001, -0.075 - finger_length * 0.36)
 			finger.rotation_degrees.y = (float(i) - 1.5) * 5.0
 		var thumb := _sphere(palm, 1.0, skin)
 		thumb.scale = Vector3(0.018, 0.015, 0.040)
