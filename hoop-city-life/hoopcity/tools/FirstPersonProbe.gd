@@ -405,7 +405,7 @@ func _ready() -> void:
 	for i in 5: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png("/tmp/hcl-indoor-stands.png")
 	# An elevated view includes both complete corners and the indoor floor.
-	indoor_camera.position = Vector3(0.0, 10.0, -length * 0.48)
+	indoor_camera.position = Vector3(0.0, 7.7, -length * 0.48)
 	indoor_camera.look_at(Vector3(0.0, 0.0, -length * 0.22), Vector3.UP)
 	for i in 5: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png("/tmp/hcl-indoor-corner.png")
