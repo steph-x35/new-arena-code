@@ -42,6 +42,10 @@ var ideal := 0.55
 var shot_anim := 0.0
 var layup_left := 0.0
 var layup_bank := false
+var layup_shot := false
+var fp_layup_tracking := false
+var fp_layup_track_time := 0.0
+var rim_contact_cooldown := 0.0
 var shot_made := false
 var net_wobble := 0.0
 var net_t := 0.0
@@ -735,6 +739,11 @@ func _process(delta: float) -> void:
 
 	var was_live: bool = ball_live
 	_step_ball(delta)
+	if fp_layup_tracking:
+		fp_layup_track_time += delta
+		if scored_this_shot or not ball_live or first_floor_contact or fp_layup_track_time > 3.0 \
+		or (not shot_made and not layup_bank and ball_h < RIM_HEIGHT - 20.0):
+			fp_layup_tracking = false
 	_step_net_contact(delta)
 	if was_live and not ball_live:
 		reset_timer = RESET_DELAY
@@ -1207,6 +1216,9 @@ func _pickup_loose() -> void:
 
 
 func _shoot_down() -> void:
+	if not ball_live and layup_left <= 0.0:
+		layup_shot = false
+		fp_layup_tracking = false
 	if dunk_phase == "rise":
 		_dunk_tap()
 		return
@@ -1250,9 +1262,14 @@ func _release_layup() -> void:
 	charge = ideal if made else ideal + 1.0
 	_family_tag = "LAYUP"
 	_shoot_up()
+	layup_shot = true
+	fp_layup_tracking = first_person_on
+	fp_layup_track_time = 0.0
 	ball_pos = player_pos + Vector2(64.0 * Game.height_factor() * 0.38, 0.0)
+	if first_person_on:
+		ball_pos.x = minf(ball_pos.x, RIM.x - 22.0)
 	ball_h = 64.0 * Game.height_factor() * 0.95 + 45.0
-	var target: Vector2 = RIM + Vector2(55.0, 0.0)
+	var target: Vector2 = RIM + Vector2(_backboard_ball_plane() + 16.0 if first_person_on else 55.0, 0.0)
 	var duration := 0.55
 	ball_vel = (target - ball_pos) / duration
 	ball_vh = (RIM_HEIGHT + 25.0 - ball_h + 0.5 * GRAV * duration * duration) / duration
@@ -1496,7 +1513,8 @@ func _shoot_up() -> void:
 		# GIALLO: se entra la vedi cadere DENTRO (swish); se fallisce sbatte
 		# sul ferro ed esce — mai un finto canestro o un ferro muto.
 		if shot_made:
-			aim = RIM + Vector2(randf_range(-12.0, 12.0), randf_range(-6.0, 6.0))
+			var spread: float = 3.0 if first_person_on else 12.0
+			aim = RIM + Vector2(randf_range(-spread, spread), randf_range(-spread * 0.5, spread * 0.5))
 		else:
 			var nrm_y: Vector2 = (RIM - player_pos).normalized()
 			if nrm_y.length() < 0.1:
@@ -1504,13 +1522,18 @@ func _shoot_up() -> void:
 			# In 3D, target the actual visible iron rather than the much wider
 			# 2D sprite collision radius (which made the ball jump in mid-air).
 			var iron_distance: float = randf_range(16.0, 19.0) if first_person_on else randf_range(RIM_HALF + 6.0, RIM_HALF + 12.0)
-			aim = RIM + nrm_y * iron_distance
+			aim = RIM + nrm_y * (-iron_distance if first_person_on else iron_distance)
 	else:
 		# ROSSO: mai dentro. Corto (airball davanti) o lungo (dietro).
 		var away: float = signf(RIM.x - player_pos.x)
 		if away == 0.0:
 			away = 1.0
-		if charge < ideal:
+		if first_person_on and randf() < 0.35:
+			var approach: Vector2 = (RIM - player_pos).normalized()
+			if approach.length_squared() < 0.01:
+				approach = Vector2.RIGHT
+			aim = RIM - approach * randf_range(13.0, 18.0)
+		elif charge < ideal:
 			aim = RIM + Vector2(-away * randf_range(70.0, 120.0), 30.0)
 		else:
 			aim = RIM + Vector2(away * randf_range(50.0, 90.0), -40.0)
@@ -1533,6 +1556,7 @@ func _launch_ball(from: Vector2, aim: Vector2) -> void:
 	scored_this_shot = false
 	through_rim = false
 	ball_rattled = false
+	rim_contact_cooldown = 0.0
 	prev_h = ball_h
 	prev_pos = ball_pos
 	var dist: Vector2 = aim - from
@@ -1547,6 +1571,7 @@ func _step_ball(delta: float) -> void:
 	var steps := 4
 	var h: float = delta / float(steps)
 	for _i in steps:
+		rim_contact_cooldown = maxf(0.0, rim_contact_cooldown - h)
 		prev_h = ball_h
 		prev_pos = ball_pos
 		ball_vh -= GRAV * h
@@ -1626,7 +1651,7 @@ func _collide_rim() -> void:
 			return
 		var hit_iron: bool = dist < RIM_HALF + 14.0
 		if miss_3d:
-			hit_iron = absf(dist - ring_radius) <= BALL_R + 2.0
+			hit_iron = absf(dist - ring_radius) <= BALL_R + 2.0 and rim_contact_cooldown <= 0.0
 		if hit_iron and not ball_ghost_rim:
 			var nrm: Vector2 = d.normalized() if dist > 0.01 else Vector2(1, 0)
 			if miss_3d:
@@ -1634,10 +1659,11 @@ func _collide_rim() -> void:
 				# upward; no teleport to the old oversized 2D collision ring.
 				ball_pos = Vector2(cx, cy)
 				var radial_speed: float = ball_vel.dot(nrm)
-				ball_vel -= nrm * radial_speed * 1.25
-				ball_vel *= 0.72
-				ball_vh = absf(ball_vh) * 0.34
+				var tangent: Vector2 = ball_vel - nrm * radial_speed
+				ball_vel = tangent * 0.65 + nrm * maxf(absf(radial_speed) * 0.55, 80.0)
+				ball_vh = maxf(absf(ball_vh) * 0.32, 75.0)
 				ball_h = RIM_HEIGHT + 0.1
+				rim_contact_cooldown = 0.20
 			else:
 				ball_pos = RIM + nrm * (RIM_HALF + 12.0)
 				ball_vel = ball_vel.bounce(nrm) * 0.5
@@ -1659,8 +1685,13 @@ func _collide_rim() -> void:
 
 ## Backboard: a vertical plane just behind the rim (the court is to the left,
 ## so the glass sits to the right of the ring).
+func _backboard_ball_plane() -> float:
+	# 3D board's face touches the back of the 0.24m rim; subtract the
+	# ball's 0.125m radius for the centre's collision plane.
+	return (0.24 - 0.125) / 0.016 if first_person_on else 42.0
+
 func _collide_backboard() -> void:
-	var bx: float = RIM.x + 42.0
+	var bx: float = RIM.x + _backboard_ball_plane()
 	if ball_h > RIM_HEIGHT - 30.0 and ball_h < RIM_HEIGHT + 90.0:
 		# Outside the sides of the board is empty space, not invisible glass.
 		var within_board: bool = not first_person_on or absf(ball_pos.y - RIM.y) <= 0.90 / 0.016 + BALL_R

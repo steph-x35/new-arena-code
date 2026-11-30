@@ -36,6 +36,33 @@ func _ready() -> void:
 	assert(scene.first_person.hand_ball.position.x < -0.60)
 	scene.hand_left = false
 	scene.first_person.sync()
+	# Crossover switches visible hands and moves independently of the palm.
+	assert(scene.first_person.arms[1]["palm"].visible and not scene.first_person.arms[0]["palm"].visible)
+	scene.trick_kind = "hand_switch"
+	scene.hand_left = true
+	scene.trick_t = 0.40
+	scene.first_person.sync()
+	assert(scene.first_person.arms[1]["palm"].visible and not scene.first_person.arms[0]["palm"].visible)
+	assert(scene.first_person.hand_ball.position.x > 0.3)
+	scene.trick_t = 0.225
+	scene.first_person.sync()
+	assert(scene.first_person.arms[0]["palm"].visible and not scene.first_person.arms[1]["palm"].visible)
+	assert(absf(scene.first_person.hand_ball.position.x) < 0.03)
+	assert(scene.first_person.hand_ball.position.distance_to(scene.first_person.arms[0]["palm"].position) > 0.4)
+	scene.trick_t = 0.02
+	scene.first_person.sync()
+	assert(scene.first_person.hand_ball.position.x < -0.5)
+	# Switch back and non-switching stepback both use the correct hand.
+	scene.hand_left = false
+	scene.trick_t = 0.02
+	scene.first_person.sync()
+	assert(scene.first_person.arms[1]["palm"].visible and not scene.first_person.arms[0]["palm"].visible)
+	scene.trick_kind = "stepback"
+	scene.trick_t = 0.4
+	scene.first_person.sync()
+	assert(scene.first_person.hand_ball.position.x > 0.60)
+	scene.trick_t = 0.0
+	scene.first_person.sync()
 	assert(scene._first_person_target() == scene.RIM)
 	assert(scene.first_person.arms.size() == 2)
 	assert(scene.first_person.arms[0]["forearm"].position.length() > 0.1)
@@ -66,7 +93,8 @@ func _ready() -> void:
 	var bracket: MeshInstance3D = scene.first_person.viewport.find_child("RimBracketRight", true, false)
 	assert(bracket != null)
 	var bracket_mesh: BoxMesh = bracket.mesh
-	assert(bracket_mesh.size.z > 0.5)
+	assert(bracket_mesh.size.z < 0.12)
+	assert(absf(scene.first_person.net_rim.z - scene.first_person.rim_pivot.position.z - 0.233) < 0.01)
 	# Side-on view shows the board, ring bracket, and pole as one assembly.
 	camera.position = scene.first_person.net_rim + Vector3(2.7, -0.9, 1.0)
 	camera.look_at(scene.first_person.net_rim, Vector3.UP)
@@ -164,7 +192,21 @@ func _ready() -> void:
 	scene.layup_left = 0.38
 	scene.first_person.sync()
 	assert(scene.ball_live and scene.layup_bank and scene.first_person.ball.visible)
+	assert(scene.fp_layup_tracking and scene.layup_shot)
 	scene.layup_left = 0.0
+	scene.first_person.camera_initialized = false
+	scene.first_person.sync()
+	assert(-scene.first_person.camera.global_basis.z.y > 0.25)
+	assert(scene.first_person.ball.visible and not scene.first_person.hand_ball.visible)
+	# The released 3D bank shot must actually reach the board and a made
+	# attempt must pass through the hoop, including when starting close.
+	scene.shot_made = true
+	for i in 150:
+		scene._step_ball(1.0 / 60.0)
+		if scene.scored_this_shot: break
+	assert(not scene.layup_bank and scene.scored_this_shot)
+	scene.fp_layup_tracking = false
+	scene.layup_shot = false
 	scene.ball_live = false
 	scene.solo_loose = false
 	scene.shot_anim = 0.0
@@ -190,7 +232,12 @@ func _ready() -> void:
 	assert(scene.dunk_physical_ball and scene.ball_live and scene.ball_vh < 0.0)
 	scene.dunk_phase = "hang"
 	scene.dunk_ball_t = 0.15
+	scene.court_art.rim_bend[1] = 0.8
 	scene.first_person.sync()
+	assert(scene.first_person.rim_pivot.rotation.x > 0.2)
+	scene.court_art.rim_bend[1] = 0.0
+	scene.first_person._update_net()
+	assert(scene.first_person.rim_pivot.rotation.x == 0.0)
 	assert(scene.first_person.ball.visible and not scene.first_person.hand_ball.visible)
 	scene.dunk_phase = ""
 	scene.ball_live = true
@@ -228,7 +275,7 @@ func _ready() -> void:
 	scene.ball_h = scene.RIM_HEIGHT + 20
 	scene.ball_vel = Vector2(180, 30)
 	scene._collide_backboard()
-	assert(scene.ball_vel.x < 0 and absf(scene.ball_pos.x - scene.RIM.x - 42) < 0.01)
+	assert(scene.ball_vel.x < 0 and absf(scene.ball_pos.x - scene.RIM.x - scene._backboard_ball_plane()) < 0.01)
 	scene.ball_pos = scene.RIM + Vector2(43, 100)
 	scene.ball_vel = Vector2(180, 0)
 	scene._collide_backboard()
@@ -251,6 +298,19 @@ func _ready() -> void:
 			saw_impact = true
 	assert(saw_impact and not scene.through_rim)
 	assert(scene.ball_h < 20.0)
+	# Repeated iron contacts used to trap the yellow ball above the rim.
+	# Sweep angles, speeds and frame rates; all must eventually fall.
+	for fps in [30.0, 60.0, 120.0]:
+		for a in 12:
+			var angle: float = TAU * float(a) / 12.0
+			var radial := Vector2(cos(angle), sin(angle))
+			scene._launch_ball(scene.RIM - radial * 300.0, scene.RIM - radial * (13.0 + float(a % 6)))
+			scene.shot_made = false
+			scene.ball_ghost_rim = false
+			for tick in int(fps * 4.0):
+				scene._step_ball(1.0 / fps)
+				assert(scene.ball_pos.is_finite() and is_finite(scene.ball_h))
+			assert(scene.ball_h < 35.0)
 	# Falling from rim height yields multiple genuine rebounds, with the
 	# rendered ball lifting smoothly above its radius at the floor.
 	scene.ball_live = true

@@ -20,6 +20,7 @@ var court
 var arms: Array[Dictionary] = []
 var net_strands: Array[Dictionary] = []
 var net_rim: Vector3
+var rim_pivot: Node3D
 var center_logo: MeshInstance3D
 var side_graffiti: Label3D
 var camera_initialized := false
@@ -449,9 +450,9 @@ func _ball_seams(parent: Node3D) -> void:
 func _make_hoop(world: Node3D, side: float) -> void:
 	var rim_z: float = -side * (Court.COURT_W * 0.5 - Court.FIBA_HOOP_INSET) * SCALE
 	var height: float = Court.RIM_HEIGHT * SCALE
-	# Match the simulation's ball-centre collision plane at RIM.x + 42:
-	# front face is one ball radius beyond that plane.
-	var board_z: float = rim_z - side * ((42.0 + Court.BALL_R) * SCALE + 0.04)
+	# Front face touches the rear of the orange ring (and the matching
+	# 3D collision plane accounts for the ball radius).
+	var board_z: float = rim_z - side * 0.28
 	var pole_z: float = board_z - side * 0.52
 	_box(world, Vector3(0, height * 0.5, pole_z), Vector3(0.13, height, 0.13), Color(0.22, 0.23, 0.25))
 	# Continuous supports: the board connects to the pole and the iron is
@@ -483,8 +484,16 @@ func _make_hoop(world: Node3D, side: float) -> void:
 	ring.material = _material(Color(0.90, 0.28, 0.08))
 	var rim := MeshInstance3D.new()
 	rim.mesh = ring
-	rim.position = Vector3(0, height, rim_z)
-	world.add_child(rim)
+	if side > 0.0:
+		rim_pivot = Node3D.new()
+		rim_pivot.name = "MovingRim"
+		rim_pivot.position = Vector3(0, height, front_z)
+		world.add_child(rim_pivot)
+		rim.position = Vector3(0, height, rim_z) - rim_pivot.position
+		rim_pivot.add_child(rim)
+	else:
+		rim.position = Vector3(0, height, rim_z)
+		world.add_child(rim)
 	# Interlaced, slightly tapered net. Segments deform with the existing 2D
 	# ball/net contact and wobble rather than blocking the ball at the rim.
 	if side > 0.0:
@@ -492,7 +501,8 @@ func _make_hoop(world: Node3D, side: float) -> void:
 	for i in 12:
 		for row in 3:
 			for direction in [-1.0, 1.0]:
-				var strand := _box(world, Vector3.ZERO, Vector3.ONE, Color(0.90, 0.90, 0.84))
+				var strand_parent: Node3D = rim_pivot if side > 0.0 else world
+				var strand := _box(strand_parent, Vector3.ZERO, Vector3.ONE, Color(0.90, 0.90, 0.84))
 				if side > 0.0:
 					net_strands.append({"mesh": strand, "index": i, "row": row, "direction": direction})
 				else:
@@ -524,6 +534,9 @@ func _limb(mesh: MeshInstance3D, a: Vector3, b: Vector3, radius: float) -> void:
 func _update_net() -> void:
 	# Swish follows the existing ball/net contact, while a rim hit still gives
 	# the net a shorter residual shake. Visual only: never affects ball physics.
+	# The attachment stays fixed at the board; iron and net tilt together.
+	var bend: float = clampf(float(court.court_art.rim_bend[1]), 0.0, 1.0)
+	rim_pivot.rotation.x = bend * 0.28
 	var wobble: float = court.net_wobble
 	var contact: Vector2 = court.court_art.solo_net_contact
 	if court.dunk_phase in ["hang", "drop"] and court.dunk_ball_t < 0.55:
@@ -545,7 +558,7 @@ func _update_net() -> void:
 			var sway: float = sin(court.net_t * 13.0 + level * 3.0 + angle) * wobble * level * 0.045
 			var sideways: float = contact.y * push * 0.035 if contact.x >= 0.0 else 0.0
 			endpoints.append(net_rim + Vector3(cos(angle) * r + sway + sideways, -0.44 * level - push * 0.045, sin(angle) * r + sway * 0.55))
-		_segment(piece["mesh"], endpoints[0], endpoints[1], 0.006)
+		_segment(piece["mesh"], endpoints[0] - rim_pivot.position, endpoints[1] - rim_pivot.position, 0.006)
 
 func sync() -> void:
 	if not visible or camera == null:
@@ -588,7 +601,7 @@ func sync() -> void:
 	camera.position = view_pos
 	var target_court: Vector2 = court._first_person_target()
 	var target := Vector3(target_court.y * SCALE, 1.65, -target_court.x * SCALE)
-	if court.dunk_phase != "" or court.layup_left > 0.0:
+	if court.dunk_phase != "" or court.layup_left > 0.0 or court.fp_layup_tracking:
 		# Track the real basket from the player's approach, tilting upward to
 		# see the finish. Position and direction ease back after landing.
 		var rim := Vector3(court.RIM.y * SCALE, Court.RIM_HEIGHT * SCALE + 0.10, -court.RIM.x * SCALE)
@@ -607,7 +620,7 @@ func sync() -> void:
 
 	# Game physics, timing and scoring still belong to SoloCourt. The visual
 	# hands complete a brief release and blend into that existing flight path.
-	var is_jump_shot: bool = court.shot_anim > 0.0 and court.dunk_phase == "" and court.layup_left <= 0.0
+	var is_jump_shot: bool = court.shot_anim > 0.0 and court.dunk_phase == "" and court.layup_left <= 0.0 and not court.layup_shot
 	var shooting_side: float = -1.0 if Game.shooting_hand() < 0.0 else 1.0
 	if is_jump_shot and not shot_visual_active:
 		shot_release_start = last_loaded_ball if had_shot_load else Vector3(shooting_side * 0.24, 0.02, -0.88)
@@ -649,11 +662,15 @@ func sync() -> void:
 	# Exact same phase and cadence as Avatar.DRIBBLE in the 2D court.
 	var bounce: float = absf(sin(court.dribble_t * 1.15))
 	var ball_x: float = side * 0.62
-	if court.trick_t > 0.0:
+	var dribble_side: float = side
+	var switching: bool = court.trick_t > 0.0 and court.trick_kind in ["hand_switch", "crossover", "behind", "spin", "dropstep"]
+	if switching:
 		var duration: float = 0.80 if court.trick_kind == "spin" else 0.45
 		var trick_progress: float = clampf(1.0 - court.trick_t / duration, 0.0, 1.0)
 		ball_x = lerpf(-side * 0.62, side * 0.62, smoothstep(0.0, 1.0, trick_progress))
+		# Ball crosses independently, hitting the floor halfway between hands.
 		bounce = absf(cos(trick_progress * PI))
+		dribble_side = -side if trick_progress < 0.5 else side
 	var hold_position := Vector3(ball_x, -1.48 + 0.78 * bounce, -1.90 + 0.55 * bounce)
 	if court.charging and court.layup_left <= 0.0:
 		# Gather at the strong side, then lift to the set point by the face.
@@ -685,6 +702,10 @@ func sync() -> void:
 	for arm in arms:
 		var arm_side: float = arm["side"]
 		var strong: bool = arm_side == shooting_side
+		var single_hand: bool = not (is_jump_shot or layup_active or court.charging or court.pump_t > 0.0 or court.dunk_phase != "")
+		var show_arm: bool = not single_hand or arm_side == dribble_side
+		for key in ["upper", "forearm", "elbow", "wrist", "palm"]:
+			arm[key].visible = show_arm
 		var shoulder := Vector3(arm_side * 0.50, -0.88, -0.48)
 		var rest := Vector3(arm_side * 0.42, -1.04, -0.95)
 		var palm_target := rest
@@ -715,10 +736,12 @@ func sync() -> void:
 				palm_target = hold_position + (Vector3(0, -0.13, 0.04) if strong else Vector3(arm_side * 0.14, -0.02, 0.03))
 			elif court.dunk_phase == "rise":
 				palm_target = hold_position + Vector3(arm_side * 0.15, -0.02, 0.04)
-			elif signf(ball_x) == arm_side:
-				palm_target = Vector3(ball_x, maxf(hold_position.y + 0.16, -0.90), lerpf(-1.05, hold_position.z + 0.10, smoothstep(0.45, 1.0, bounce)))
+			elif dribble_side == arm_side:
+				# Stay on the active side as the ball travels on its own.
+				var hand_x: float = arm_side * 0.62 if switching else ball_x
+				palm_target = Vector3(hand_x, maxf(hold_position.y + 0.16, -0.90), lerpf(-1.05, hold_position.z + 0.10, smoothstep(0.45, 1.0, bounce)))
 		elif court.dunk_phase == "hang":
-			var grip: Vector3 = camera.to_local(net_rim + Vector3(arm_side * 0.16, 0.02, 0.17))
+			var grip: Vector3 = camera.to_local(rim_pivot.to_global(net_rim - rim_pivot.position + Vector3(arm_side * 0.16, 0.02, 0.17)))
 			palm_target = grip
 		var elbow: Vector3 = shoulder.lerp(palm_target, 0.50) + Vector3(arm_side * 0.08, -0.12, 0.10)
 		_limb(arm["upper"], shoulder, elbow, 0.105)
