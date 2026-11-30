@@ -440,10 +440,21 @@ func _floor_material(outdoor: bool) -> StandardMaterial3D:
 	for y in 256:
 		for x in 256:
 			var noise: float = float((x * 73 + y * 151 + x * y * 17) % 29) / 28.0
-			var c: Color = base if (x / 32) % 2 == 0 else alternate
-			c = c * (0.94 + noise * 0.12)
-			if not outdoor and (x % 32 < 2 or (y + ((x / 32) % 2) * 64) % 128 < 2):
-				c = c.darkened(0.16)
+			var c: Color
+			if outdoor:
+				c = base if (x / 32) % 2 == 0 else alternate
+				c = c * (0.94 + noise * 0.12)
+			else:
+				# Narrow maple strips with staggered end joints, rather than large tiles.
+				# The pattern repeats seamlessly; variation stays subtle like HCL's floor.
+				var board: int = x / 8
+				var offset: int = (board * 37 % 4) * 16
+				var piece: int = (y + offset) / 64
+				var tone: float = float((board * 17 + piece * 11) % 9) / 8.0
+				c = base.lerp(alternate, 0.20 + tone * 0.55)
+				c = c * (0.97 + noise * 0.06)
+				if x % 8 == 0 or (y + offset) % 64 == 0:
+					c = c.darkened(0.12)
 			c.a = 1.0
 			img.set_pixel(x, y, c)
 	img.generate_mipmaps()
