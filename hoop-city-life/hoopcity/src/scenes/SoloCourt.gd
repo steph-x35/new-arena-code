@@ -278,6 +278,9 @@ func _build_hud() -> void:
 
 	btn_shoot = TouchButton.new()
 	btn_shoot.text = "SHOOT"
+	# The caption changes to DUNK / DUNK! / LET GO near the basket.
+	# Keep the keyboard binding independent of that dynamic caption.
+	btn_shoot.keyboard_key = KEY_SPACE
 	btn_shoot.hold_mode = true
 	btn_shoot.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	btn_shoot.position = Vector2(-210, -230)

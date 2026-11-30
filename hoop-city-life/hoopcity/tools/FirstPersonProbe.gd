@@ -470,5 +470,55 @@ func _ready() -> void:
 	Sfx.dribble_thud(true)
 	assert(AudioServer.is_bus_effect_enabled(gym_bus, 0))
 	Sfx.stop_gym_echo()
+	# PC keyboard bindings must work regardless of the dynamic dunk caption.
+	Game.profile = Game.default_profile()
+	Game.profile["last_building"] = "park"
+	var pc = load("res://src/scenes/SoloCourt.tscn").instantiate()
+	add_child(pc)
+	await get_tree().process_frame
+	pc._toggle_first_person()
+	for i in 5: await get_tree().process_frame
+	var forward_key := InputEventKey.new()
+	forward_key.keycode = KEY_W
+	forward_key.pressed = true
+	pc.joystick._input(forward_key)
+	assert(pc.joystick.output == Vector2.UP)
+	var old_position: Vector2 = pc.player_pos
+	for i in 8: await get_tree().process_frame
+	assert(pc.player_pos.distance_to(old_position) > 0.01)
+	forward_key.pressed = false
+	pc.joystick._input(forward_key)
+	assert(pc.joystick.output == Vector2.ZERO)
+	var space := InputEventKey.new()
+	space.keycode = KEY_SPACE
+	space.pressed = true
+	pc.btn_shoot._input(space)
+	assert(pc.charging)
+	space.pressed = false
+	pc.btn_shoot._input(space)
+	assert(not pc.charging)
+	pc.queue_free()
+	await get_tree().process_frame
+	var dunk_pc = load("res://src/scenes/SoloCourt.tscn").instantiate()
+	add_child(dunk_pc)
+	await get_tree().process_frame
+	dunk_pc._toggle_first_person()
+	dunk_pc.player_pos = dunk_pc.RIM - Vector2(80.0, 0.0)
+	for i in 3: await get_tree().process_frame
+	assert(dunk_pc.btn_shoot.text == "DUNK")
+	space.pressed = true
+	dunk_pc.btn_shoot._input(space)
+	assert(dunk_pc.dunk_phase == "rise")
+	space.pressed = false
+	dunk_pc.btn_shoot._input(space)
+	dunk_pc.dunk_phase = "hang"
+	dunk_pc.btn_shoot.text = "LET GO"
+	space.pressed = true
+	dunk_pc.btn_shoot._input(space)
+	space.pressed = false
+	dunk_pc.btn_shoot._input(space)
+	assert(dunk_pc.dunk_phase == "drop")
+	dunk_pc.queue_free()
+	await get_tree().process_frame
 	print("FIRST PERSON PROBE OK")
 	get_tree().quit()
