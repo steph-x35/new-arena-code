@@ -37,6 +37,10 @@ static func maybe_show(host_tree: SceneTree) -> void:
 	p.add_text("%s  ·  v%s" % [Loc.t("news.range"), Game.VERSION], 16,
 		Color(1, 1, 1, 0.5))
 	p.add_text("")
+	# Lead with the new view, without changing the once-per-install behaviour.
+	p.add_text(Loc.t("news.first_person"), 28, TITLE_COL)
+	p.add_text(Loc.t("news.first_person.b"), 20, BODY_COL)
+	p.add_text("")
 	for it in ITEMS:
 		p.add_text(Loc.t(String(it[0])), 24, TITLE_COL)
 		p.add_text(Loc.t(String(it[1])), 18, BODY_COL)

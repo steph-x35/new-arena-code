@@ -43,6 +43,8 @@ const STR := {
 	"news.b6":        ["• Career counters: dunks, hangs on the rim, best green streak.", "• Contatori di carriera: schiacciate, appese al ferro, miglior serie di GREEN."],
 	"news.b7":        ["• The dunk camera: a zoom that sways with your swing on the rim.", "• La camera della schiacciata: zoom che ondeggia col tuo dondolio sul ferro."],
 	"news.outro":     ["And yes — dunks still hang on the rim.", "E sì: le schiacciate si appendono ancora al ferro."],
+	"news.first_person": ["NEW — FIRST-PERSON 3D", "NOVITÀ — PRIMA PERSONA 3D"],
+	"news.first_person.b": ["Step onto the court in first person! Dribble, shoot, go for a layup or dunk in 3D, indoors or at the park. In free play, tap 1ST PERSON to enter and 2D VIEW to switch back.", "Entra in campo in prima persona! Palleggia, tira, vai in layup o schiaccia in 3D, in palestra o al campetto. Nel campo libero premi 1ª PERSONA per entrare e VISUALE 2D per tornare indietro."],
 	"news.practice_new": ["TEAM PRACTICE", "ALLENAMENTO DI SQUADRA"],
 	"news.practice_new.b": ["Play 2v2, choose a 5v5 play or practise five shooting spots from three and mid-range. Take turns at the free-throw line.", "Gioca il 2v2, scegli uno schema 5v5 o esercitati da cinque posizioni da tre e dalla media. Mettiti in fila ai tiri liberi."],
 	"news.warmup_new": ["PREGAME WARMUP", "RISCALDAMENTO PREPARTITA"],

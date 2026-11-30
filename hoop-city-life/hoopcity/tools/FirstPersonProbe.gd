@@ -1,6 +1,13 @@
 extends Node2D
 
 func _ready() -> void:
+	# The featured news is translated in both supported languages.
+	var saved_lang: String = Loc.lang
+	for language in ["en", "it"]:
+		Loc.lang = language
+		assert(Loc.t("news.first_person") != "news.first_person")
+		assert(Loc.t("news.first_person.b") != "news.first_person.b")
+	Loc.lang = saved_lang
 	Game.profile = Game.default_profile()
 	Game.profile["last_building"] = "park"
 	Game.profile["name"] = "SAKER"
