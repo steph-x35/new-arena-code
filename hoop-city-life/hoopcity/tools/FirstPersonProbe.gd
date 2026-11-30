@@ -489,6 +489,26 @@ func _ready() -> void:
 	forward_key.pressed = false
 	pc.joystick._input(forward_key)
 	assert(pc.joystick.output == Vector2.ZERO)
+	var post_key := InputEventKey.new()
+	post_key.keycode = KEY_V
+	post_key.pressed = true
+	pc.btn_post._input(post_key)
+	assert(pc.posting)
+	post_key.pressed = false
+	pc.btn_post._input(post_key)
+	post_key.pressed = true
+	pc.btn_post._input(post_key)
+	assert(not pc.posting)
+	post_key.pressed = false
+	pc.btn_post._input(post_key)
+	var trick_key := InputEventKey.new()
+	trick_key.keycode = KEY_X
+	trick_key.pressed = true
+	pc.btn_crossover._input(trick_key)
+	assert(pc.trick_t > 0.0)
+	trick_key.pressed = false
+	pc.btn_crossover._input(trick_key)
+	pc.trick_t = 0.0
 	var space := InputEventKey.new()
 	space.keycode = KEY_SPACE
 	space.pressed = true
@@ -503,7 +523,7 @@ func _ready() -> void:
 	add_child(dunk_pc)
 	await get_tree().process_frame
 	dunk_pc._toggle_first_person()
-	dunk_pc.player_pos = dunk_pc.RIM - Vector2(80.0, 0.0)
+	dunk_pc.player_pos = dunk_pc.RIM - Vector2(50.0, 0.0)
 	for i in 3: await get_tree().process_frame
 	assert(dunk_pc.btn_shoot.text == "DUNK")
 	space.pressed = true
