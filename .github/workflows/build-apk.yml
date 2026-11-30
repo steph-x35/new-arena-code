@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   smoke:
-    if: ${{ !startsWith(github.event.head_commit.message, 'test-preview:') }}
+    if: ${{ !startsWith(github.event.head_commit.message, 'test-preview:') && !startsWith(github.event.head_commit.message, 'test-pc:') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
