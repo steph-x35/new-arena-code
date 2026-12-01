@@ -49,6 +49,9 @@ var mouse_captured := false
 var training_cones: Array[RigidBody3D] = []
 var held_cone: RigidBody3D
 var locker_pos := Vector3.ZERO
+var locker_doors: Array[Node3D] = []
+var locker_is_open := false
+var locker_tween: Tween
 
 
 func setup(source: Node2D, outdoor: bool) -> void:
@@ -211,17 +214,35 @@ func setup(source: Node2D, outdoor: bool) -> void:
 		_ball_seams(npc_ball)
 		npc_ball.visible = false
 		npc_balls.append(npc_ball)
-	if court.has_method("_talk_to_nearby") and not court.pregame_warmup:
+	if court.has_method("_talk_to_nearby") and not court.pregame_warmup and not outdoor:
 		_make_training_equipment(world, width, length)
 	_update_lighting()
 
 func _make_training_equipment(world: Node3D, width: float, length: float) -> void:
-	# The locker is reachable from inside the playing area in both courts.
-	locker_pos = Vector3(width * 0.5 - 0.65, 0, length * 0.22)
-	_box(world, locker_pos + Vector3(0, 0.62, 0), Vector3(0.85, 1.24, 0.48), Color(0.20, 0.24, 0.27))
-	_box(world, locker_pos + Vector3(-0.01, 0.63, -0.25), Vector3(0.72, 1.08, 0.025), Color(0.35, 0.39, 0.40))
-	for y in [0.89, 0.96, 1.03]:
-		_box(world, locker_pos + Vector3(0, y, -0.27), Vector3(0.33, 0.015, 0.015), Color(0.13, 0.16, 0.17))
+	# Just beyond the near sideline. Its front is the -X face, toward the
+	# playing surface; both hinged doors swing out toward the player.
+	locker_pos = Vector3(width * 0.5 + 0.52, 0, length * 0.22)
+	var cabinet := Node3D.new()
+	cabinet.name = "TrainingLocker"
+	cabinet.position = locker_pos
+	world.add_child(cabinet)
+	var shell := Color(0.20, 0.24, 0.27)
+	var trim := Color(0.31, 0.35, 0.37)
+	_box(cabinet, Vector3(0.35, 0.73, 0), Vector3(0.06, 1.46, 1.04), shell)
+	for z in [-0.49, 0.49]:
+		_box(cabinet, Vector3(0, 0.73, z), Vector3(0.76, 1.46, 0.06), shell)
+	for y in [0.04, 1.42]:
+		_box(cabinet, Vector3(0, y, 0), Vector3(0.76, 0.08, 1.04), shell)
+	for side in [-1.0, 1.0]:
+		var hinge := Node3D.new()
+		hinge.name = "LockerDoorLeft" if side < 0 else "LockerDoorRight"
+		hinge.position = Vector3(-0.39, 0, side * 0.5)
+		cabinet.add_child(hinge)
+		_box(hinge, Vector3(0, 0.73, -side * 0.25), Vector3(0.045, 1.36, 0.49), trim)
+		_box(hinge, Vector3(-0.03, 0.75, -side * 0.43), Vector3(0.04, 0.10, 0.025), Color(0.12, 0.14, 0.15))
+		for y in [1.03, 1.10, 1.17]:
+			_box(hinge, Vector3(-0.027, y, -side * 0.25), Vector3(0.01, 0.012, 0.21), Color(0.12, 0.14, 0.15))
+		locker_doors.append(hinge)
 	# Only these objects use this hidden collision floor; normal court gameplay
 	# remains in the original 2D simulation.
 	var floor_body := StaticBody3D.new()
@@ -232,7 +253,7 @@ func _make_training_equipment(world: Node3D, width: float, length: float) -> voi
 	floor_shape.shape = floor_box
 	floor_shape.position.y = -0.01
 	floor_body.add_child(floor_shape)
-	for i in 2:
+	for i in 3:
 		var cone := RigidBody3D.new()
 		cone.name = "TrainingCone%d" % i
 		cone.mass = 0.45
@@ -240,7 +261,8 @@ func _make_training_equipment(world: Node3D, width: float, length: float) -> voi
 		cone.freeze = true
 		cone.set_meta("stored", true)
 		world.add_child(cone)
-		cone.position = locker_pos + Vector3(-0.20 + i * 0.40, 1.42, 0)
+		cone.position = locker_pos + Vector3(0, 0.27, -0.30 + i * 0.30)
+		cone.visible = false
 		var collision := CollisionShape3D.new()
 		var shape := CylinderShape3D.new()
 		shape.radius = 0.14
@@ -260,32 +282,61 @@ func _make_training_equipment(world: Node3D, width: float, length: float) -> voi
 		_box(cone, Vector3(0, -0.16, 0), Vector3(0.28, 0.045, 0.28), Color(0.95, 0.27, 0.02))
 		training_cones.append(cone)
 
+func set_locker_open(open: bool) -> void:
+	locker_is_open = open
+	if locker_tween != null and locker_tween.is_valid():
+		locker_tween.kill()
+	locker_tween = create_tween().set_parallel(true)
+	for i in locker_doors.size():
+		locker_tween.tween_property(locker_doors[i], "rotation:y", (1.35 if i == 0 else -1.35) if open else 0.0, 0.3)
+	for cone in training_cones:
+		if bool(cone.get_meta("stored", false)):
+			cone.visible = open
+
 func _nearby_training_cone() -> RigidBody3D:
 	if held_cone != null:
 		return held_cone
 	var player := Vector3(court.player_pos.y * SCALE, 0, -court.player_pos.x * SCALE)
 	var best: RigidBody3D
-	var nearest := 1.45
-	# A cone on the ground takes precedence over a stocked locker.
-	for stored in [false, true]:
-		for cone in training_cones:
-			if bool(cone.get_meta("stored", false)) != stored:
-				continue
-			var location: Vector3 = locker_pos if stored else cone.global_position
-			var distance := Vector2(player.x - location.x, player.z - location.z).length()
-			if distance < nearest:
-				nearest = distance
-				best = cone
-		if best != null:
-			return best
-	return null
+	var nearest := 1.35
+	for cone in training_cones:
+		if bool(cone.get_meta("stored", false)):
+			continue
+		var distance := Vector2(player.x - cone.global_position.x, player.z - cone.global_position.z).length()
+		if distance < nearest:
+			nearest = distance
+			best = cone
+	return best
+
+func near_locker() -> bool:
+	if locker_doors.is_empty():
+		return false
+	var player := Vector2(court.player_pos.y * SCALE, -court.player_pos.x * SCALE)
+	return player.distance_to(Vector2(locker_pos.x, locker_pos.z)) < 1.65
+
+func stored_cone_count() -> int:
+	var count := 0
+	for cone in training_cones:
+		if bool(cone.get_meta("stored", false)):
+			count += 1
+	return count
+
+func take_stored_cone() -> bool:
+	if held_cone != null:
+		return false
+	for cone in training_cones:
+		if bool(cone.get_meta("stored", false)):
+			cone.set_meta("stored", false)
+			cone.visible = true
+			held_cone = cone
+			return true
+	return false
 
 func training_action() -> void:
 	var cone := _nearby_training_cone()
 	if cone == null:
 		return
 	if held_cone != null:
-		# Release from the hand with gravity and mild spin, not a scripted snap.
 		cone.freeze = false
 		cone.linear_velocity = Vector3.ZERO
 		cone.angular_velocity = Vector3(0.2, 0.0, 0.12)
@@ -295,7 +346,6 @@ func training_action() -> void:
 		cone.freeze = true
 		cone.linear_velocity = Vector3.ZERO
 		cone.angular_velocity = Vector3.ZERO
-		cone.set_meta("stored", false)
 		held_cone = cone
 
 # Native window resolution up to a sensible cap; the existing optional
@@ -360,6 +410,8 @@ func _release_mouse() -> void:
 		mouse_captured = false
 
 func _input(event: InputEvent) -> void:
+	if court.has_method("_cone_action") and court.locker_menu_open:
+		return
 	if not visible or viewport == null or viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED:
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and _desktop_mouse():
@@ -1262,7 +1314,7 @@ func sync() -> void:
 	for i in mini(people.size(), court.npcs.size()):
 		var n: Dictionary = court.npcs[i]
 		var npc_pos: Vector2 = n["pos"]
-		people[i].update_pose(n, court.player_pos, court.ball_pos, court.ball_h, delta, SCALE)
+		people[i].update_pose(n, court.player_pos, court.ball_pos, court.ball_h, delta, SCALE, court.LEFT_RIM)
 		var state: String = n["state"]
 		npc_balls[i].visible = state in ["shoot", "fall", "chase"]
 		if state == "shoot":

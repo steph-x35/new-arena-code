@@ -133,6 +133,8 @@ var talk_button: Button
 var cone_button: Button
 var talk_index := -1
 var talking := false
+var locker_menu_open := false
+var locker_panel: GamePanel
 var rebound_helper := -1
 var stop_helper_button: Button
 
@@ -653,21 +655,59 @@ func _update_talk_button() -> void:
 func _update_cone_button() -> void:
 	if cone_button == null:
 		return
-	cone_button.visible = first_person_on and first_person != null and not talking and first_person._nearby_training_cone() != null
+	cone_button.visible = first_person_on and first_person != null and not talking and not locker_menu_open and (first_person._nearby_training_cone() != null or first_person.near_locker())
 	if not cone_button.visible:
 		return
 	if talk_button != null:
 		talk_button.visible = false
 	var desktop: bool = first_person._desktop_mouse()
-	var action: String = ("LASCIA CONO" if Loc.lang == "it" else "DROP CONE") if first_person.held_cone != null else ("PRENDI CONO" if Loc.lang == "it" else "TAKE CONE")
+	var action: String
+	if first_person.held_cone != null:
+		action = "LASCIA CONO" if Loc.lang == "it" else "DROP CONE"
+	elif first_person._nearby_training_cone() != null:
+		action = "PRENDI CONO" if Loc.lang == "it" else "TAKE CONE"
+	else:
+		action = "APRI ARMADIETTO" if Loc.lang == "it" else "OPEN LOCKER"
 	cone_button.text = ("F  ·  " if desktop else "") + action
 	var screen_size: Vector2 = get_viewport().get_visible_rect().size
 	cone_button.position = Vector2((screen_size.x - cone_button.size.x) * 0.5, screen_size.y - 130.0)
 
 func _cone_action() -> void:
-	if first_person_on and first_person != null and not talking:
+	if not first_person_on or first_person == null or talking or locker_menu_open:
+		return
+	if first_person._nearby_training_cone() != null:
 		first_person.training_action()
-		_update_cone_button()
+	elif first_person.near_locker():
+		_open_training_locker()
+	_update_cone_button()
+
+func _open_training_locker() -> void:
+	if locker_menu_open or not first_person.near_locker():
+		return
+	locker_menu_open = true
+	first_person.set_locker_open(true)
+	var restore_capture: bool = first_person.mouse_captured
+	if restore_capture:
+		first_person._release_mouse()
+	locker_panel = GamePanel.new()
+	locker_panel.name = "TrainingLockerMenu"
+	hud_layer.add_child(locker_panel)
+	locker_panel.build("ARMADIETTO" if Loc.lang == "it" else "TRAINING LOCKER", Vector2(760, 470))
+	locker_panel.tree_exiting.connect(func():
+		locker_menu_open = false
+		locker_panel = null
+		if is_instance_valid(first_person):
+			first_person.set_locker_open(false)
+			if restore_capture and is_inside_tree() and first_person_on:
+				first_person._capture_mouse())
+	locker_panel.add_text("ATTREZZATURA" if Loc.lang == "it" else "EQUIPMENT", 22, Color(0.7, 0.9, 1.0))
+	var remaining: int = first_person.stored_cone_count()
+	locker_panel.add_text(("Coni disponibili: %d / 3" if Loc.lang == "it" else "Cones available: %d / 3") % remaining, 22)
+	locker_panel.add_text("Prendi un cono alla volta e posizionalo sul campo." if Loc.lang == "it" else "Take one cone at a time and place it on the court.", 19)
+	var take := locker_panel.add_button("PRENDI CONO" if Loc.lang == "it" else "TAKE CONE", func():
+		if first_person.take_stored_cone():
+			locker_panel.close(), true)
+	take.disabled = remaining == 0 or first_person.held_cone != null
 
 func _talk_to_nearby() -> void:
 	if talk_index < 0 or talk_index >= npcs.size(): return
@@ -930,7 +970,7 @@ func _process(delta: float) -> void:
 		shot_anim += delta
 		if shot_anim > 0.9:
 			shot_anim = 0.0
-	elif not charging and layup_left <= 0.0 and dunk_phase == "" and not talking:
+	elif not charging and layup_left <= 0.0 and dunk_phase == "" and not talking and not locker_menu_open:
 		var mv: Vector2 = joystick.output
 		if first_person_on:
 			mv = first_person.movement_from_view(mv)
@@ -1184,6 +1224,8 @@ var _spin_tap_ms := -100000
 var _last_touch_ms := -100000
 
 func _input(e: InputEvent) -> void:
+	if locker_menu_open:
+		return
 	if first_person_on:
 		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F and not talking and cone_button != null and cone_button.visible and first_person._desktop_mouse():
 			_cone_action()
@@ -2132,7 +2174,8 @@ func _draw_npcs() -> void:
 			draw_rect(phone.grow(-1.5), Color(0.38, 0.55, 0.63))
 			draw_circle(phone.position + Vector2(4.5, 12.0), 0.8, Color.WHITE)
 		else:
-			Avatar.draw_body(self, s, h, float(n.get("face", -1.0)),
+			var npc_face: float = signf(LEFT_RIM.x - Vector2(n["pos"]).x) if n["state"] == "shoot" else float(n.get("face", -1.0))
+			Avatar.draw_body(self, s, h, npc_face,
 				Avatar.pose(kind, dribble_t, amount, "", bool(n.get("moving", false))),
 				n["look"], n["state"] in ["wait", "relocate"])
 		if bool(n.get("ankle", false)) and n["state"] != "rest":

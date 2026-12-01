@@ -20,31 +20,9 @@ func _ready() -> void:
 		await get_tree().process_frame
 	assert(scene.first_person_on and scene.first_person.visible)
 	assert(scene.first_person.camera.current)
-	# Two reusable cones: take one, carry it in the off hand, let it fall,
-	# recover it from the floor, and never take both at once.
-	var fp = scene.first_person
-	assert(fp.training_cones.size() == 2 and fp.held_cone == null)
-	var saved_player: Vector2 = scene.player_pos
-	scene.player_pos = Vector2(-fp.locker_pos.z / fp.SCALE, fp.locker_pos.x / fp.SCALE)
-	fp.camera_initialized = false
-	fp.sync()
-	scene._update_cone_button()
-	assert(scene.cone_button.visible and scene.cone_button.text.contains("CONE"))
-	scene._cone_action()
-	assert(fp.held_cone == fp.training_cones[0] and fp.held_cone.freeze)
-	fp.sync()
-	var released: RigidBody3D = fp.held_cone
-	assert(released.global_position.y > 0.3)
-	scene._cone_action()
-	assert(fp.held_cone == null and not released.freeze)
-	await get_tree().create_timer(1.5).timeout
-	assert(released.global_position.y > 0.12 and released.global_position.y < 0.35)
-	assert(fp._nearby_training_cone() == released)
-	scene._cone_action()
-	assert(fp.held_cone == released)
-	scene._cone_action()
-	scene.player_pos = saved_player
-	fp.sync()
+	# No training locker or equipment is created in the outdoor court.
+	assert(scene.first_person.training_cones.is_empty())
+	assert(scene.first_person.locker_doors.is_empty())
 	assert(scene.first_person._render_size_for(Vector2i(1920, 1080), false, false) == Vector2i(1920, 1080))
 	assert(scene.first_person._render_size_for(Vector2i(2400, 1080), false, true) == Vector2i(1600, 720))
 	assert(scene.first_person._render_size_for(Vector2i(1920, 1080), true, false) == Vector2i(960, 540))
@@ -538,6 +516,65 @@ func _ready() -> void:
 	indoor._toggle_first_person()
 	for i in 20: await get_tree().process_frame
 	assert(indoor.first_person.people.size() == 2)
+	# The locker is beyond the sideline, front facing the court; closed doors
+	# conceal all three cones. Its action is reachable from the painted court.
+	var fp = indoor.first_person
+	assert(fp.training_cones.size() == 3 and fp.locker_doors.size() == 2)
+	assert(fp.locker_pos.x - 0.38 > Court.COURT_H * fp.SCALE * 0.5)
+	for cone in fp.training_cones:
+		assert(not cone.visible and cone.freeze and cone.get_meta("stored"))
+	var saved_player: Vector2 = indoor.player_pos
+	indoor.set_process(false)
+	indoor.player_pos = Vector2(-fp.locker_pos.z / fp.SCALE, Court.COURT_H * 0.5 - 40.0)
+	fp.camera_initialized = false
+	fp.sync()
+	indoor._update_cone_button()
+	assert(indoor.cone_button.visible and indoor.cone_button.text.contains("LOCKER"))
+	assert(fp.mouse_captured)
+	indoor._cone_action()
+	assert(indoor.locker_menu_open and fp.locker_is_open and not fp.mouse_captured)
+	assert(fp.stored_cone_count() == 3)
+	for cone in fp.training_cones: assert(cone.visible)
+	var panel: GamePanel = indoor.locker_panel
+	assert(panel != null and panel.name == "TrainingLockerMenu")
+	var take: Button
+	for item in panel.body.get_children():
+		if item is Button: take = item
+	assert(take != null and not take.disabled)
+	take.pressed.emit()
+	assert(fp.held_cone != null and fp.stored_cone_count() == 2)
+	await get_tree().create_timer(0.3).timeout
+	assert(not indoor.locker_menu_open and not fp.locker_is_open and fp.mouse_captured)
+	for cone in fp.training_cones:
+		if cone.get_meta("stored"): assert(not cone.visible)
+	fp.sync()
+	var released: RigidBody3D = fp.held_cone
+	assert(released.global_position.y > 0.3)
+	indoor._cone_action()
+	assert(fp.held_cone == null and not released.freeze)
+	await get_tree().create_timer(1.5).timeout
+	assert(released.global_position.y > 0.12 and released.global_position.y < 0.35)
+	assert(fp._nearby_training_cone() == released)
+	indoor._cone_action()
+	assert(fp.held_cone == released)
+	indoor._cone_action()
+	# Check the exit/back path, too: no cone taken and doors close together.
+	indoor.player_pos.x -= 55
+	indoor._open_training_locker()
+	assert(indoor.locker_menu_open)
+	indoor.locker_panel.close()
+	await get_tree().create_timer(0.3).timeout
+	assert(not indoor.locker_menu_open and not fp.locker_is_open and fp.stored_cone_count() == 2)
+	indoor.player_pos = saved_player
+	indoor.set_process(true)
+	# Every 3D shooter must face the hoop even when the user is elsewhere.
+	for person in fp.people:
+		var shooter := {"pos": Vector2(-400, 100), "state": "shoot", "moving": false}
+		person.update_pose(shooter, Vector2(500, -200), Vector2.ZERO, 0.0, 0.016, fp.SCALE, indoor.LEFT_RIM)
+		var rim_dir: Vector2 = (indoor.LEFT_RIM - Vector2(shooter["pos"])).normalized()
+		assert(person.facing_dir.dot(rim_dir) > 0.999)
+		var facing3: Vector3 = -person.basis.z
+		assert(facing3.dot(Vector3(rim_dir.y, 0, -rim_dir.x)) > 0.999)
 	# Captured mouse: approach, see the E prompt, open dialogue, then use the
 	# freed pointer for the choices and regain capture on closing.
 	indoor.player_pos = indoor.npcs[0]["pos"] + Vector2(70, 0)

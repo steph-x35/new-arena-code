@@ -162,7 +162,7 @@ func _segment(mesh: MeshInstance3D, a: Vector3, b: Vector3, radius: float) -> vo
 		mesh.basis = Basis.looking_at(diff.normalized(), Vector3.UP if absf(diff.normalized().y) < 0.98 else Vector3.FORWARD) * Basis(Vector3.RIGHT, PI * 0.5)
 	mesh.scale = Vector3(radius, maxf(diff.length() * 0.54, 0.01), radius)
 
-func update_pose(npc: Dictionary, player: Vector2, ball_pos: Vector2, ball_h: float, delta: float, scale_factor: float) -> void:
+func update_pose(npc: Dictionary, player: Vector2, ball_pos: Vector2, ball_h: float, delta: float, scale_factor: float, shooting_rim: Vector2 = Vector2.ZERO) -> void:
 	var court_pos: Vector2 = npc.get("pos", Vector2.ZERO)
 	var displacement := court_pos - last_court_pos if have_position else Vector2.ZERO
 	last_court_pos = court_pos
@@ -170,13 +170,15 @@ func update_pose(npc: Dictionary, player: Vector2, ball_pos: Vector2, ball_h: fl
 	position = Vector3(court_pos.y * scale_factor, 0, -court_pos.x * scale_factor)
 	var state: String = npc.get("state", "wait")
 	var to_face: Vector2 = displacement if displacement.length_squared() > 0.01 else player - court_pos
-	if state == "rebound_pickup":
+	if state in ["wait", "shoot"]:
+		to_face = shooting_rim - court_pos
+	elif state == "rebound_pickup":
 		to_face = ball_pos - court_pos
 	if to_face.length_squared() > 1.0:
 		facing_dir = to_face.normalized()
 	var direction := Vector3(facing_dir.y, 0, -facing_dir.x)
 	var desired_yaw := atan2(-direction.x, -direction.z)
-	rotation.y = lerp_angle(rotation.y, desired_yaw, clampf(delta * 7.0, 0.0, 1.0))
+	rotation.y = desired_yaw if state == "shoot" else lerp_angle(rotation.y, desired_yaw, clampf(delta * 7.0, 0.0, 1.0))
 	var moving: bool = bool(npc.get("moving", false))
 	walk_amount = move_toward(walk_amount, 1.0 if moving else 0.0, delta * 5.0)
 	phase += displacement.length() * scale_factor * 7.0

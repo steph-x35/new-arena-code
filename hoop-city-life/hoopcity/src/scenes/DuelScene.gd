@@ -2647,7 +2647,7 @@ func _draw_npcs() -> void:
 		elif n["state"] == "chase":
 			kind = Avatar.RUN
 		var moving: bool = n["state"] in ["chase", "relocate"]
-		var dir: Vector2 = Vector2(n["target"]) - Vector2(n["pos"]) if moving else Vector2.LEFT
+		var dir: Vector2 = Vector2(n["target"]) - Vector2(n["pos"]) if moving else LEFT_RIM - Vector2(n["pos"])
 		var face: float = signf(dir.x) if absf(dir.x) > 1.0 else -1.0
 		Avatar.draw_body(self, s, h, face,
 			Avatar.pose(kind, dribble_t, amount, "", moving),
