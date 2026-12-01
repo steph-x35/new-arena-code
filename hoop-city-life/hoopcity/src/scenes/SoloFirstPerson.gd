@@ -762,7 +762,7 @@ func _soft_shadow(parent: Node3D) -> MeshInstance3D:
 	for y in 64:
 		for x in 64:
 			var d := Vector2((x - 31.5) / 31.5, (y - 31.5) / 31.5).length()
-			var alpha: float = pow(maxf(1.0 - d, 0.0), 2.0) * 0.42
+			var alpha: float = pow(maxf(1.0 - d, 0.0), 1.5) * 0.48
 			image.set_pixel(x, y, Color(0.015, 0.02, 0.025, alpha))
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = ImageTexture.create_from_image(image)
@@ -1023,7 +1023,8 @@ func sync() -> void:
 		ball_shadow.position = Vector3(shadow_ball.x, 0.058, shadow_ball.z)
 		var shadow_size: float = clampf(1.0 - shadow_ball.y * 0.16, 0.35, 1.0)
 		ball_shadow.scale = Vector3(shadow_size, 1.0, shadow_size)
-	player_shadow.position = Vector3(p.y * SCALE, 0.059, -p.x * SCALE)
+	var shadow_forward := Vector3(view_direction.x, 0.0, view_direction.z).normalized()
+	player_shadow.position = Vector3(p.y * SCALE, 0.065, -p.x * SCALE) + shadow_forward * 0.27
 	player_shadow.rotation.z = atan2(-view_direction.x, -view_direction.z)
 	var shadow_spread: float = clampf(1.0 - lift * 0.20, 0.55, 1.0)
 	player_shadow.scale = Vector3(shadow_spread, shadow_spread, 1.0)
@@ -1080,6 +1081,11 @@ func sync() -> void:
 
 	hand_ball.position = hold_position
 	hand_ball.rotation.z = court.dribble_t * 0.7
+	if hand_ball.visible and not ball.visible:
+		var held_position: Vector3 = hand_ball.global_position
+		ball_shadow.position = Vector3(held_position.x, 0.065, held_position.z)
+		var held_shadow_size: float = clampf(1.0 - held_position.y * 0.16, 0.35, 1.0)
+		ball_shadow.scale = Vector3(held_shadow_size, 1.0, held_shadow_size)
 
 	for arm in arms:
 		var arm_side: float = arm["side"]
