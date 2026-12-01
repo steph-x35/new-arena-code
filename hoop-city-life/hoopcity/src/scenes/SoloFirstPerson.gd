@@ -38,6 +38,11 @@ var stride_amount := 0.0
 var landing_pulse := 0.0
 var previous_dunk_phase := ""
 var previous_layup_left := 0.0
+var free_yaw := 0.0
+var free_pitch := 0.0
+var free_initialized := false
+var look_touch := -1
+var look_mouse := false
 
 func setup(source: Node2D, outdoor: bool) -> void:
 	court = source
@@ -230,10 +235,74 @@ func _resize_render_target() -> void:
 	viewport.size = _render_size_for(get_window().size, bool(Settings.get_v("lowgfx", false)), mobile)
 	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if bool(Settings.get_v("lowgfx", false)) else Viewport.SCREEN_SPACE_AA_FXAA
 
+# Only a drag starting on empty space on the right can claim the camera.
+# Existing HUD and joystick receive their own touch index unchanged.
+func _over_button(node: Node, pos: Vector2) -> bool:
+	if node is BaseButton or node is TouchButton:
+		var control: Control = node as Control
+		if control.is_visible_in_tree() and control.get_global_rect().has_point(pos):
+			return true
+	for child in node.get_children():
+		if _over_button(child, pos):
+			return true
+	return false
+
+func _can_look_at(pos: Vector2) -> bool:
+	if pos.x < get_viewport().get_visible_rect().size.x * 0.5:
+		return false
+	var hud: Node = court.match_scene.get_node("HUD") if court.has_method("local_has_ball") else court.hud_layer
+	return not _over_button(hud, pos)
+
+func _apply_look_drag(relative: Vector2) -> void:
+	if not free_initialized:
+		_initialize_free_look()
+	var size: Vector2 = get_viewport().get_visible_rect().size
+	free_yaw -= relative.x / maxf(size.x, 1.0) * 4.0
+	free_pitch = clampf(free_pitch - relative.y / maxf(size.y, 1.0) * 2.5, -0.85, 0.85)
+
+func _initialize_free_look() -> void:
+	var forward := view_direction.normalized()
+	free_yaw = atan2(-forward.x, -forward.z)
+	free_pitch = asin(clampf(forward.y, -1.0, 1.0))
+	free_initialized = true
+
+func _input(event: InputEvent) -> void:
+	if not visible or viewport == null or viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED:
+		return
+	# device -1 denotes Godot's mouse/touch emulation: process the original only.
+	if event is InputEventScreenTouch and event.device != -1:
+		if event.pressed and look_touch == -1 and _can_look_at(event.position):
+			look_touch = event.index
+		elif not event.pressed and event.index == look_touch:
+			look_touch = -1
+	elif event is InputEventScreenDrag and event.index == look_touch and event.device != -1:
+		_apply_look_drag(event.relative)
+	elif event is InputEventMouseButton and event.device != -1 and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed and _can_look_at(event.position):
+			look_mouse = true
+		elif not event.pressed:
+			look_mouse = false
+	elif event is InputEventMouseMotion and event.device != -1 and look_mouse:
+		_apply_look_drag(event.relative)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		look_touch = -1
+		look_mouse = false
+
+func movement_from_view(stick: Vector2) -> Vector2:
+	var forward := Vector2(-view_direction.z, view_direction.x).normalized()
+	if forward.length_squared() < 0.001:
+		forward = Vector2.RIGHT
+	return (Vector2(-forward.y, forward.x) * stick.x - forward * stick.y).limit_length(1.0)
+
 func set_rendering(enabled: bool) -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if enabled else SubViewport.UPDATE_DISABLED
 	if enabled:
 		_resize_render_target()
+	else:
+		look_touch = -1
+		look_mouse = false
 	for i in npc_viewports.size():
 		npc_viewports[i].render_target_update_mode = SubViewport.UPDATE_ALWAYS if enabled else SubViewport.UPDATE_DISABLED
 		npc_drawers[i].set_process(enabled)
@@ -814,7 +883,13 @@ func sync() -> void:
 		if horizontal.length() < 0.18:
 			horizontal = Vector3(toward.y, 0.0, -toward.x) * 0.18
 		target = view_pos + horizontal + Vector3(0.0, maxf(rim.y - view_pos.y, 0.10), 0.0)
+	var assisted: bool = court.dunk_phase != "" or court.layup_left > 0.0 or court.fp_layup_tracking
 	var look: Vector3 = target - view_pos
+	if not free_initialized and look.length_squared() > 0.0025:
+		view_direction = look.normalized()
+		_initialize_free_look()
+	if not assisted:
+		look = Vector3(-sin(free_yaw) * cos(free_pitch), sin(free_pitch), -cos(free_yaw) * cos(free_pitch))
 	if look.length_squared() > 0.0025:
 		look = look.normalized()
 		if snap_view or view_direction.length_squared() < 0.1:

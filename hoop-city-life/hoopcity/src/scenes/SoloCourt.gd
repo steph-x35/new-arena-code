@@ -837,11 +837,7 @@ func _process(delta: float) -> void:
 	elif not charging and layup_left <= 0.0 and dunk_phase == "" and not talking:
 		var mv: Vector2 = joystick.output
 		if first_person_on:
-			var forward := (_first_person_target() - player_pos).normalized()
-			if forward.length_squared() < 0.01:
-				forward = Vector2.RIGHT
-			var right := Vector2(-forward.y, forward.x)
-			mv = right * mv.x - forward * mv.y
+			mv = first_person.movement_from_view(mv)
 		player_pos += mv * (155.0 if posting else 255.0) * Game.speed_factor() * delta
 		# The movement boundary IS the court's painted rectangle.
 		var m := 40.0
@@ -1090,6 +1086,8 @@ var _spin_tap_ms := -100000
 var _last_touch_ms := -100000
 
 func _input(e: InputEvent) -> void:
+	if first_person_on:
+		return # Empty-space drags belong to free look, not double-tap spin.
 	# Come in partita: _input vede il doppio tap PRIMA della GUI.
 	var pressed: bool = (e is InputEventScreenTouch and e.pressed) \
 		or (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT)

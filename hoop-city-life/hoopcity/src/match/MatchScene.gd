@@ -203,7 +203,7 @@ func _process(delta: float) -> void:
 	if first_person_duel_on and first_person_duel != null:
 		first_person_duel.update_view(delta)
 		if court.user and joystick:
-			court.user.move_input = first_person_duel.movement_from_view(joystick.output)
+			court.user.move_input = first_person_duel.view.movement_from_view(joystick.output)
 	_flash_t += delta
 	_flash_tick()
 	var u := court.user
@@ -1037,6 +1037,8 @@ var _spin_tap_ms := -100000
 var _last_touch_ms := -100000
 
 func _input(e: InputEvent) -> void:
+	if first_person_duel_on:
+		return # The free-look gesture must not trigger a spin.
 	# _input (non _unhandled_input): i tocchi vengono osservati PRIMA della
 	# GUI, cosi' il doppio tap funziona anche sopra SHOOT/TRICK e non puo'
 	# piu' essere mangiato da nessun Control. Non consumiamo l'evento.

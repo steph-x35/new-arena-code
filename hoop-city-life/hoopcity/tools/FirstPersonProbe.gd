@@ -489,6 +489,47 @@ func _ready() -> void:
 	forward_key.pressed = true
 	pc.joystick._input(forward_key)
 	assert(pc.joystick.output == Vector2.UP)
+	var pc_view = pc.first_person
+	assert(not pc_view._can_look_at(pc.btn_shoot.get_global_rect().get_center()))
+	assert(not pc_view._can_look_at(Vector2(100, 300)))
+	var free_spot := Vector2(700, 250)
+	assert(pc_view._can_look_at(free_spot))
+	var mouse_down := InputEventMouseButton.new()
+	mouse_down.device = 0
+	mouse_down.button_index = MOUSE_BUTTON_LEFT
+	mouse_down.position = free_spot
+	mouse_down.pressed = true
+	pc_view._input(mouse_down)
+	assert(pc_view.look_mouse)
+	var old_yaw: float = pc_view.free_yaw
+	var drag := InputEventMouseMotion.new()
+	drag.device = 0
+	drag.relative = Vector2(100, -30)
+	pc_view._input(drag)
+	assert(absf(pc_view.free_yaw - old_yaw) > 0.01 and pc_view.free_pitch > 0.0)
+	mouse_down.pressed = false
+	pc_view._input(mouse_down)
+	assert(not pc_view.look_mouse)
+	var touch := InputEventScreenTouch.new()
+	touch.device = 0
+	touch.index = 5
+	touch.position = free_spot
+	touch.pressed = true
+	pc_view._input(touch)
+	assert(pc_view.look_touch == 5)
+	var touch_drag := InputEventScreenDrag.new()
+	touch_drag.device = 0
+	touch_drag.index = 6
+	touch_drag.relative = Vector2(80, 0)
+	old_yaw = pc_view.free_yaw
+	pc_view._input(touch_drag)
+	assert(pc_view.free_yaw == old_yaw)
+	touch_drag.index = 5
+	pc_view._input(touch_drag)
+	assert(pc_view.free_yaw != old_yaw)
+	touch.pressed = false
+	pc_view._input(touch)
+	assert(pc_view.look_touch == -1)
 	var old_position: Vector2 = pc.player_pos
 	for i in 8: await get_tree().process_frame
 	assert(pc.player_pos.distance_to(old_position) > 0.01)
@@ -569,8 +610,8 @@ func _ready() -> void:
 	if enemy.global_position.distance_to(duel.court.user.global_position) > 75.0:
 		assert((duel.first_person_duel._first_person_target() - duel.court.user.global_position).normalized().dot(toward_enemy) > 0.99)
 	var actual_forward := Vector2(-duel_view.view_direction.z, duel_view.view_direction.x).normalized()
-	assert(duel.first_person_duel.movement_from_view(Vector2.UP).dot(actual_forward) > 0.99)
-	assert(absf(duel.first_person_duel.movement_from_view(Vector2.RIGHT).dot(actual_forward)) < 0.01)
+	assert(duel_view.movement_from_view(Vector2.UP).dot(actual_forward) > 0.99)
+	assert(absf(duel_view.movement_from_view(Vector2.RIGHT).dot(actual_forward)) < 0.01)
 	var last_bearing: Vector2 = duel.first_person_duel.stable_look
 	enemy.global_position = duel.court.user.global_position + Vector2(1, 0)
 	duel.first_person_duel.npcs[0]["pos"] = enemy.global_position
