@@ -137,6 +137,7 @@ var stop_helper_button: Button
 
 var lbl_top: Label
 var lbl_mid: Label
+var energy_warning: Label
 var btn_shoot: TouchButton
 var btn_crossover: TouchButton
 var btn_post: TouchButton
@@ -275,6 +276,8 @@ func _build_hud() -> void:
 	lbl_mid.custom_minimum_size = Vector2(0, 48)
 	lbl_mid.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(lbl_mid)
+	energy_warning = preload("res://src/ui/EnergyWarning.gd").new()
+	root.add_child(energy_warning)
 
 	btn_shoot = TouchButton.new()
 	btn_shoot.text = "SHOOT"
@@ -1127,7 +1130,7 @@ func can_dunk() -> bool:
 		return false       # nella sfida si vince solo col GREEN, niente scorciatoie
 	if _distance_ft() > DUNK_FT:
 		return false
-	return true  # A tired profile must not silently remove the dunk action.
+	return float(Game.profile.get("energy", 10)) > 1.0
 
 ## ── HALF-COURT GREEN CHALLENGE ──────────────────────────────────────
 ## La sfida ha un INIZIO (bottone) e una FINE (tempo scaduto): dal pannello
@@ -1233,6 +1236,8 @@ func _shoot_down() -> void:
 	if ball_recall:
 		# A team-mate is returning the rebound: wait until it reaches you.
 		return
+	if not hc_mode and not posting and _distance_ft() <= DUNK_FT and float(Game.profile.get("energy", 10)) <= 1.0:
+		energy_warning.show_warning()
 	if can_dunk() and not posting:
 		_start_dunk()
 		return

@@ -39,6 +39,7 @@ var lbl_clock: Label
 var momentum_left: ColorRect
 var momentum_right: ColorRect
 var lbl_toast: Label
+var energy_warning: Label
 var lbl_banner: Label
 var lbl_countdown: Label
 var stamina_bar: ProgressBar
@@ -625,6 +626,8 @@ func _build_hud() -> void:
 	lbl_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl_toast.modulate.a = 0.0
 	hud.add_child(lbl_toast)
+	energy_warning = preload("res://src/ui/EnergyWarning.gd").new()
+	hud.add_child(energy_warning)
 
 	# Big centre-screen callout for slams and other highlights.
 	lbl_banner = Label.new()
@@ -905,6 +908,8 @@ func _shoot_down() -> void:
 		and not court.ft_active
 	# Da POST niente auto-dunk: SHOOT gioca hook/fade. Per lo schiacciato
 	# si esce prima dalla post (secondo tap su POST).
+	if not court.ft_active and not u.posting and court.px_to_ft(u.global_position.distance_to(court.hoop_for(u.team))) <= u.DUNK_RANGE_FT and u.stamina01() <= 0.15:
+		energy_warning.show_warning()
 	if u.can_dunk() and not u.posting:
 		# Close enough to throw it down: skip the meter entirely.
 		u.do_dunk()

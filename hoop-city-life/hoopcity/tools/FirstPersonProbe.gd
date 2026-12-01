@@ -604,10 +604,21 @@ func _ready() -> void:
 	Game.profile["energy"] = 0.0
 	dunk_2d.player_pos = dunk_2d.RIM - Vector2(105, 0)
 	for i in 3: await get_tree().process_frame
-	assert(dunk_2d.btn_shoot.text == "DUNK")
+	assert(not dunk_2d.can_dunk())
 	var dunk_touch := InputEventScreenTouch.new()
 	dunk_touch.index = 7
 	dunk_touch.position = dunk_2d.btn_shoot.get_global_rect().get_center()
+	dunk_touch.pressed = true
+	dunk_2d.btn_shoot._input(dunk_touch)
+	assert(dunk_2d.dunk_phase == "" and dunk_2d.energy_warning.text == Loc.t("match.energy_low"))
+	await get_tree().create_timer(0.25).timeout
+	assert(dunk_2d.energy_warning.modulate.a > 0.5)
+	await get_tree().create_timer(1.8).timeout
+	assert(dunk_2d.energy_warning.modulate.a < 0.05)
+	dunk_touch.pressed = false
+	dunk_2d.btn_shoot._input(dunk_touch)
+	dunk_2d.layup_left = 0.0
+	Game.profile["energy"] = 100.0
 	dunk_touch.pressed = true
 	dunk_2d.btn_shoot._input(dunk_touch)
 	assert(dunk_2d.dunk_phase == "rise")
@@ -660,10 +671,18 @@ func _ready() -> void:
 	user.stamina = 0.0
 	user.posting = false
 	duel.court.ball.attach(user)
-	assert(user.can_dunk())
+	assert(not user.can_dunk())
 	duel._set_phase(true)
-	duel.btn_shoot._input(dunk_touch)
 	dunk_touch.position = duel.btn_shoot.get_global_rect().get_center()
+	dunk_touch.pressed = true
+	duel.btn_shoot._input(dunk_touch)
+	assert(not user.dunking and duel.energy_warning.text == Loc.t("match.energy_low"))
+	dunk_touch.pressed = false
+	duel.btn_shoot._input(dunk_touch)
+	user.layup_t = 0.0
+	user.jumping = false
+	user.stamina = 100.0
+	assert(user.can_dunk())
 	dunk_touch.pressed = true
 	duel.btn_shoot._input(dunk_touch)
 	assert(user.dunking)

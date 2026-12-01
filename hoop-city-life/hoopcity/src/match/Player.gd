@@ -497,7 +497,7 @@ func can_dunk() -> bool:
 	# most of the roster, which is why a scrimmage or a 1v1 never showed one.
 	# What limits dunking now is what limits it in real life: getting all the
 	# way to the rim with something left in the tank.
-	return is_user or stamina01() > 0.15
+	return stamina01() > 0.15
 
 func do_jump(for_block := false, lunge := 230.0) -> void:
 	if jumping or hanging or landing > 0.0 or stun > 0.0:

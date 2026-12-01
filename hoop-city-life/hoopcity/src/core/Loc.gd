@@ -197,6 +197,7 @@ const STR := {
 	"status.day":     ["Day", "Giorno"],
 	"match.shoot":    ["SHOOT", "TIRA"],
 	"match.dunk":     ["DUNK", "SCHIACCIA"],
+	"match.energy_low": ["NOT ENOUGH ENERGY", "ENERGIA INSUFFICIENTE"],
 	"match.trick":    ["TRICK", "TRICK"],
 	"match.pass":     ["PASS", "PASSA"],
 	"match.pnr":      ["P&R", "BLOCCO"],
