@@ -46,7 +46,7 @@ var free_yaw := 0.0
 var free_pitch := 0.0
 var free_initialized := false
 var look_touch := -1
-var look_mouse := false
+var mouse_captured := false
 
 func setup(source: Node2D, outdoor: bool) -> void:
 	court = source
@@ -275,10 +275,28 @@ func _initialize_free_look() -> void:
 	free_pitch = asin(clampf(forward.y, -1.0, 1.0))
 	free_initialized = true
 
+func _desktop_mouse() -> bool:
+	return not OS.has_feature("mobile") and not OS.has_feature("web")
+
+func _capture_mouse() -> void:
+	if not _desktop_mouse():
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	mouse_captured = true
+
+func _release_mouse() -> void:
+	if mouse_captured:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		mouse_captured = false
+
 func _input(event: InputEvent) -> void:
 	if not visible or viewport == null or viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED:
 		return
-	# device -1 denotes Godot's mouse/touch emulation: process the original only.
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and _desktop_mouse():
+		_release_mouse()
+		get_viewport().set_input_as_handled()
+		return
+	# Touch continues to work on Android, independently of desktop mouse mode.
 	if event is InputEventScreenTouch and event.device != -1:
 		if event.pressed and look_touch == -1 and _can_look_at(event.position):
 			look_touch = event.index
@@ -286,18 +304,22 @@ func _input(event: InputEvent) -> void:
 			look_touch = -1
 	elif event is InputEventScreenDrag and event.index == look_touch and event.device != -1:
 		_apply_look_drag(event.relative)
-	elif event is InputEventMouseButton and event.device != -1 and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed and _can_look_at(event.position):
-			look_mouse = true
-		elif not event.pressed:
-			look_mouse = false
-	elif event is InputEventMouseMotion and event.device != -1 and look_mouse:
+	elif _desktop_mouse() and event is InputEventMouseButton and event.device != -1 and event.button_index == MOUSE_BUTTON_LEFT:
+		# ESC exposes the cursor for HUD/menu interactions. Click empty space
+		# to resume looking; never recapture a click on an actual control.
+		if event.pressed and not mouse_captured and _can_look_at(event.position):
+			_capture_mouse()
+			get_viewport().set_input_as_handled()
+	elif _desktop_mouse() and event is InputEventMouseMotion and event.device != -1 and mouse_captured:
 		_apply_look_drag(event.relative)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		look_touch = -1
-		look_mouse = false
+		_release_mouse()
+
+func _exit_tree() -> void:
+	_release_mouse()
 
 func movement_from_view(stick: Vector2) -> Vector2:
 	var forward := Vector2(-view_direction.z, view_direction.x).normalized()
@@ -309,9 +331,10 @@ func set_rendering(enabled: bool) -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if enabled else SubViewport.UPDATE_DISABLED
 	if enabled:
 		_resize_render_target()
+		_capture_mouse()
 	else:
 		look_touch = -1
-		look_mouse = false
+		_release_mouse()
 	for i in npc_viewports.size():
 		npc_viewports[i].render_target_update_mode = SubViewport.UPDATE_ALWAYS if enabled else SubViewport.UPDATE_DISABLED
 		npc_drawers[i].set_process(enabled)
@@ -818,6 +841,8 @@ func _update_player_legs() -> void:
 		_limb(leg["shin"], knee, ankle, 0.075)
 		leg["shoe"].position = Vector3(ankle.x, foot_y, ankle.z - 0.09)
 		leg["shoe"].scale = Vector3(0.095, 0.065, 0.18)
+		# A slight heel-to-toe roll instead of sliding rigidly across the floor.
+		leg["shoe"].rotation.x = -step * 0.14
 
 func _limb(mesh: MeshInstance3D, a: Vector3, b: Vector3, radius: float) -> void:
 	# Sphere meshes are elongated into softly rounded segments along local Z.
@@ -835,8 +860,8 @@ func _smooth_arm(mesh_instance: MeshInstance3D, shoulder: Vector3, elbow: Vector
 	var mesh: ImmediateMesh = mesh_instance.mesh
 	mesh.clear_surfaces()
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rings := 9
-	var segments := 10
+	var rings := 12
+	var segments := 12
 	var vertices: Array[Vector3] = []
 	var normals: Array[Vector3] = []
 	for r in rings:

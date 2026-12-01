@@ -445,6 +445,10 @@ func _leave() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
+		# In desktop first person ESC frees the pointer, it must not leave the court.
+		if first_person_on and first_person != null and first_person._desktop_mouse():
+			first_person._release_mouse()
+			return
 		_leave()
 
 

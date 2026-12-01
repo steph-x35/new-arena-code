@@ -89,11 +89,12 @@ jobs:
           HOOP CITY LIFE - PROVA WINDOWS
           Estrai tutto lo ZIP e apri HCL-Prima-Persona-PC.exe.
           Nel campo libero premi 1ª PERSONA per la visuale 3D e VISUALE 2D per tornare indietro.
-          WASD o frecce: movimento (in 3D W/su avanza verso il canestro).
+          WASD o frecce: movimento (in 3D W/su avanza nella direzione della visuale).
           SPAZIO: tieni premuto e rilascia per tirare; vicino al ferro schiaccia.
           Durante la schiacciata premi SPAZIO per il tempo, rilascialo mentre sei appeso per scendere.
           X: trick. V: post. Mouse: menu e pulsanti sullo schermo.
-          Visuale 3D: tieni premuto e trascina il mouse nello spazio libero a destra per guardarti intorno.
+          Visuale 3D: muovi il mouse per guardarti intorno. ESC libera il puntatore per usare menu e pulsanti.
+          Clicca nello spazio libero a destra per riprendere il controllo della visuale.
           La visuale 3D è disponibile nel campo libero; 1v1 rimane in 2D.
           Nei layup e nelle schiacciate la camera segue il canestro, poi torna alla visuale libera.
           Versione sperimentale separata, con dati di salvataggio separati dall'eventuale versione ufficiale Windows.

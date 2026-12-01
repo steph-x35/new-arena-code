@@ -551,22 +551,36 @@ func _ready() -> void:
 	assert(not pc_view._can_look_at(Vector2(100, 300)))
 	var free_spot := Vector2(700, 250)
 	assert(pc_view._can_look_at(free_spot))
-	var mouse_down := InputEventMouseButton.new()
-	mouse_down.device = 0
-	mouse_down.button_index = MOUSE_BUTTON_LEFT
-	mouse_down.position = free_spot
-	mouse_down.pressed = true
-	pc_view._input(mouse_down)
-	assert(pc_view.look_mouse)
+	# Desktop FPS controls: mouse captured on entry, free motion looks around.
+	assert(pc_view.mouse_captured and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 	var old_yaw: float = pc_view.free_yaw
 	var drag := InputEventMouseMotion.new()
 	drag.device = 0
 	drag.relative = Vector2(100, -30)
 	pc_view._input(drag)
 	assert(absf(pc_view.free_yaw - old_yaw) > 0.01 and pc_view.free_pitch > 0.0)
-	mouse_down.pressed = false
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	pc_view._input(escape)
+	assert(not pc_view.mouse_captured and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE)
+	old_yaw = pc_view.free_yaw
+	pc_view._input(drag)
+	assert(pc_view.free_yaw == old_yaw)
+	var mouse_down := InputEventMouseButton.new()
+	mouse_down.device = 0
+	mouse_down.button_index = MOUSE_BUTTON_LEFT
+	mouse_down.pressed = true
+	mouse_down.position = pc.btn_shoot.get_global_rect().get_center()
 	pc_view._input(mouse_down)
-	assert(not pc_view.look_mouse)
+	assert(not pc_view.mouse_captured)
+	mouse_down.position = free_spot
+	pc_view._input(mouse_down)
+	assert(pc_view.mouse_captured and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
+	pc_view._notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert(not pc_view.mouse_captured and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE)
+	pc_view._input(mouse_down)
+	assert(pc_view.mouse_captured)
 	var touch := InputEventScreenTouch.new()
 	touch.device = 0
 	touch.index = 5
@@ -621,6 +635,8 @@ func _ready() -> void:
 	space.pressed = false
 	pc.btn_shoot._input(space)
 	assert(not pc.charging)
+	pc._toggle_first_person()
+	assert(not pc_view.mouse_captured and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE)
 	pc.queue_free()
 	await get_tree().process_frame
 	var dunk_pc = load("res://src/scenes/SoloCourt.tscn").instantiate()
