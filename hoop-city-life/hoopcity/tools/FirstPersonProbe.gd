@@ -419,11 +419,13 @@ func _ready() -> void:
 	assert(Sfx._pool.back().stream == Sfx._streams["outdoor_rim_miss"] and Sfx._pool.back().bus == "SFX")
 	# 2D outdoor, indoor, made attempts, swishes and airballs each choose
 	# the correct stream. They all use the real rim-collision routine.
+	Sfx._trial_miss_i = 0
+	Sfx._trial_swish_i = 0
 	for test_case in [
 		{"outdoor": true, "made": false, "distance": 48.0, "sound": "outdoor_rim_miss"},
-		{"outdoor": false, "made": false, "distance": 48.0, "sound": "rim"},
+		{"outdoor": false, "made": false, "distance": 48.0, "sound": "trial_miss6"},
 		{"outdoor": true, "made": true, "distance": 48.0, "sound": "rim"},
-		{"outdoor": true, "made": true, "distance": 0.0, "sound": "swish"},
+		{"outdoor": true, "made": true, "distance": 0.0, "sound": "trial_swish_old"},
 	]:
 		scene.first_person_on = false
 		scene.outdoor = test_case["outdoor"]
@@ -431,6 +433,7 @@ func _ready() -> void:
 		scene.scored_this_shot = false
 		scene.ball_ghost_rim = false
 		scene.through_rim = false
+		scene.ball_rattled = false
 		scene.prev_pos = scene.RIM + Vector2(test_case["distance"], 0)
 		scene.ball_pos = scene.prev_pos
 		scene.prev_h = scene.RIM_HEIGHT + 1.0
@@ -847,7 +850,10 @@ func _ready() -> void:
 	for player in Sfx._gym_pool:
 		assert(not player.playing)
 	# The dry outdoor pool is unchanged and the bus can be reused next visit.
-	Sfx.dribble_thud(false)
+	Sfx._trial_dribble_i = 0
+	for n in ["trial_dribble1", "trial_dribble2", "trial_dribble3"]:
+		Sfx.trial_dribble(false)
+		assert(Sfx._pool.back().stream == Sfx._streams[n])
 	assert(Sfx._pool.back().bus == "SFX" and not AudioServer.is_bus_effect_enabled(gym_bus, 0))
 	Sfx.dribble_thud(true)
 	assert(AudioServer.is_bus_effect_enabled(gym_bus, 0))

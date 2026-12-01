@@ -20,6 +20,9 @@ const SFX_NAMES := [
 	"rain_loop", "crowd_whistle", "crowd_cheer", "crowd_cheer2", "crowd_ooh",
 	"voice_defense", "voice_ball", "voice_shoot", "voice_pass",
 	"voice_rebound", "voice_nice",
+	"trial_dribble1", "trial_dribble2", "trial_dribble3", "trial_dunk",
+	"trial_swish_old", "trial_swish_new", "trial_made_rim", "trial_backboard",
+	"trial_miss6", "trial_miss8", "trial_miss11", "trial_miss15", "trial_miss17", "trial_miss20",
 ]
 
 var _streams: Dictionary = {}
@@ -30,6 +33,9 @@ var _pool_i := 0
 var _gym_pool: Array[AudioStreamPlayer] = []
 const GYM_BUS := "SoloGymEcho"
 var _bounce_i := 0
+var _trial_dribble_i := 0
+var _trial_swish_i := 0
+var _trial_miss_i := 0
 
 var crowd: AudioStreamPlayer
 var defense_chant: AudioStreamPlayer
@@ -213,6 +219,26 @@ func dribble_thud(gym_echo := false) -> void:
 		_play_impl(_gym_pool, "bounce1", volume, 1.0)
 	else:
 		play("bounce1", volume, 1.0)
+
+# Solo preview only: fire one of the three takes on the existing ball contact.
+func trial_dribble(gym_echo := false) -> void:
+	var name: String = "trial_dribble%d" % (1 + _trial_dribble_i % 3)
+	_trial_dribble_i += 1
+	if gym_echo:
+		_ensure_gym_echo()
+		_play_impl(_gym_pool, name, -4.0, 1.0)
+	else:
+		play(name, -4.0)
+
+func trial_swish() -> void:
+	var names := ["trial_swish_old", "trial_swish_new"]
+	play(names[_trial_swish_i % names.size()], -2.5)
+	_trial_swish_i += 1
+
+func trial_rim_miss() -> void:
+	var names := ["trial_miss6", "trial_miss8", "trial_miss11", "trial_miss15", "trial_miss17", "trial_miss20"]
+	play(names[_trial_miss_i % names.size()], -5.0)
+	_trial_miss_i += 1
 
 func bounce(pitch := 1.0) -> void:
 	var n: String = "bounce%d" % (1 + (_bounce_i % 3))

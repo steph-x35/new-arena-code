@@ -1016,7 +1016,7 @@ func _process(delta: float) -> void:
 	if not ball_live and dunk_phase == "" and shot_anim <= 0.0 and not charging:
 		# The sound crosses the same floor-contact phase as the 2D ball.
 		if floori(old_dribble_phase * 1.15 / PI) != floori(dribble_t * 1.15 / PI):
-			Sfx.dribble_thud(not outdoor)
+			Sfx.trial_dribble(not outdoor)
 	if shot_anim > 0.0:
 		shot_anim += delta
 		if shot_anim > 0.9:
@@ -1056,7 +1056,7 @@ func _process(delta: float) -> void:
 		if dunk_phase == "rise" and dunk_anim >= dunk_rise_t:
 			_dunk_throw()
 			# La rete canta ESATTAMENTE una volta: al momento della schiacciata.
-			Sfx.play("swish", -1.0, randf_range(0.84, 0.90))
+			Sfx.play("trial_dunk", -1.0)
 			if want_hang:
 				dunk_phase = "hang"
 				if not pregame_warmup:
@@ -1856,7 +1856,10 @@ func _collide_rim() -> void:
 					fp_make_effect.play_effect("three")
 				fp_three_pending = false
 				net_wobble = 1.0
-				Sfx.play("swish", -2.5)
+				if ball_rattled:
+					Sfx.play("trial_made_rim", -2.5)
+				else:
+					Sfx.trial_swish()
 				Sfx.haptic(35)
 				if court_art != null:
 					court_art.net_bump(1, 1.0)
@@ -1886,8 +1889,12 @@ func _collide_rim() -> void:
 			net_wobble = maxf(net_wobble, 0.85)
 			# Only a missed shot that physically hits the outdoor ring receives
 			# the supplied sample. The existing indoor and scoring sounds stay.
-			var rim_sound := "outdoor_rim_miss" if outdoor and not shot_made and not scored_this_shot else "rim"
-			Sfx.play(rim_sound, -5.0)
+			ball_rattled = true
+			if not shot_made and not scored_this_shot and not outdoor:
+				Sfx.trial_rim_miss()
+			else:
+				var rim_sound := "outdoor_rim_miss" if outdoor and not shot_made and not scored_this_shot else "rim"
+				Sfx.play(rim_sound, -5.0)
 			if court_art != null:
 				court_art.net_bump(1, 0.85)
 				if court_art.has_method("rim_fx"):
@@ -1923,8 +1930,9 @@ func _collide_backboard() -> void:
 				ball_vh = (RIM_HEIGHT - ball_h + 0.5 * GRAV * t * t) / t
 				layup_bank = false
 				ball_ghost_rim = shot_made
-				Sfx.play("backboard", -7.0)
+				Sfx.play("trial_backboard", -7.0)
 				return
+			Sfx.play("trial_backboard", -7.0)
 			ball_vel.x = -absf(ball_vel.x) * 0.55
 			ball_vel.y *= 0.8
 			net_wobble = maxf(net_wobble, 0.35)
