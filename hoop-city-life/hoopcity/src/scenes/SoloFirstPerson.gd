@@ -1240,10 +1240,10 @@ func sync() -> void:
 			held_cone.global_position = body_rig.to_global(palm_target + Vector3(0, -0.12, -0.03))
 			held_cone.global_rotation = Vector3.ZERO
 		var elbow: Vector3 = shoulder.lerp(palm_target, 0.50) + Vector3(arm_side * 0.08, -0.12, 0.10)
-		if body_locked and not empty_hands:
+		if body_locked and not empty_hands and arm_side == dribble_side:
 			# Bend outward and back at the elbow, with a subtle dribble flex.
 			elbow = shoulder.lerp(palm_target, 0.46) + Vector3(arm_side * 0.20, -0.18 + 0.06 * bounce, 0.22)
-		elif empty_hands:
+		elif body_locked:
 			elbow = shoulder.lerp(palm_target, 0.54) + Vector3(arm_side * 0.05, 0.0, 0.04)
 		_limb(arm["upper"], shoulder, elbow, 0.105)
 		_limb(arm["forearm"], elbow, palm_target, 0.085)
