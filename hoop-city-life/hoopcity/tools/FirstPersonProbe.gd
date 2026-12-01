@@ -32,6 +32,11 @@ func _ready() -> void:
 	var companion = scene.first_person.people[0]
 	assert(companion is Node3D and companion.limbs.size() == 2)
 	assert(companion.torso.mesh is ArrayMesh and companion.torso.scale.z > 0.1)
+	# A reachable or distant target may move, but bone lengths never change.
+	for target in [Vector3(0, -0.2, -0.1), Vector3(2, -3, 1), Vector3(0, 0, 0)]:
+		var joints: Array[Vector3] = companion._two_bone(Vector3.ZERO, target, 0.34, 0.31, Vector3.RIGHT)
+		assert(absf(joints[0].length() - 0.34) < 0.001)
+		assert(absf(joints[1].distance_to(joints[0]) - 0.31) < 0.001)
 	assert(scene.solo_weather_layer.layer == 11)
 	assert(Sfx._streams.has("rim_creak") and Sfx.DUNK_HEY != null)
 	Sfx.dunk_exclamation()
@@ -572,7 +577,9 @@ func _ready() -> void:
 	indoor.first_person.sync()
 	assert(indoor.first_person.people[0].torso.position.y < 1.00)
 	var helper_model = indoor.first_person.people[0]
+	var ball_in_world := Vector3(indoor.ball_pos.y * indoor.first_person.SCALE, indoor.ball_h * indoor.first_person.SCALE + 0.125, -indoor.ball_pos.x * indoor.first_person.SCALE)
 	for limb in helper_model.limbs:
+		assert(limb["hand"].global_position.distance_to(ball_in_world) < 0.24)
 		assert(absf(limb["upper"].scale.y / 0.54 - 0.34) < 0.001)
 		assert(absf(limb["forearm"].scale.y / 0.54 - 0.31) < 0.001)
 		assert(absf(limb["thigh"].scale.y / 0.54 - 0.43) < 0.001)

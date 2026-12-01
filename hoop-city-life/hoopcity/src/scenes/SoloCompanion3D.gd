@@ -198,7 +198,7 @@ func update_pose(npc: Dictionary, player: Vector2, ball_pos: Vector2, ball_h: fl
 		limb["foot"].rotation.x = -step * 0.12
 		var shoulder := Vector3(side * 0.245, 1.35 - lean, -gather * 0.16)
 		var elbow := Vector3(side * 0.295, 1.07 - lean, step * 0.09 - gather * 0.16)
-		var wrist := Vector3(side * 0.29, 0.88 - lean, step * 0.15 - gather * 0.24)
+		var wrist := Vector3(side * 0.28, 0.73 - lean, step * 0.15 - gather * 0.24)
 		if state == "rebound_pickup":
 			var ball_world := Vector3(ball_pos.y * scale_factor, maxf(ball_h * scale_factor + 0.125, 0.125), -ball_pos.x * scale_factor)
 			var reach: Vector3 = to_local(ball_world) + Vector3(side * 0.09, 0.06, 0)
