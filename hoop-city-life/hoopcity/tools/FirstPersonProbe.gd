@@ -82,9 +82,26 @@ func _ready() -> void:
 		scene.first_person.sync()
 		assert(absf(scene.first_person.hand_ball.global_position.y - dribble_ground_height) < 0.01)
 		assert(scene.first_person.hand_ball.global_position.y >= 0.125)
+		if pitch < 0.0:
+			assert(scene.first_person.lower_body.visible and scene.first_person.legs.size() == 2)
+			var shoe: MeshInstance3D = scene.first_person.legs[0]["shoe"]
+			var shoe_screen: Vector2 = scene.first_person.camera.unproject_position(shoe.global_position)
+			assert(not scene.first_person.camera.is_position_behind(shoe.global_position))
+			assert(shoe_screen.y > 0.0 and shoe_screen.y < scene.first_person.viewport.size.y)
+			await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png("/tmp/first-person-feet.png")
 		if pitch > 0.0:
 			var screen_ball: Vector2 = scene.first_person.camera.unproject_position(scene.first_person.hand_ball.global_position)
 			assert(scene.first_person.camera.is_position_behind(scene.first_person.hand_ball.global_position) or screen_ball.y > scene.first_person.viewport.size.y)
+	scene.first_person.stride_amount = 1.0
+	scene.first_person.stride_phase = PI * 0.5
+	scene.first_person._update_player_legs()
+	var left_step: float = scene.first_person.legs[0]["shoe"].position.z
+	var right_step: float = scene.first_person.legs[1]["shoe"].position.z
+	assert(absf(left_step - right_step) > 0.3)
+	scene.first_person.stride_amount = 0.0
+	scene.first_person._update_player_legs()
+	assert(absf(scene.first_person.legs[0]["shoe"].position.z - scene.first_person.legs[1]["shoe"].position.z) < 0.001)
 	scene.first_person.free_pitch = 0.0
 	scene.first_person.camera_initialized = false
 	scene.dribble_t = PI / (2.0 * 1.15)

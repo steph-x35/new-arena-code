@@ -5,6 +5,8 @@ const SCALE := 0.016
 var viewport: SubViewport
 var camera: Camera3D
 var body_rig: Node3D
+var lower_body: Node3D
+var legs: Array[Dictionary] = []
 var ball: MeshInstance3D
 var hand_ball: MeshInstance3D
 var ball_shadow: MeshInstance3D
@@ -160,6 +162,7 @@ func setup(source: Node2D, outdoor: bool) -> void:
 	world.add_child(ball_shadow)
 	# Two articulated arms are driven from the ball/shot/dunk state each frame.
 	var skin: Color = Game.skin_color()
+	_make_player_body(skin)
 	for side in [-1.0, 1.0]:
 		# One continuously tapered mesh bends through the elbow, rather than
 		# showing detached ellipsoids. The hidden guides still drive the pose.
@@ -751,6 +754,45 @@ func _segment(mesh: MeshInstance3D, a: Vector3, b: Vector3, radius: float) -> vo
 		mesh.basis = Basis.looking_at(direction, Vector3.UP if absf(direction.y) < 0.99 else Vector3.FORWARD)
 		mesh.scale = Vector3(radius, radius, maxf(distance, 0.001))
 
+func _make_player_body(skin: Color) -> void:
+	# Simple continuous body in the player's outfit, anchored below the eyes.
+	var colours: Dictionary = Avatar.colours(true)
+	lower_body = Node3D.new()
+	lower_body.name = "PlayerBody"
+	body_rig.add_child(lower_body)
+	var torso := _sphere(lower_body, 1.0, colours["jersey"])
+	torso.name = "Torso"
+	torso.position = Vector3(0.0, -0.65, 0.10)
+	torso.scale = Vector3(0.34, 0.43, 0.24)
+	for side in [-1.0, 1.0]:
+		var sleeve := _sphere(lower_body, 1.0, colours["jersey"])
+		sleeve.position = Vector3(side * 0.31, -0.62, 0.04)
+		sleeve.scale = Vector3(0.14, 0.15, 0.14)
+		var shorts := _sphere(lower_body, 1.0, colours["shorts"])
+		var shin := _sphere(lower_body, 1.0, skin)
+		var shoe := _sphere(lower_body, 1.0, colours["shoes"])
+		shoe.name = "LeftShoe" if side < 0.0 else "RightShoe"
+		var sole := _sphere(shoe, 1.0, Color(0.88, 0.89, 0.90))
+		sole.position = Vector3(0, -0.65, 0)
+		sole.scale = Vector3(0.92, 0.28, 0.94)
+		legs.append({"side": side, "shorts": shorts, "shin": shin, "shoe": shoe})
+
+func _update_player_legs() -> void:
+	# Alternate steps in player space. Feet rest at the actual court height,
+	# not at a fixed camera offset (the eyes bob while walking).
+	var ground_y: float = 0.08 - view_pos.y
+	for leg in legs:
+		var side: float = leg["side"]
+		var step: float = sin(stride_phase + (PI if side > 0.0 else 0.0)) * stride_amount
+		var foot_y: float = ground_y + maxf(step, 0.0) * 0.09
+		var hip := Vector3(side * 0.17, -0.94, 0.04)
+		var knee := Vector3(side * 0.17, lerpf(-0.94, ground_y, 0.48), -0.01 - step * 0.08)
+		var ankle := Vector3(side * 0.17, foot_y + 0.08, -0.03 - step * 0.20)
+		_limb(leg["shorts"], hip, knee, 0.14)
+		_limb(leg["shin"], knee, ankle, 0.085)
+		leg["shoe"].position = Vector3(ankle.x, foot_y, ankle.z - 0.09)
+		leg["shoe"].scale = Vector3(0.105, 0.075, 0.20)
+
 func _limb(mesh: MeshInstance3D, a: Vector3, b: Vector3, radius: float) -> void:
 	# Sphere meshes are elongated into softly rounded segments along local Z.
 	mesh.position = (a + b) * 0.5
@@ -998,6 +1040,8 @@ func sync() -> void:
 	# ordinary dribble belongs to the level body, not to the eyes' pitch.
 	var body_locked: bool = not (court.charging or court.pump_t > 0.0 or is_jump_shot or layup_active or dunk_active)
 	body_rig.rotation.x = -asin(clampf(view_direction.y, -1.0, 1.0)) if body_locked else 0.0
+	lower_body.visible = body_locked
+	_update_player_legs()
 	var dunk_sample: Dictionary = DunkStyle.sample(court.dunk_style, court._dunk_prog() if court.dunk_phase == "rise" else 1.0) if dunk_active else {}
 	var dunk_both: bool = bool(dunk_sample.get("both", false))
 	if court.dunk_phase == "rise" and dunk_both:
@@ -1019,7 +1063,7 @@ func sync() -> void:
 			arm[key].visible = false
 		arm["smooth"].visible = show_arm
 		arm["palm"].visible = show_arm
-		var shoulder := Vector3(arm_side * 0.50, -0.88, -0.48)
+		var shoulder := Vector3(arm_side * 0.31, -0.62, 0.04) if body_locked else Vector3(arm_side * 0.50, -0.88, -0.48)
 		var rest := Vector3(arm_side * 0.42, -1.04, -0.95)
 		var palm_target := rest
 		var wrist_angle := 0.0
