@@ -19,7 +19,7 @@ func setup(look: Dictionary) -> void:
 	# Tapered clothing instead of inflated ellipsoids: shoulders and waist
 	# belong to one continuous silhouette, with narrower body depth.
 	torso = _rounded_torso(shirt)
-	hips = _cylinder(shorts, 0.18, 0.19, 0.24, Vector3(0, 0.95, 0), 0.75)
+	hips = _part(shorts, Vector3(0.185, 0.16, 0.125), Vector3(0, 0.95, 0))
 	head = Node3D.new()
 	add_child(head)
 	head.position = Vector3(0, 1.57, 0)
@@ -32,7 +32,7 @@ func setup(look: Dictionary) -> void:
 	for side in [-1.0, 1.0]:
 		_part(Color(0.09, 0.07, 0.06), Vector3(0.012, 0.014, 0.008), Vector3(side * 0.049, 0.04, -0.108), head)
 		_part(skin, Vector3(0.025, 0.04, 0.025), Vector3(side * 0.126, 0.02, 0), head)
-		var sleeve := _part(shirt, Vector3(0.075, 0.095, 0.075), Vector3(side * 0.245, 1.34, 0))
+		var sleeve := _part(shirt, Vector3(0.064, 0.075, 0.069), Vector3(side * 0.245, 1.34, 0))
 		var upper := _cylinder(skin, 1.0, 0.85, 2.0, Vector3.ZERO)
 		var forearm := _cylinder(skin, 0.88, 0.72, 2.0, Vector3.ZERO)
 		var elbow_joint := _part(skin, Vector3(0.053, 0.053, 0.053), Vector3.ZERO)
@@ -82,22 +82,7 @@ func _rounded_torso(col: Color) -> MeshInstance3D:
 		Vector3(0.225, 0.22, 0.13), Vector3(0.195, 0.27, 0.12),
 		Vector3(0.13, 0.30, 0.09), Vector3(0.09, 0.315, 0.075),
 	]
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segments := 24
-	for r in profile.size() - 1:
-		for j in segments:
-			var a: float = TAU * j / segments
-			var b: float = TAU * (j + 1) / segments
-			var p: Vector3 = profile[r]
-			var q: Vector3 = profile[r + 1]
-			var v0 := Vector3(cos(a) * p.x, p.y, sin(a) * p.z)
-			var v1 := Vector3(cos(b) * p.x, p.y, sin(b) * p.z)
-			var v2 := Vector3(cos(a) * q.x, q.y, sin(a) * q.z)
-			var v3 := Vector3(cos(b) * q.x, q.y, sin(b) * q.z)
-			for v in [v0, v2, v1, v1, v2, v3]: st.add_vertex(v)
-	st.generate_normals()
-	var mesh: ArrayMesh = st.commit()
+	var mesh := _smooth_profile(profile)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = col
 	mat.roughness = 0.9
@@ -128,18 +113,43 @@ func _two_bone(root: Vector3, target: Vector3, upper_length: float, lower_length
 	var joint := root + direction * along + bend.normalized() * offset
 	return [joint, end]
 
+func _smooth_profile(profile: Array) -> ArrayMesh:
+	# Explicit shared normals make the silhouette rounded across both the
+	# vertical rings and the seam (unindexed triangles had faceted shading).
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segments := 32
+	for r in profile.size() - 1:
+		for j in segments:
+			for corner in [[r, j], [r + 1, j], [r, j + 1], [r, j + 1], [r + 1, j], [r + 1, j + 1]]:
+				var k: int = corner[0]
+				var angle: float = TAU * int(corner[1]) / segments
+				var p: Vector3 = profile[k]
+				var before: Vector3 = profile[maxi(k - 1, 0)]
+				var after: Vector3 = profile[mini(k + 1, profile.size() - 1)]
+				var tangent := Vector3(-sin(angle) * p.x, 0, cos(angle) * p.z)
+				var vertical := Vector3(cos(angle) * (after.x - before.x), after.y - before.y, sin(angle) * (after.z - before.z))
+				st.set_normal(vertical.cross(tangent).normalized())
+				st.add_vertex(Vector3(cos(angle) * p.x, p.y, sin(angle) * p.z))
+	return st.commit()
+
 func _cylinder(col: Color, top: float, bottom: float, height: float, pos: Vector3, depth: float = 1.0, parent: Node3D = null) -> MeshInstance3D:
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = top
-	mesh.bottom_radius = bottom
-	mesh.height = height
-	mesh.radial_segments = 20
+	# Rounded tapered limb with no flat, square-looking end caps. Bone
+	# endpoints and scales remain unchanged by this cosmetic mesh.
+	var h: float = height * 0.5
+	var profile := [Vector3(bottom * 0.55, -h, bottom * 0.55),
+		Vector3(bottom * 0.90, -h * 0.96, bottom * 0.90),
+		Vector3(bottom, -h * 0.80, bottom), Vector3(bottom * 0.98, -h * 0.48, bottom * 0.98),
+		Vector3((top + bottom) * 0.5, 0, (top + bottom) * 0.5),
+		Vector3(top * 0.98, h * 0.48, top * 0.98), Vector3(top, h * 0.80, top),
+		Vector3(top * 0.90, h * 0.96, top * 0.90), Vector3(top * 0.55, h, top * 0.55)]
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = col
 	mat.roughness = 0.9
-	mesh.material = mat
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var node := MeshInstance3D.new()
-	node.mesh = mesh
+	node.mesh = _smooth_profile(profile)
+	node.material_override = mat
 	node.position = pos
 	node.scale.z = depth
 	(parent if parent != null else self).add_child(node)

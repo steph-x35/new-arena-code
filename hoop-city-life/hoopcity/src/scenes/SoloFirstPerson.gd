@@ -43,6 +43,7 @@ var previous_layup_left := 0.0
 var free_yaw := 0.0
 var free_pitch := 0.0
 var free_initialized := false
+var previous_assisted := false
 var look_touch := -1
 var mouse_captured := false
 
@@ -959,6 +960,11 @@ func sync() -> void:
 			horizontal = Vector3(toward.y, 0.0, -toward.x) * 0.18
 		target = view_pos + horizontal + Vector3(0.0, maxf(rim.y - view_pos.y, 0.10), 0.0)
 	var assisted: bool = shot_assist or court.dunk_phase != "" or court.layup_left > 0.0 or court.fp_layup_tracking
+	# Keep the actual final assisted orientation rather than returning to the
+	# stale pre-shot free-look angles. The player can still look around normally.
+	if previous_assisted and not assisted:
+		_initialize_free_look()
+	previous_assisted = assisted
 	var look: Vector3 = target - view_pos
 	if not free_initialized and look.length_squared() > 0.0025:
 		view_direction = look.normalized()

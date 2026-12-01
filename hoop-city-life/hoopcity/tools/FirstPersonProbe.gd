@@ -270,10 +270,18 @@ func _ready() -> void:
 	scene.shot_anim = 0.85
 	scene.first_person.sync()
 	assert(shooting_arm["palm"].position.y < -0.90)
+	var end_shot_direction: Vector3 = scene.first_person.view_direction
 	scene.shot_anim = 0.0
 	scene.ball_live = false
 	scene.solo_loose = false
 	scene.first_person.sync()
+	for i in 20:
+		await get_tree().process_frame
+		scene.first_person.sync()
+	assert(scene.first_person.view_direction.dot(end_shot_direction) > 0.999)
+	var kept_yaw: float = scene.first_person.free_yaw
+	scene.first_person._apply_look_drag(Vector2(100, 0))
+	assert(scene.first_person.free_yaw != kept_yaw)
 	# A left-handed profile must load on the left; a short tap is still a fake.
 	Game.profile["hand"] = "L"
 	scene._shoot_down()
