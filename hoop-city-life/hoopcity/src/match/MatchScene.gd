@@ -425,7 +425,7 @@ func _process(delta: float) -> void:
 			btn_timeout.text = tl
 		btn_timeout.disabled = court.timeouts_left[0] <= 0 or court.timeout_active > 0.0 or court.timeout_requested >= 0
 	if btn_shoot:
-		var want: String = Loc.t("match.shoot")
+		var want: String = Loc.t("match.dunk") if u != null and u.can_dunk() and not u.posting and not court.ft_active else Loc.t("match.shoot")
 		if btn_shoot.text != want:
 			btn_shoot.text = want
 	if btn_guard:

@@ -167,8 +167,14 @@ func _ready() -> void:
 	scene.npcs[0]["pos"] = original_pos
 	scene.npcs[0]["state"] = original_state
 	scene.first_person.sync()
-	# Exercise the actual touch actions and the first-person shot pose over time.
+	# Shooting turns a free camera back to the basket in the same frame.
+	scene.first_person.view_direction = Vector3(0, 0, 1)
+	scene.first_person.free_yaw = PI
 	scene._shoot_down()
+	scene.first_person.sync()
+	var shot_rim := Vector3(scene.RIM.y * scene.first_person.SCALE, Court.RIM_HEIGHT * scene.first_person.SCALE + 0.10, -scene.RIM.x * scene.first_person.SCALE)
+	assert(scene.first_person.view_direction.dot((shot_rim - scene.first_person.view_pos).normalized()) > 0.99)
+	# Exercise the actual touch actions and the first-person shot pose over time.
 	assert(scene.charging)
 	scene.charge = 0.20
 	scene.first_person.sync()
@@ -586,6 +592,14 @@ func _ready() -> void:
 	dunk_pc.btn_shoot._input(space)
 	assert(dunk_pc.dunk_phase == "drop")
 	dunk_pc.queue_free()
+	# Switching back to 2D must not remove the solo dunk action.
+	var dunk_2d = load("res://src/scenes/SoloCourt.tscn").instantiate()
+	add_child(dunk_2d)
+	await get_tree().process_frame
+	dunk_2d.player_pos = dunk_2d.RIM - Vector2(80, 0)
+	dunk_2d._shoot_down()
+	assert(dunk_2d.dunk_phase == "rise")
+	dunk_2d.queue_free()
 	await get_tree().process_frame
 	# Offline teammate 1v1: render the real opponent and one authoritative ball.
 	Game.profile = Game.default_profile()
@@ -626,6 +640,15 @@ func _ready() -> void:
 	get_viewport().get_texture().get_image().save_png("/tmp/first-person-duel.png")
 	duel._toggle_duel_view()
 	assert(not duel.first_person_duel_on and not duel_view.visible)
+	# 2D offline 1v1: the same button offers and starts a dunk near the rim.
+	var user: BallPlayer = duel.court.user
+	user.global_position = duel.court.hoop_for(user.team) - Vector2(80, 0)
+	user.stamina = 100.0
+	user.posting = false
+	duel.court.ball.attach(user)
+	assert(user.can_dunk())
+	duel._shoot_down()
+	assert(user.dunking)
 	duel.queue_free()
 	SceneRouter.friendly_1v1 = false
 	await get_tree().process_frame

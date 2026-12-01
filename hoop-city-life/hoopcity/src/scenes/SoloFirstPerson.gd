@@ -24,6 +24,7 @@ var rim_pivot: Node3D
 var center_logo: MeshInstance3D
 var side_graffiti: Label3D
 var camera_initialized := false
+var shot_assist_active := false
 var view_pos := Vector3.ZERO
 var view_direction := Vector3.FORWARD
 var last_loaded_ball := Vector3.ZERO
@@ -875,7 +876,8 @@ func sync() -> void:
 	camera.position = view_pos
 	var target_court: Vector2 = court._first_person_target()
 	var target := Vector3(target_court.y * SCALE, 1.65, -target_court.x * SCALE)
-	if court.dunk_phase != "" or court.layup_left > 0.0 or court.fp_layup_tracking:
+	var shot_assist: bool = court.charging or (court.shot_anim > 0.0 and not court.layup_shot)
+	if shot_assist or court.dunk_phase != "" or court.layup_left > 0.0 or court.fp_layup_tracking:
 		# Track the real basket from the player's approach, tilting upward to
 		# see the finish. Position and direction ease back after landing.
 		var rim := Vector3(court.RIM.y * SCALE, Court.RIM_HEIGHT * SCALE + 0.10, -court.RIM.x * SCALE)
@@ -883,7 +885,7 @@ func sync() -> void:
 		if horizontal.length() < 0.18:
 			horizontal = Vector3(toward.y, 0.0, -toward.x) * 0.18
 		target = view_pos + horizontal + Vector3(0.0, maxf(rim.y - view_pos.y, 0.10), 0.0)
-	var assisted: bool = court.dunk_phase != "" or court.layup_left > 0.0 or court.fp_layup_tracking
+	var assisted: bool = shot_assist or court.dunk_phase != "" or court.layup_left > 0.0 or court.fp_layup_tracking
 	var look: Vector3 = target - view_pos
 	if not free_initialized and look.length_squared() > 0.0025:
 		view_direction = look.normalized()
@@ -892,12 +894,13 @@ func sync() -> void:
 		look = Vector3(-sin(free_yaw) * cos(free_pitch), sin(free_pitch), -cos(free_yaw) * cos(free_pitch))
 	if look.length_squared() > 0.0025:
 		look = look.normalized()
-		if snap_view or view_direction.length_squared() < 0.1:
+		if snap_view or (shot_assist and not shot_assist_active) or view_direction.length_squared() < 0.1:
 			view_direction = look
 		else:
 			var turn_speed: float = court.view_turn_speed() if court.has_method("view_turn_speed") else 11.0
 			view_direction = view_direction.slerp(look, clampf(delta * turn_speed, 0.0, 1.0)).normalized()
 		camera.look_at(view_pos + view_direction, Vector3.UP)
+	shot_assist_active = shot_assist
 
 	# Game physics, timing and scoring still belong to SoloCourt. The visual
 	# hands complete a brief release and blend into that existing flight path.

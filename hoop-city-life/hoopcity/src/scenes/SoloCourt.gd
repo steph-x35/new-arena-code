@@ -15,7 +15,7 @@ const RIM_HEIGHT := Court.RIM_HEIGHT
 const RIM_HALF := 42.0
 const GRAV := 1800.0
 const BALL_R := Court.BALL_R
-const DUNK_FT := 3.5   # si parte dalla semicirconferenza sotto canestro
+const DUNK_FT := 4.5   # si parte dalla semicirconferenza sotto canestro
 const CAM_ZOOM := 1.04
 
 var joystick: VirtualJoystick
