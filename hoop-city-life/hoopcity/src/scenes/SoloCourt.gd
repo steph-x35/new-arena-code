@@ -15,7 +15,7 @@ const RIM_HEIGHT := Court.RIM_HEIGHT
 const RIM_HALF := 42.0
 const GRAV := 1800.0
 const BALL_R := Court.BALL_R
-const DUNK_FT := 4.5   # si parte dalla semicirconferenza sotto canestro
+const DUNK_FT := 6.0   # si parte dalla semicirconferenza sotto canestro
 const CAM_ZOOM := 1.04
 
 var joystick: VirtualJoystick
@@ -1127,7 +1127,7 @@ func can_dunk() -> bool:
 		return false       # nella sfida si vince solo col GREEN, niente scorciatoie
 	if _distance_ft() > DUNK_FT:
 		return false
-	return float(Game.profile.get("energy", 10)) > 1.0
+	return true  # A tired profile must not silently remove the dunk action.
 
 ## ── HALF-COURT GREEN CHALLENGE ──────────────────────────────────────
 ## La sfida ha un INIZIO (bottone) e una FINE (tempo scaduto): dal pannello

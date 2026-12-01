@@ -110,7 +110,7 @@ var hair_style_v := 0          # taglio PROPRIO (gli NPC non copiano il profilo)
 
 const GRAV := 2600.0
 const JUMP_V := 760.0
-const DUNK_RANGE_FT := 4.5
+const DUNK_RANGE_FT := 6.0
 
 var court: Node2D
 
@@ -497,7 +497,7 @@ func can_dunk() -> bool:
 	# most of the roster, which is why a scrimmage or a 1v1 never showed one.
 	# What limits dunking now is what limits it in real life: getting all the
 	# way to the rim with something left in the tank.
-	return stamina01() > 0.15
+	return is_user or stamina01() > 0.15
 
 func do_jump(for_block := false, lunge := 230.0) -> void:
 	if jumping or hanging or landing > 0.0 or stun > 0.0:

@@ -24,7 +24,6 @@ var rim_pivot: Node3D
 var center_logo: MeshInstance3D
 var side_graffiti: Label3D
 var camera_initialized := false
-var shot_assist_active := false
 var view_pos := Vector3.ZERO
 var view_direction := Vector3.FORWARD
 var last_loaded_ball := Vector3.ZERO
@@ -894,13 +893,21 @@ func sync() -> void:
 		look = Vector3(-sin(free_yaw) * cos(free_pitch), sin(free_pitch), -cos(free_yaw) * cos(free_pitch))
 	if look.length_squared() > 0.0025:
 		look = look.normalized()
-		if snap_view or (shot_assist and not shot_assist_active) or view_direction.length_squared() < 0.1:
+		if snap_view or view_direction.length_squared() < 0.1:
 			view_direction = look
 		else:
-			var turn_speed: float = court.view_turn_speed() if court.has_method("view_turn_speed") else 11.0
-			view_direction = view_direction.slerp(look, clampf(delta * turn_speed, 0.0, 1.0)).normalized()
+			var turn_speed: float = 7.0 if shot_assist else (court.view_turn_speed() if court.has_method("view_turn_speed") else 11.0)
+			var weight: float = 1.0 - exp(-delta * turn_speed)
+			# Interpolate angles rather than vectors: even looking exactly away
+			# from the basket has a stable, smooth direction to turn.
+			var yaw_now := atan2(-view_direction.x, -view_direction.z)
+			var yaw_target := atan2(-look.x, -look.z)
+			var pitch_now := asin(clampf(view_direction.y, -1.0, 1.0))
+			var pitch_target := asin(clampf(look.y, -1.0, 1.0))
+			var yaw := lerp_angle(yaw_now, yaw_target, weight)
+			var pitch := lerpf(pitch_now, pitch_target, weight)
+			view_direction = Vector3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch))
 		camera.look_at(view_pos + view_direction, Vector3.UP)
-	shot_assist_active = shot_assist
 
 	# Game physics, timing and scoring still belong to SoloCourt. The visual
 	# hands complete a brief release and blend into that existing flight path.
