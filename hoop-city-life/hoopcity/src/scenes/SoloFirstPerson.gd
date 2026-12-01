@@ -4,6 +4,7 @@ extends CanvasLayer
 const SCALE := 0.016
 var viewport: SubViewport
 var camera: Camera3D
+var body_rig: Node3D
 var ball: MeshInstance3D
 var hand_ball: MeshInstance3D
 var ball_shadow: MeshInstance3D
@@ -130,8 +131,11 @@ func setup(source: Node2D, outdoor: bool) -> void:
 	camera.near = 0.05
 	world.add_child(camera)
 	camera.current = true
+	# The dribbling body stays level with the court as the eyes tilt.
+	body_rig = Node3D.new()
+	camera.add_child(body_rig)
 	ball = _sphere(world, 0.125, Color(0.78, 0.32, 0.09))
-	hand_ball = _sphere(camera, 0.125, Color(0.78, 0.32, 0.09))
+	hand_ball = _sphere(body_rig, 0.125, Color(0.78, 0.32, 0.09))
 	var leather := _ball_material()
 	for sphere in [ball, hand_ball]:
 		sphere.material_override = leather
@@ -159,20 +163,20 @@ func setup(source: Node2D, outdoor: bool) -> void:
 	for side in [-1.0, 1.0]:
 		# One continuously tapered mesh bends through the elbow, rather than
 		# showing detached ellipsoids. The hidden guides still drive the pose.
-		var upper := _sphere(camera, 1.0, skin)
-		var forearm := _sphere(camera, 1.0, skin)
-		var elbow_joint := _sphere(camera, 0.085, skin)
-		var wrist_joint := _sphere(camera, 0.070, skin)
+		var upper := _sphere(body_rig, 1.0, skin)
+		var forearm := _sphere(body_rig, 1.0, skin)
+		var elbow_joint := _sphere(body_rig, 0.085, skin)
+		var wrist_joint := _sphere(body_rig, 0.070, skin)
 		var smooth_arm := MeshInstance3D.new()
 		smooth_arm.name = "SmoothArmLeft" if side < 0.0 else "SmoothArmRight"
 		smooth_arm.mesh = ImmediateMesh.new()
 		var arm_mat := _material(skin)
 		arm_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		smooth_arm.material_override = arm_mat
-		camera.add_child(smooth_arm)
+		body_rig.add_child(smooth_arm)
 		var palm := Node3D.new()
 		palm.name = "LeftHand" if side < 0.0 else "RightHand"
-		camera.add_child(palm)
+		body_rig.add_child(palm)
 		var palm_pad := _sphere(palm, 1.0, skin)
 		palm_pad.scale = Vector3(0.071, 0.026, 0.087)
 		# Tapered, gently fanned fingers, scaled in hand space rather than
@@ -990,6 +994,10 @@ func sync() -> void:
 		hold_position = Vector3(side * lerpf(0.38, 0.16, f), lerpf(-0.65, 0.32, f), lerpf(-1.15, -0.85, f))
 
 	var dunk_active: bool = court.dunk_phase != ""
+	# Shots and finishes retain their authored camera-relative arm poses; the
+	# ordinary dribble belongs to the level body, not to the eyes' pitch.
+	var body_locked: bool = not (court.charging or court.pump_t > 0.0 or is_jump_shot or layup_active or dunk_active)
+	body_rig.rotation.x = -asin(clampf(view_direction.y, -1.0, 1.0)) if body_locked else 0.0
 	var dunk_sample: Dictionary = DunkStyle.sample(court.dunk_style, court._dunk_prog() if court.dunk_phase == "rise" else 1.0) if dunk_active else {}
 	var dunk_both: bool = bool(dunk_sample.get("both", false))
 	if court.dunk_phase == "rise" and dunk_both:

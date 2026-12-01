@@ -69,6 +69,26 @@ func _ready() -> void:
 	scene.first_person.sync()
 	var high: float = scene.first_person.hand_ball.position.y
 	assert(high - low > 0.7)
+	# The eyes may pitch, but the dribble stays at the same world height.
+	scene.dribble_t = 0.0
+	scene.first_person.free_yaw = 0.0
+	scene.first_person.free_pitch = 0.0
+	scene.first_person.camera_initialized = false
+	scene.first_person.sync()
+	var dribble_ground_height: float = scene.first_person.hand_ball.global_position.y
+	for pitch in [-0.85, 0.85]:
+		scene.first_person.free_pitch = pitch
+		scene.first_person.camera_initialized = false
+		scene.first_person.sync()
+		assert(absf(scene.first_person.hand_ball.global_position.y - dribble_ground_height) < 0.01)
+		assert(scene.first_person.hand_ball.global_position.y >= 0.125)
+		if pitch > 0.0:
+			var screen_ball: Vector2 = scene.first_person.camera.unproject_position(scene.first_person.hand_ball.global_position)
+			assert(scene.first_person.camera.is_position_behind(scene.first_person.hand_ball.global_position) or screen_ball.y > scene.first_person.viewport.size.y)
+	scene.first_person.free_pitch = 0.0
+	scene.first_person.camera_initialized = false
+	scene.dribble_t = PI / (2.0 * 1.15)
+	scene.first_person.sync()
 	assert(scene.first_person.hand_ball.position.z > -1.5)
 	assert(scene.first_person.hand_ball.position.x > 0.60)
 	scene.hand_left = true
@@ -635,36 +655,8 @@ func _ready() -> void:
 	add_child(duel)
 	for i in 5: await get_tree().process_frame
 	assert(duel.court.friendly_1v1 and duel.court.players.size() == 2)
-	duel._toggle_duel_view()
-	for i in 10: await get_tree().process_frame
-	assert(duel.first_person_duel_on and duel.first_person_duel.view.visible)
-	var duel_view = duel.first_person_duel.view
-	assert(duel_view.people.size() == 1)
-	assert(duel.first_person_duel.npcs[0]["player"] != duel.court.user)
-	var enemy: BallPlayer = duel.first_person_duel.npcs[0]["player"]
-	duel.court.ball.attach(enemy)
-	duel.first_person_duel.update_view(0.016)
-	assert(duel.first_person_duel.defending())
-	var toward_enemy: Vector2 = (enemy.global_position - duel.court.user.global_position).normalized()
-	if enemy.global_position.distance_to(duel.court.user.global_position) > 75.0:
-		assert((duel.first_person_duel._first_person_target() - duel.court.user.global_position).normalized().dot(toward_enemy) > 0.99)
-	var actual_forward := Vector2(-duel_view.view_direction.z, duel_view.view_direction.x).normalized()
-	assert(duel_view.movement_from_view(Vector2.UP).dot(actual_forward) > 0.99)
-	assert(absf(duel_view.movement_from_view(Vector2.RIGHT).dot(actual_forward)) < 0.01)
-	var last_bearing: Vector2 = duel.first_person_duel.stable_look
-	enemy.global_position = duel.court.user.global_position + Vector2(1, 0)
-	duel.first_person_duel.npcs[0]["pos"] = enemy.global_position
-	duel.first_person_duel._first_person_target()
-	assert(duel.first_person_duel.stable_look == last_bearing)
-	assert(not duel_view.hand_ball.visible and duel_view.ball.visible)
-	assert(not duel_view.npc_balls[0].visible)
-	duel.court.ball.attach(duel.court.user)
-	duel.first_person_duel.update_view(0.016)
-	assert(not duel.first_person_duel.defending())
-	assert(duel_view.hand_ball.visible and not duel_view.ball.visible)
-	get_viewport().get_texture().get_image().save_png("/tmp/first-person-duel.png")
-	duel._toggle_duel_view()
-	assert(not duel.first_person_duel_on and not duel_view.visible)
+	# This mode remains 2D; the experimental 3D toggle is unavailable.
+	assert(not duel.has_method("_toggle_duel_view"))
 	# 2D offline 1v1: the same button offers and starts a dunk near the rim.
 	var user: BallPlayer = duel.court.user
 	user.global_position = duel.court.hoop_for(user.team) - Vector2(105, 0)
