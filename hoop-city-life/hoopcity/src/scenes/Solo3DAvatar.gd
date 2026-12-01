@@ -28,6 +28,10 @@ func _draw() -> void:
 	var xform := Transform2D()
 	if state == "rest" and not court.outdoor:
 		xform = Transform2D(0.0, Vector2.ONE, 0.0, base) * Transform2D(0.0, Vector2(1.0, 0.68)) * Transform2D(0.0, Vector2.ONE, 0.0, -base)
+	if state == "defend":
+		kind = Avatar.DEFEND
+	elif state == "dribble":
+		kind = Avatar.DRIBBLE
 	var pose: Dictionary = Avatar.pose(kind, court.dribble_t, amount, "", bool(npc.get("moving", false)))
 	pose["head_scale"] = 0.82
 	Avatar.draw_body(self, base, height, float(npc.get("face", -1.0)),

@@ -843,6 +843,8 @@ func sync() -> void:
 	var dunk_drop: bool = court.dunk_phase in ["hang", "drop"] and not court.ball_live
 	ball.visible = (court.ball_live or court.ball_recall or dunk_drop) and not in_hand_release
 	hand_ball.visible = (not ball.visible and not court.solo_loose) or in_hand_release
+	if court.has_method("local_has_ball") and not court.local_has_ball():
+		hand_ball.visible = false
 	if court.ball_live or court.ball_recall:
 		var real_ball := Vector3(court.ball_pos.y * SCALE, maxf(court.ball_h, 0.0) * SCALE + 0.125, -court.ball_pos.x * SCALE)
 		if layup_active and court.layup_left <= 0.42:
@@ -915,6 +917,8 @@ func sync() -> void:
 		var strong: bool = arm_side == shooting_side
 		var single_hand: bool = not (is_jump_shot or layup_active or court.charging or court.pump_t > 0.0 or court.dunk_phase != "")
 		var show_arm: bool = not single_hand or arm_side == dribble_side
+		if court.has_method("local_has_ball") and not court.local_has_ball():
+			show_arm = false
 		if dunk_active and not dunk_both:
 			show_arm = arm_side == side
 		for key in ["upper", "forearm", "elbow", "wrist"]:

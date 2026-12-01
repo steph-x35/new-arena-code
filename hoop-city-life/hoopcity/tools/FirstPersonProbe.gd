@@ -546,5 +546,34 @@ func _ready() -> void:
 	assert(dunk_pc.dunk_phase == "drop")
 	dunk_pc.queue_free()
 	await get_tree().process_frame
+	# Offline teammate 1v1: render the real opponent and one authoritative ball.
+	Game.profile = Game.default_profile()
+	Game.profile["next_match_mode"] = "1v1"
+	Game.profile["last_building"] = "park"
+	SceneRouter.friendly_1v1 = true
+	var duel = load("res://src/match/MatchScene.tscn").instantiate()
+	add_child(duel)
+	for i in 5: await get_tree().process_frame
+	assert(duel.court.friendly_1v1 and duel.court.players.size() == 2)
+	duel._toggle_duel_view()
+	for i in 10: await get_tree().process_frame
+	assert(duel.first_person_duel_on and duel.first_person_duel.view.visible)
+	var duel_view = duel.first_person_duel.view
+	assert(duel_view.people.size() == 1)
+	assert(duel.first_person_duel.npcs[0]["player"] != duel.court.user)
+	var enemy: BallPlayer = duel.first_person_duel.npcs[0]["player"]
+	duel.court.ball.attach(enemy)
+	duel.first_person_duel.update_view(0.016)
+	assert(not duel_view.hand_ball.visible and duel_view.ball.visible)
+	assert(not duel_view.npc_balls[0].visible)
+	duel.court.ball.attach(duel.court.user)
+	duel.first_person_duel.update_view(0.016)
+	assert(duel_view.hand_ball.visible and not duel_view.ball.visible)
+	get_viewport().get_texture().get_image().save_png("/tmp/first-person-duel.png")
+	duel._toggle_duel_view()
+	assert(not duel.first_person_duel_on and not duel_view.visible)
+	duel.queue_free()
+	SceneRouter.friendly_1v1 = false
+	await get_tree().process_frame
 	print("FIRST PERSON PROBE OK")
 	get_tree().quit()

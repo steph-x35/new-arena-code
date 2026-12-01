@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/first-person-windows.yml'
       - 'hoop-city-life/hoopcity/tools/FirstPersonProbe.gd'
+      - 'hoop-city-life/hoopcity/src/scenes/FirstPersonOneOnOne.gd'
+      - 'hoop-city-life/hoopcity/src/match/MatchScene.gd'
       - 'hoop-city-life/hoopcity/src/scenes/SoloCourt.gd'
       - 'hoop-city-life/hoopcity/src/scenes/SoloFirstPerson.gd'
   workflow_dispatch:

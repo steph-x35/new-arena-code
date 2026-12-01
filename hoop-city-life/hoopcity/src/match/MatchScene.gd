@@ -64,10 +64,22 @@ var _shake := 0.0
 var _hang_cam := 0.0                # 0..1: zoom sul giocatore appeso al ferro
 var _hang_p: BallPlayer = null      # chi si sta dondolando dopo la schiacciata
 var _last_count := ""
+var first_person_duel
+var first_person_duel_on := false
+var duel_view_button: Button
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0.10, 0.11, 0.14))
 	_build_hud()
+	if court.friendly_1v1:
+		$HUD.layer = 20
+		duel_view_button = Button.new()
+		duel_view_button.text = "1ª PERSONA"
+		duel_view_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		duel_view_button.position = Vector2(-390, 100)
+		duel_view_button.size = Vector2(170, 48)
+		duel_view_button.pressed.connect(_toggle_duel_view)
+		hud.add_child(duel_view_button)
 	if not court.friendly_1v1 and court.team_size != 2:
 		court.pre_tip_ceremony = not court.one_on_one
 		_setup_broadcast()
@@ -175,7 +187,25 @@ func _flash_tick() -> void:
 	_flash_line.visible = true
 
 
+func _toggle_duel_view() -> void:
+	if first_person_duel == null:
+		first_person_duel = preload("res://src/scenes/FirstPersonOneOnOne.gd").new()
+		add_child(first_person_duel)
+		first_person_duel.setup(self, String(Game.profile.get("last_building", "park")) == "park")
+	first_person_duel_on = not first_person_duel_on
+	first_person_duel.view.visible = first_person_duel_on
+	first_person_duel.view.set_rendering(first_person_duel_on)
+	duel_view_button.text = "VISUALE 2D" if first_person_duel_on else "1ª PERSONA"
+	if first_person_duel_on:
+		first_person_duel.update_view(0.0)
+
 func _process(delta: float) -> void:
+	if first_person_duel_on and first_person_duel != null:
+		first_person_duel.update_view(delta)
+		if court.user and joystick:
+			var f: Vector2 = (first_person_duel.RIM - court.user.global_position).normalized()
+			var right := Vector2(-f.y, f.x)
+			court.user.move_input = right * joystick.output.x - f * joystick.output.y
 	_flash_t += delta
 	_flash_tick()
 	var u := court.user
