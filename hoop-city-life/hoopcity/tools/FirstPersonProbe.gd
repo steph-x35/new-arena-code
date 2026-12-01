@@ -539,6 +539,11 @@ func _ready() -> void:
 	indoor._update_npcs(0.35)
 	indoor.first_person.sync()
 	assert(indoor.first_person.people[0].torso.position.y < 1.15)
+	var helper: Node3D = indoor.first_person.people[0]
+	indoor_camera.position = helper.global_position + Vector3(2.2, 1.5, 2.2)
+	indoor_camera.look_at(helper.global_position + Vector3(0, 0.8, 0), Vector3.UP)
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/companion-pickup.png")
 	assert(not indoor.ball_recall and indoor.ball_live)
 	indoor._update_npcs(0.41)
 	assert(indoor.npcs[0]["state"] == "rebound_pass" and indoor.ball_recall)
@@ -547,6 +552,14 @@ func _ready() -> void:
 	assert(indoor.ball_recall and indoor.ball_pos.distance_to(indoor.player_pos) > 10.0)
 	indoor._process(0.2)
 	assert(not indoor.ball_recall and not indoor.solo_loose and not indoor.ball_live)
+	# Stopping the helper mid-gather releases the ball for manual recovery.
+	indoor.npcs[0]["state"] = "rebound_pickup"
+	indoor.rebound_helper = 0
+	indoor._pick_ok = false
+	indoor.ball_live = true
+	indoor.solo_loose = true
+	indoor._stop_rebound_helper()
+	assert(indoor.rebound_helper == -1 and indoor._pick_ok and indoor.ball_live and indoor.solo_loose)
 	indoor.queue_free()
 	await get_tree().process_frame
 	assert(not AudioServer.is_bus_effect_enabled(gym_bus, 0))

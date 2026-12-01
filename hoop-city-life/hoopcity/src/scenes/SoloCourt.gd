@@ -607,7 +607,7 @@ func _update_talk_button() -> void:
 	var nearest := 125.0
 	for i in npcs.size():
 		var dist: float = player_pos.distance_to(npcs[i]["pos"])
-		if dist < nearest:
+		if dist < nearest and npcs[i]["state"] not in ["rebound_pickup", "rebound_pass"]:
 			nearest = dist
 			talk_index = i
 	talk_button.visible = talk_index >= 0 and not talking
@@ -672,7 +672,8 @@ func _talk_to_nearby() -> void:
 		rebound.text = "RIMBALZI"
 		choices.add_child(rebound)
 		rebound.pressed.connect(func():
-			if rebound_helper >= 0 and rebound_helper < npcs.size(): npcs[rebound_helper]["state"] = "wait"
+			if rebound_helper >= 0 and rebound_helper < npcs.size():
+				_stop_rebound_helper()
 			rebound_helper = which
 			n["state"] = "rebound"
 			overlay.queue_free())
