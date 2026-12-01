@@ -524,6 +524,10 @@ func _ready() -> void:
 	indoor.player_pos = Vector2(-shared.locker_pos.z / shared.SCALE, Court.COURT_H * 0.5 - 40.0)
 	indoor._update_cone_button()
 	assert(indoor.locker_button.visible and indoor.locker_button.text.contains("G"))
+	indoor.get_node("Camera2D").position = indoor._screen(indoor.player_pos)
+	indoor.queue_redraw()
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/locker-2d.png")
 	var open_key := InputEventKey.new()
 	open_key.keycode = KEY_G
 	open_key.pressed = true
@@ -575,6 +579,10 @@ func _ready() -> void:
 	indoor._cone_action()
 	assert(not shared.held_dummy and not shared.training_dummy.get_meta("stored"))
 	var placed_dummy: Vector3 = shared.training_dummy.global_position
+	indoor.get_node("Camera2D").position = indoor._screen(indoor.player_pos)
+	indoor.queue_redraw()
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/defender-2d.png")
 	indoor._toggle_first_person()
 	assert(shared.training_dummy.global_position.distance_to(placed_dummy) < 0.001)
 	indoor._cone_action()
