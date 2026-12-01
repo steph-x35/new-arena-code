@@ -14,7 +14,7 @@ const DEFENSE_CHANTS := [preload("res://assets/sfx/user/defense-chant.mp3"), pre
 const SFX_NAMES := [
 	"backboard", "beep", "block", "body", "bounce1", "bounce2", "bounce3",
 	"buzzer", "crossover", "crowd_amb",
-	"defeat", "dunk", "go", "music_loop", "rim", "rim_creak",
+	"defeat", "dunk", "go", "music_loop", "rim",
 	"shot_release", "squeak1", "squeak2", "squeak3", "steal", "swish", "traffic_loop", "ui_tap",
 	"victory", "whistle", "whistle_short", "music_jazz", "music_lounge", "music_jazz2", "court_amb", "music_rhythm",
 	"rain_loop", "crowd_whistle", "crowd_cheer", "crowd_cheer2", "crowd_ooh",

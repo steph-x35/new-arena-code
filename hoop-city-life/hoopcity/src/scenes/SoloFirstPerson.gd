@@ -362,11 +362,24 @@ func near_training_dummy() -> bool:
 	var player := Vector2(court.player_pos.y * SCALE, -court.player_pos.x * SCALE)
 	return player.distance_to(Vector2(training_dummy.global_position.x, training_dummy.global_position.z)) < 1.35
 
+func sync_training_carry_2d() -> void:
+	# 2D and 3D share world-space objects. Keep the carried object at the
+	# player's side even while the 3D viewport is hidden.
+	if court.first_person_on:
+		return
+	var hand := Vector3(court.player_pos.y * SCALE + 0.27, 0.78, -court.player_pos.x * SCALE - court.facing * 0.26)
+	if held_cone != null:
+		held_cone.global_position = hand
+		held_cone.global_rotation = Vector3.ZERO
+	elif held_dummy:
+		training_dummy.global_position = hand - Vector3(0, 0.48, 0)
+		training_dummy.global_rotation = Vector3.ZERO
+
 func dummy_action() -> void:
 	if training_dummy == null or held_cone != null:
 		return
 	if held_dummy:
-		var forward := Vector3(view_direction.x, 0, view_direction.z).normalized()
+		var forward := Vector3(view_direction.x, 0, view_direction.z).normalized() if court.first_person_on else Vector3(0, 0, -court.facing)
 		if forward.length_squared() < 0.01: forward = Vector3.FORWARD
 		var player := Vector3(court.player_pos.y * SCALE, 0, -court.player_pos.x * SCALE)
 		var place := player + forward * 0.95

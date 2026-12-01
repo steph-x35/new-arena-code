@@ -210,6 +210,10 @@ func _ready() -> void:
 		Color(0.30, 0.44, 0.23) if outdoor else Color(0.10, 0.11, 0.14))
 	_build_hud()
 	_spawn_npcs()
+	# The indoor equipment lives in one shared world from the start, even if
+	# the player never opens first person. Rendering alone is disabled in 2D.
+	if not outdoor and not pregame_warmup:
+		_ensure_first_person()
 	set_process(true)
 	queue_redraw()
 
@@ -427,11 +431,19 @@ func _first_person_target() -> Vector2:
 		return ball_pos
 	return RIM
 
+func _ensure_first_person() -> void:
+	if first_person != null:
+		return
+	first_person = preload("res://src/scenes/SoloFirstPerson.gd").new()
+	add_child(first_person)
+	first_person.setup(self, outdoor)
+	first_person.visible = false
+	first_person.set_rendering(false)
+
 func _toggle_first_person() -> void:
-	if first_person == null:
-		first_person = preload("res://src/scenes/SoloFirstPerson.gd").new()
-		add_child(first_person)
-		first_person.setup(self, outdoor)
+	_ensure_first_person()
+	if not first_person_on:
+		first_person.sync_training_carry_2d()
 	first_person_on = not first_person_on
 	if not first_person_on and fp_dunk_meter:
 		fp_dunk_meter.visible = false
@@ -664,7 +676,7 @@ func _update_talk_button() -> void:
 func _update_cone_button() -> void:
 	if cone_button == null or locker_button == null:
 		return
-	var active: bool = first_person_on and first_person != null and not talking and not locker_menu_open
+	var active: bool = first_person != null and not outdoor and not pregame_warmup and not talking and not locker_menu_open
 	var near_locker: bool = active and first_person.near_locker()
 	var nearby_cone: bool = active and first_person._nearby_training_cone() != null
 	var nearby_dummy: bool = active and (first_person.held_dummy or first_person.near_training_dummy())
@@ -693,8 +705,10 @@ func _update_cone_button() -> void:
 		cone_button.position = Vector2((screen_size.x - cone_button.size.x) * 0.5, screen_size.y - 130.0)
 
 func _cone_action() -> void:
-	if not first_person_on or first_person == null or talking or locker_menu_open:
+	if first_person == null or outdoor or pregame_warmup or talking or locker_menu_open:
 		return
+	if not first_person_on:
+		first_person.sync_training_carry_2d()
 	if first_person.held_dummy:
 		first_person.dummy_action()
 	elif first_person._nearby_training_cone() != null:
@@ -706,7 +720,7 @@ func _cone_action() -> void:
 	_update_cone_button()
 
 func _open_training_locker() -> void:
-	if locker_menu_open or talking or not first_person_on or first_person == null or not first_person.near_locker():
+	if locker_menu_open or talking or first_person == null or outdoor or pregame_warmup or not first_person.near_locker():
 		return
 	locker_menu_open = true
 	first_person.set_locker_open(true)
@@ -1016,7 +1030,7 @@ func _process(delta: float) -> void:
 		var m := 40.0
 		player_pos.x = clampf(player_pos.x, -Court.COURT_W * 0.5 + m, Court.COURT_W * 0.5 - m)
 		player_pos.y = clampf(player_pos.y, -Court.COURT_H * 0.5 + m, Court.COURT_H * 0.5 - m)
-		if first_person_on and first_person != null:
+		if first_person != null and not outdoor:
 			player_pos = first_person.avoid_training_dummy(player_pos)
 			player_pos.x = clampf(player_pos.x, -Court.COURT_W * 0.5 + m, Court.COURT_W * 0.5 - m)
 			player_pos.y = clampf(player_pos.y, -Court.COURT_H * 0.5 + m, Court.COURT_H * 0.5 - m)
@@ -1051,8 +1065,6 @@ func _process(delta: float) -> void:
 				if not pregame_warmup and stat_hangs % 25 == 0:
 					Events.toast.emit("%d appese al ferro in carriera!" % stat_hangs)
 				Sfx.play("rim", -6.0, 0.72)
-				if first_person_on:
-					Sfx.play("rim_creak", -9.0, randf_range(0.96, 1.04))
 				Sfx.haptic(45)
 			else:
 				dunk_phase = "drop"
@@ -1124,6 +1136,8 @@ func _process(delta: float) -> void:
 			fp_dunk_meter.queue_redraw()
 	if first_person_on:
 		first_person.sync()
+	elif first_person != null and not outdoor:
+		first_person.sync_training_carry_2d()
 	queue_redraw()
 
 func _meter_lift() -> float:
@@ -1267,15 +1281,16 @@ var _last_touch_ms := -100000
 func _input(e: InputEvent) -> void:
 	if locker_menu_open:
 		return
-	if first_person_on:
-		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_G and not talking and locker_button != null and locker_button.visible and first_person._desktop_mouse():
+	if first_person != null and e is InputEventKey and e.pressed and not e.echo and first_person._desktop_mouse():
+		if e.keycode == KEY_G and not talking and locker_button != null and locker_button.visible:
 			_open_training_locker()
 			get_viewport().set_input_as_handled()
 			return
-		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F and not talking and cone_button != null and cone_button.visible and first_person._desktop_mouse():
+		if e.keycode == KEY_F and not talking and cone_button != null and cone_button.visible:
 			_cone_action()
 			get_viewport().set_input_as_handled()
 			return
+	if first_person_on:
 		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_E and not talking and talk_button != null and talk_button.visible and first_person._desktop_mouse():
 			_talk_to_nearby()
 			get_viewport().set_input_as_handled()
@@ -2000,10 +2015,60 @@ func _draw() -> void:
 	if first_person_on:
 		return
 	_draw_graffiti()
+	_draw_training_equipment()
 	_draw_npcs()
 	_draw_player()
 	if outdoor:
 		_draw_park()
+
+func _draw_training_equipment() -> void:
+	if outdoor or first_person == null or first_person.locker_doors.is_empty():
+		return
+	var fp = first_person
+	var cabinet_world: Vector3 = fp.locker_pos
+	var p := _screen(Vector2(-cabinet_world.z / fp.SCALE, cabinet_world.x / fp.SCALE))
+	# Same location outside the sideline as the 3D cabinet.
+	var body := Rect2(p + Vector2(-38, -91), Vector2(76, 91))
+	draw_rect(body, Color(0.12, 0.15, 0.18))
+	draw_rect(body.grow(-3), Color(0.25, 0.29, 0.31))
+	if fp.locker_is_open:
+		draw_rect(body.grow(-9), Color(0.09, 0.11, 0.13))
+		draw_rect(Rect2(p + Vector2(-47, -87), Vector2(12, 83)), Color(0.31, 0.35, 0.37))
+		draw_rect(Rect2(p + Vector2(35, -87), Vector2(12, 83)), Color(0.31, 0.35, 0.37))
+		for cone in fp.training_cones:
+			if cone.get_meta("stored"):
+				var slot: int = cone.get_meta("slot")
+				_draw_training_cone(p + Vector2(-20 + slot * 20, -5), 13.0)
+	else:
+		draw_line(p + Vector2(0, -88), p + Vector2(0, -4), Color(0.11, 0.13, 0.15), 2.0)
+		for side in [-1.0, 1.0]:
+			for i in 3:
+				draw_line(p + Vector2(side * 20 - 7, -72 + i * 5), p + Vector2(side * 20 + 7, -72 + i * 5), Color(0.10, 0.12, 0.14), 1.5)
+	for cone in fp.training_cones:
+		if cone.get_meta("stored"):
+			continue
+		var w: Vector3 = cone.global_position
+		var floor_pos := _screen(Vector2(-w.z / fp.SCALE, w.x / fp.SCALE))
+		var lift: float = maxf(w.y - 0.19, 0.0) / fp.SCALE
+		_draw_training_cone(floor_pos - Vector2(0, lift), 24.0)
+	if fp.training_dummy != null and not fp.training_dummy.get_meta("stored"):
+		var w: Vector3 = fp.training_dummy.global_position
+		var floor_pos := _screen(Vector2(-w.z / fp.SCALE, w.x / fp.SCALE))
+		var lift: float = maxf(w.y - 0.04, 0.0) / fp.SCALE
+		_draw_training_dummy(floor_pos - Vector2(0, lift))
+
+func _draw_training_cone(p: Vector2, h: float) -> void:
+	draw_rect(Rect2(p + Vector2(-h * 0.4, -h * 0.08), Vector2(h * 0.8, h * 0.14)), Color(0.75, 0.20, 0.03))
+	draw_colored_polygon(PackedVector2Array([p + Vector2(-h * 0.33, -h * 0.08), p + Vector2(0, -h), p + Vector2(h * 0.33, -h * 0.08)]), Color(1.0, 0.35, 0.04))
+
+func _draw_training_dummy(p: Vector2) -> void:
+	var orange := Color(0.90, 0.35, 0.05)
+	draw_line(p + Vector2(-18, -2), p + Vector2(18, -2), Color(0.13, 0.15, 0.17), 7.0)
+	draw_line(p + Vector2(0, -5), p + Vector2(0, -70), Color(0.16, 0.18, 0.20), 5.0)
+	draw_line(p + Vector2(-12, -67), p + Vector2(-28, -100), orange, 7.0)
+	draw_line(p + Vector2(12, -67), p + Vector2(28, -100), orange, 7.0)
+	draw_circle(p + Vector2(0, -66), 14.0, orange)
+	draw_circle(p + Vector2(0, -91), 8.0, orange)
 
 ## GRAFFITI: il nome della carriera sul MURO in fondo — BIANCO E NERO,
 ## lettere gonfiate ma ROVINATE e trasandate: usura (la vernice si è

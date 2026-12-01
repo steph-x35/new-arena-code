@@ -42,7 +42,7 @@ func _ready() -> void:
 		assert(absf(joints[0].length() - 0.34) < 0.001)
 		assert(absf(joints[1].distance_to(joints[0]) - 0.31) < 0.001)
 	assert(scene.solo_weather_layer.layer == 11)
-	assert(Sfx._streams.has("rim_creak") and Sfx.DUNK_HEY != null)
+	assert(not Sfx._streams.has("rim_creak") and Sfx.DUNK_HEY != null)
 	Sfx.dunk_exclamation()
 	assert(Sfx._vpool.back().stream == Sfx.DUNK_HEY and Sfx._vpool.back().bus == "Voice")
 	# Outdoor dribbles remain on the normal dry SFX pool.
@@ -514,6 +514,80 @@ func _ready() -> void:
 	Sfx.squeak(not indoor.outdoor)
 	assert(Sfx._gym_pool.back().stream in [Sfx._streams["squeak1"], Sfx._streams["squeak2"], Sfx._streams["squeak3"]])
 	assert(Sfx.music.bus == "Music" and Sfx.ambient.bus == "SFX")
+	# Indoor starts in 2D, with the same persistent world of equipment later
+	# shown by first person. Exercise menu, touch-equivalent actions and keys.
+	assert(indoor.first_person != null and not indoor.first_person_on)
+	var shared = indoor.first_person
+	assert(shared.training_cones.size() == 3 and not shared.visible)
+	indoor.set_process(false)
+	var initial_pos: Vector2 = indoor.player_pos
+	indoor.player_pos = Vector2(-shared.locker_pos.z / shared.SCALE, Court.COURT_H * 0.5 - 40.0)
+	indoor._update_cone_button()
+	assert(indoor.locker_button.visible and indoor.locker_button.text.contains("G"))
+	var open_key := InputEventKey.new()
+	open_key.keycode = KEY_G
+	open_key.pressed = true
+	indoor._input(open_key)
+	assert(indoor.locker_menu_open and shared.locker_is_open)
+	var take_2d: Button = indoor.locker_panel.body.find_child("TakeCone", false, false)
+	take_2d.pressed.emit()
+	await get_tree().create_timer(0.3).timeout
+	assert(shared.held_cone != null and shared.stored_cone_count() == 2)
+	indoor.player_pos = Vector2(0, 0)
+	shared.sync_training_carry_2d()
+	var shared_cone: RigidBody3D = shared.held_cone
+	indoor._update_cone_button()
+	var place_key := InputEventKey.new()
+	place_key.keycode = KEY_F
+	place_key.pressed = true
+	indoor._input(place_key)
+	assert(shared.held_cone == null and not shared_cone.freeze)
+	await get_tree().create_timer(1.2).timeout
+	var dropped_pos: Vector3 = shared_cone.global_position
+	assert(dropped_pos.y > 0.12 and dropped_pos.y < 0.35)
+	indoor.queue_redraw()
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/equipment-2d.png")
+	indoor._toggle_first_person()
+	assert(indoor.first_person == shared and not shared_cone.get_meta("stored"))
+	assert(shared_cone.global_position.distance_to(dropped_pos) < 0.1)
+	# Take in 3D, carry back to 2D, and return to the same locker.
+	indoor._cone_action()
+	assert(shared.held_cone == shared_cone)
+	indoor._toggle_first_person()
+	assert(not indoor.first_person_on and shared.held_cone == shared_cone)
+	indoor.player_pos = Vector2(-shared.locker_pos.z / shared.SCALE, Court.COURT_H * 0.5 - 40.0)
+	shared.sync_training_carry_2d()
+	indoor._open_training_locker()
+	var return_2d: Button = indoor.locker_panel.body.find_child("ReturnEquipment", false, false)
+	assert(return_2d != null)
+	return_2d.pressed.emit()
+	await get_tree().create_timer(0.3).timeout
+	assert(shared.stored_cone_count() == 3 and shared.held_cone == null)
+	# A dummy placed in 2D remains in the same world position on switching.
+	indoor._open_training_locker()
+	var dummy_2d: Button = indoor.locker_panel.body.find_child("TakeDummy", false, false)
+	dummy_2d.pressed.emit()
+	await get_tree().create_timer(0.3).timeout
+	assert(shared.held_dummy)
+	indoor.player_pos = Vector2(0, 0)
+	shared.sync_training_carry_2d()
+	indoor._cone_action()
+	assert(not shared.held_dummy and not shared.training_dummy.get_meta("stored"))
+	var placed_dummy: Vector3 = shared.training_dummy.global_position
+	indoor._toggle_first_person()
+	assert(shared.training_dummy.global_position.distance_to(placed_dummy) < 0.001)
+	indoor._cone_action()
+	assert(shared.held_dummy)
+	indoor._toggle_first_person()
+	indoor.player_pos = Vector2(-shared.locker_pos.z / shared.SCALE, Court.COURT_H * 0.5 - 40.0)
+	indoor._open_training_locker()
+	return_2d = indoor.locker_panel.body.find_child("ReturnEquipment", false, false)
+	return_2d.pressed.emit()
+	await get_tree().create_timer(0.3).timeout
+	assert(shared.training_dummy.get_meta("stored") and not shared.held_dummy)
+	indoor.player_pos = initial_pos
+	indoor.set_process(true)
 	indoor._toggle_first_person()
 	for i in 20: await get_tree().process_frame
 	assert(indoor.first_person.people.size() == 2)
