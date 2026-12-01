@@ -93,7 +93,9 @@ jobs:
           SPAZIO: tieni premuto e rilascia per tirare; vicino al ferro schiaccia.
           Durante la schiacciata premi SPAZIO per il tempo, rilascialo mentre sei appeso per scendere.
           X: trick. V: post. Mouse: menu e pulsanti sullo schermo.
-          La visuale segue automaticamente il canestro, non si muove col mouse.
+          Visuale 3D: tieni premuto e trascina il mouse nello spazio libero a destra per guardarti intorno.
+          In 1v1 la visuale 3D si attiva durante la sfida con il compagno.
+          Nei layup e nelle schiacciate la camera segue il canestro, poi torna alla visuale libera.
           Versione sperimentale separata, con dati di salvataggio separati dall'eventuale versione ufficiale Windows.
           README
           cd build/pc-package
