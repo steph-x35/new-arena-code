@@ -78,6 +78,7 @@ var ball_ghost_rim := false
 var through_rim := false
 var net_entry_speed := 0.0
 var net_reaction_left := 0.0
+var npc_net_reaction_left := 0.0
 var scored_this_shot := false
 var ball_rattled := false       # ferro gia' suonato su questo tiro
 var prev_pos := Vector2.ZERO
@@ -592,18 +593,23 @@ func _update_npcs(delta: float) -> void:
 			"wait":
 				n["t"] -= delta
 				if n["t"] <= 0.0:
+					n["state"] = "windup"
+					n["t"] = 0.0
+					n["shot_duration"] = randf_range(0.50, 0.72)
+					n["made"] = randf() < 0.55
+			"windup":
+				n["t"] += delta
+				if float(n["t"]) >= float(n.get("shot_duration", 0.6)):
 					n["state"] = "shoot"
 					n["t"] = 0.0
-					n["made"] = randf() < 0.55
 			"shoot":
 				n["t"] += delta / 0.9
 				if n["t"] >= 1.0:
 					if n["made"]:
-						net_wobble = 1.0
+						npc_net_reaction_left = 0.55
 						if court_art != null:
 							court_art.net_bump(0, 1.0)
 					else:
-						net_wobble = maxf(net_wobble, 0.5)
 						if court_art != null:
 							court_art.net_bump(0, 0.6)
 					n["state"] = "fall"
@@ -1824,6 +1830,11 @@ func _keep_ball_in_play() -> void:
 func _step_net_contact(delta: float) -> void:
 	# Net retains a short elastic response after the real ball exits. This
 	# changes only the drawing, never the ball or rebound physics.
+	if npc_net_reaction_left > 0.0:
+		npc_net_reaction_left = maxf(npc_net_reaction_left - delta, 0.0)
+		court_art.solo_net_contact_left = Vector2(HoopArt.net_reaction_depth(0.55 - npc_net_reaction_left), 0.0) if npc_net_reaction_left > 0.0 else Vector2(-1.0, 0.0)
+	else:
+		court_art.solo_net_contact_left = Vector2(-1.0, 0.0)
 	if net_reaction_left <= 0.0:
 		court_art.solo_net_contact = Vector2(-1.0, 0.0)
 		return
@@ -2280,9 +2291,12 @@ func _draw_npcs() -> void:
 			kind = Avatar.DRIBBLE
 		elif n["state"] == "chat" or n["state"] == "rest":
 			kind = Avatar.IDLE
+		elif n["state"] == "windup":
+			kind = Avatar.SHOOT
+			amount = smoothstep(0.0, 1.0, clampf(float(n["t"]) / float(n.get("shot_duration", 0.6)), 0.0, 1.0))
 		elif n["state"] == "shoot":
 			kind = Avatar.SHOOT
-			amount = clampf(n["t"], 0.0, 1.0)
+			amount = 1.0 - smoothstep(0.12, 0.60, clampf(float(n["t"]), 0.0, 1.0))
 		elif bool(n.get("moving", false)):
 			kind = Avatar.RUN
 		if n["state"] == "rest" and not outdoor:
@@ -2295,15 +2309,18 @@ func _draw_npcs() -> void:
 			draw_rect(phone.grow(-1.5), Color(0.38, 0.55, 0.63))
 			draw_circle(phone.position + Vector2(4.5, 12.0), 0.8, Color.WHITE)
 		else:
-			var npc_face: float = signf(LEFT_RIM.x - Vector2(n["pos"]).x) if n["state"] == "shoot" else float(n.get("face", -1.0))
+			var npc_face: float = signf(LEFT_RIM.x - Vector2(n["pos"]).x) if n["state"] in ["windup", "shoot"] else float(n.get("face", -1.0))
 			Avatar.draw_body(self, s, h, npc_face,
 				Avatar.pose(kind, dribble_t, amount, "", bool(n.get("moving", false))),
 				n["look"], n["state"] in ["wait", "relocate"])
 		if bool(n.get("ankle", false)) and n["state"] != "rest":
 			draw_line(s + Vector2(5, -5), s + Vector2(10, -5), Color(0.87, 0.87, 0.90), 3.0)
-		if n["state"] == "shoot":
+		if n["state"] == "windup":
+			var progress: float = smoothstep(0.0, 1.0, clampf(float(n["t"]) / float(n.get("shot_duration", 0.6)), 0.0, 1.0))
+			_draw_ball_at(s + Vector2(-h * 0.18, -lerpf(h * 0.70, h * 1.12, progress)), BALL_R)
+		elif n["state"] == "shoot":
 			var t: float = clampf(n["t"], 0.0, 1.0)
-			var from: Vector2 = s + Vector2(-10.0, -h * 0.4)
+			var from: Vector2 = s + Vector2(-h * 0.18, -h * 1.12)
 			var rim_s: Vector2 = _screen(LEFT_RIM) + Vector2(0.0, -RIM_HEIGHT)
 			var bp: Vector2 = from.lerp(rim_s, t)
 			bp.y -= sin(t * PI) * 150.0

@@ -190,6 +190,17 @@ func _ready() -> void:
 	scene.first_person._update_net()
 	assert(strand.position.distance_to(resting) > 0.005)
 	assert(scene.first_person.net_strands.size() == 72)
+	assert(scene.first_person.left_net_strands.size() == 72)
+	var left_strand: MeshInstance3D = scene.first_person.left_net_strands[0]["mesh"]
+	scene.court_art.solo_net_contact_left = Vector2(-1, 0)
+	scene.first_person._update_net()
+	var left_resting: Vector3 = left_strand.position
+	var right_before: Vector3 = strand.position
+	scene.court_art.solo_net_contact_left = Vector2(0.5, 0.0)
+	scene.first_person._update_net()
+	assert(left_strand.position.distance_to(left_resting) > 0.005)
+	assert(strand.position.distance_to(right_before) < 0.001)
+	scene.court_art.solo_net_contact_left = Vector2(-1, 0)
 	var bracket: MeshInstance3D = scene.first_person.viewport.find_child("RimBracketRight", true, false)
 	assert(bracket != null)
 	var glass_board: MeshInstance3D = scene.first_person.viewport.find_child("GlassBackboardRight", true, false)
@@ -744,6 +755,31 @@ func _ready() -> void:
 		assert(person.facing_dir.dot(rim_dir) > 0.999)
 		var facing3: Vector3 = -person.basis.z
 		assert(facing3.dot(Vector3(rim_dir.y, 0, -rim_dir.x)) > 0.999)
+		shooter["state"] = "windup"
+		shooter["shot_duration"] = 0.6
+		shooter["t"] = 0.0
+		person.update_pose(shooter, Vector2.ZERO, Vector2.ZERO, 0.0, 0.016, fp.SCALE, indoor.LEFT_RIM)
+		var low_hand: Vector3 = person.limbs[0]["hand"].position
+		shooter["t"] = 0.6
+		person.update_pose(shooter, Vector2.ZERO, Vector2.ZERO, 0.0, 0.016, fp.SCALE, indoor.LEFT_RIM)
+		assert(person.limbs[0]["hand"].position.y > low_hand.y + 0.4)
+		assert(person.limbs[0]["hand"].position.y > 1.75)
+	# Windup precedes flight, and a made NPC shot only reacts on its own net.
+	var saved_npcs: Array = indoor.npcs
+	indoor.npcs = [{"pos": Vector2(-400, 100), "state": "wait", "t": 0.0, "moving": false}]
+	indoor._update_npcs(0.01)
+	assert(indoor.npcs[0]["state"] == "windup")
+	indoor.npcs[0]["t"] = indoor.npcs[0]["shot_duration"]
+	indoor._update_npcs(0.01)
+	assert(indoor.npcs[0]["state"] == "shoot")
+	indoor.npcs[0]["made"] = true
+	indoor.npcs[0]["t"] = 0.99
+	indoor.npc_net_reaction_left = 0.0
+	indoor._update_npcs(0.02)
+	assert(indoor.npcs[0]["state"] == "fall" and indoor.npc_net_reaction_left > 0.0)
+	indoor._step_net_contact(0.12)
+	assert(indoor.court_art.solo_net_contact_left.x >= 0.0)
+	indoor.npcs = saved_npcs
 	# Captured mouse: approach, see the E prompt, open dialogue, then use the
 	# freed pointer for the choices and regain capture on closing.
 	indoor.player_pos = indoor.npcs[0]["pos"] + Vector2(70, 0)

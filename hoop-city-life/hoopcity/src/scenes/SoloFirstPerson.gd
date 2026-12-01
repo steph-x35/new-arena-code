@@ -21,6 +21,8 @@ var last_night := -1.0
 var court
 var arms: Array[Dictionary] = []
 var net_strands: Array[Dictionary] = []
+var left_net_strands: Array[Dictionary] = []
+var left_net_rim: Vector3
 var net_rim: Vector3
 var rim_pivot: Node3D
 var center_logo: MeshInstance3D
@@ -1009,6 +1011,8 @@ func _make_hoop(world: Node3D, side: float) -> void:
 	# ball/net contact and wobble rather than blocking the ball at the rim.
 	if side > 0.0:
 		net_rim = Vector3(0, height, rim_z)
+	else:
+		left_net_rim = Vector3(0, height, rim_z)
 	for i in 12:
 		for row in 3:
 			for direction in [-1.0, 1.0]:
@@ -1017,11 +1021,7 @@ func _make_hoop(world: Node3D, side: float) -> void:
 				if side > 0.0:
 					net_strands.append({"mesh": strand, "index": i, "row": row, "direction": direction})
 				else:
-					var a: float = TAU * float(i) / 12.0 + direction * float(row % 2) * TAU / 24.0
-					var b: float = TAU * float(i) / 12.0 + direction * float((row + 1) % 2) * TAU / 24.0
-					var top := Vector3(cos(a) * lerpf(0.22, 0.14, row / 3.0), height - 0.44 * row / 3.0, rim_z + sin(a) * lerpf(0.22, 0.14, row / 3.0))
-					var bottom := Vector3(cos(b) * lerpf(0.22, 0.14, (row + 1) / 3.0), height - 0.44 * (row + 1) / 3.0, rim_z + sin(b) * lerpf(0.22, 0.14, (row + 1) / 3.0))
-					_segment(strand, top, bottom, 0.006)
+					left_net_strands.append({"mesh": strand, "index": i, "row": row, "direction": direction})
 
 func _segment(mesh: MeshInstance3D, a: Vector3, b: Vector3, radius: float) -> void:
 	mesh.position = (a + b) * 0.5
@@ -1153,7 +1153,11 @@ func _update_net() -> void:
 	var contact: Vector2 = court.court_art.solo_net_contact
 	if court.dunk_phase in ["hang", "drop"] and court.dunk_ball_t < 0.55:
 		contact = Vector2(clampf(court.dunk_ball_t / 0.45, 0.0, 1.0), 0.0)
-	for piece in net_strands:
+	_update_net_strands(net_strands, net_rim, rim_pivot.position, wobble, contact)
+	_update_net_strands(left_net_strands, left_net_rim, Vector3.ZERO, float(court.court_art.net_wobble[0]), court.court_art.solo_net_contact_left)
+
+func _update_net_strands(strands: Array[Dictionary], center: Vector3, origin: Vector3, wobble: float, contact: Vector2) -> void:
+	for piece in strands:
 		var i: int = piece["index"]
 		var row: int = piece["row"]
 		var direction: float = piece["direction"]
@@ -1169,8 +1173,8 @@ func _update_net() -> void:
 			var r: float = lerpf(0.22, 0.14, level) + push * 0.075
 			var sway: float = sin(court.net_t * 13.0 + level * 3.0 + angle) * wobble * level * 0.045
 			var sideways: float = contact.y * push * 0.035 if contact.x >= 0.0 else 0.0
-			endpoints.append(net_rim + Vector3(cos(angle) * r + sway + sideways, -0.44 * level - push * 0.045, sin(angle) * r + sway * 0.55))
-		_segment(piece["mesh"], endpoints[0] - rim_pivot.position, endpoints[1] - rim_pivot.position, 0.006)
+			endpoints.append(center + Vector3(cos(angle) * r + sway + sideways, -0.44 * level - push * 0.045, sin(angle) * r + sway * 0.55))
+		_segment(piece["mesh"], endpoints[0] - origin, endpoints[1] - origin, 0.006)
 
 func sync() -> void:
 	if not visible or camera == null:
@@ -1457,12 +1461,21 @@ func sync() -> void:
 		var npc_pos: Vector2 = n["pos"]
 		people[i].update_pose(n, court.player_pos, court.ball_pos, court.ball_h, delta, SCALE, court.LEFT_RIM)
 		var state: String = n["state"]
-		npc_balls[i].visible = state in ["shoot", "fall", "chase"]
-		if state == "shoot":
+		npc_balls[i].visible = state in ["windup", "shoot", "fall", "chase"]
+		if state == "windup":
+			n.erase("shot_release_world")
+			var left_hand: Node3D = people[i].limbs[0]["hand"]
+			var right_hand: Node3D = people[i].limbs[1]["hand"]
+			npc_balls[i].global_position = (left_hand.global_position + right_hand.global_position) * 0.5 + Vector3.UP * 0.07
+		elif state == "shoot":
 			var t: float = clampf(float(n["t"]), 0.0, 1.0)
-			var q: Vector2 = npc_pos.lerp(court.LEFT_RIM, t)
-			var height: float = lerpf(1.2, Court.RIM_HEIGHT * SCALE, t) + sin(t * PI) * 2.0
-			npc_balls[i].position = Vector3(q.y * SCALE, height, -q.x * SCALE)
+			if not n.has("shot_release_world"):
+				var left_hand: Node3D = people[i].limbs[0]["hand"]
+				var right_hand: Node3D = people[i].limbs[1]["hand"]
+				n["shot_release_world"] = (left_hand.global_position + right_hand.global_position) * 0.5 + Vector3.UP * 0.07
+			var release: Vector3 = n["shot_release_world"]
+			var rim := Vector3(court.LEFT_RIM.y * SCALE, Court.RIM_HEIGHT * SCALE, -court.LEFT_RIM.x * SCALE)
+			npc_balls[i].global_position = release.lerp(rim, t) + Vector3.UP * sin(t * PI) * 2.0
 		elif state == "fall":
 			var t: float = clampf(float(n["t"]) / 0.9, 0.0, 1.0)
 			var q: Vector2 = court.LEFT_RIM.lerp(Vector2(n["target"]), minf(t / 0.65, 1.0))

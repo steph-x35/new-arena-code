@@ -170,7 +170,7 @@ func update_pose(npc: Dictionary, player: Vector2, ball_pos: Vector2, ball_h: fl
 	position = Vector3(court_pos.y * scale_factor, 0, -court_pos.x * scale_factor)
 	var state: String = npc.get("state", "wait")
 	var to_face: Vector2 = displacement if displacement.length_squared() > 0.01 else player - court_pos
-	if state in ["wait", "shoot"]:
+	if state in ["wait", "windup", "shoot"]:
 		to_face = shooting_rim - court_pos
 	elif state == "rebound_pickup":
 		to_face = ball_pos - court_pos
@@ -178,7 +178,7 @@ func update_pose(npc: Dictionary, player: Vector2, ball_pos: Vector2, ball_h: fl
 		facing_dir = to_face.normalized()
 	var direction := Vector3(facing_dir.y, 0, -facing_dir.x)
 	var desired_yaw := atan2(-direction.x, -direction.z)
-	rotation.y = desired_yaw if state == "shoot" else lerp_angle(rotation.y, desired_yaw, clampf(delta * 7.0, 0.0, 1.0))
+	rotation.y = desired_yaw if state in ["windup", "shoot"] else lerp_angle(rotation.y, desired_yaw, clampf(delta * 7.0, 0.0, 1.0))
 	var moving: bool = bool(npc.get("moving", false))
 	walk_amount = move_toward(walk_amount, 1.0 if moving else 0.0, delta * 5.0)
 	phase += displacement.length() * scale_factor * 7.0
@@ -188,6 +188,11 @@ func update_pose(npc: Dictionary, player: Vector2, ball_pos: Vector2, ball_h: fl
 		gather = smoothstep(0.0, 0.30, progress) * (1.0 - smoothstep(0.55, 1.0, progress))
 	elif state == "rest":
 		gather = 0.45
+	var shot_pose := 0.0
+	if state == "windup":
+		shot_pose = smoothstep(0.0, 1.0, clampf(float(npc.get("t", 0.0)) / float(npc.get("shot_duration", 0.6)), 0.0, 1.0))
+	elif state == "shoot":
+		shot_pose = 1.0 - smoothstep(0.12, 0.6, float(npc.get("t", 0.0)))
 	var pass_t: float = clampf(float(npc.get("pass_t", 0.0)) / 0.35, 0.0, 1.0) if state == "rebound_pass" else 0.0
 	var lean: float = gather * 0.52
 	torso.position = Vector3(0, 1.22 - lean, -gather * 0.16)
@@ -215,6 +220,9 @@ func update_pose(npc: Dictionary, player: Vector2, ball_pos: Vector2, ball_h: fl
 			var ball_world := Vector3(ball_pos.y * scale_factor, maxf(ball_h * scale_factor + 0.125, 0.125), -ball_pos.x * scale_factor)
 			var reach: Vector3 = to_local(ball_world) + Vector3(side * 0.09, 0.06, 0)
 			wrist = wrist.lerp(reach, smoothstep(0.0, 0.26, float(npc.get("pickup_t", 0.0))))
+		elif state in ["windup", "shoot"]:
+			# Lift the ball from chest to above the forehead, finish toward hoop.
+			wrist = Vector3(side * 0.12, 1.18, -0.34).lerp(Vector3(side * 0.10, 1.88, -0.25), shot_pose)
 		elif state == "rebound_pass":
 			wrist = wrist.lerp(Vector3(side * 0.14, 1.08, -0.55), sin(pass_t * PI * 0.75))
 			elbow = shoulder.lerp(wrist, 0.5) + Vector3(side * 0.09, -0.08, 0.10)
