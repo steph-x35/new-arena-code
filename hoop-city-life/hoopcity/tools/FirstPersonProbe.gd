@@ -31,8 +31,11 @@ func _ready() -> void:
 	assert(scene.first_person.people.size() == scene.npcs.size())
 	var companion = scene.first_person.people[0]
 	assert(companion is Node3D and companion.limbs.size() == 2)
-	assert(companion.torso.mesh is CylinderMesh and companion.torso.scale.z > 0.1)
+	assert(companion.torso.mesh is ArrayMesh and companion.torso.scale.z > 0.1)
 	assert(scene.solo_weather_layer.layer == 11)
+	assert(Sfx._streams.has("rim_creak") and Sfx.DUNK_HEY != null)
+	Sfx.dunk_exclamation()
+	assert(Sfx._vpool.back().stream == Sfx.DUNK_HEY and Sfx._vpool.back().bus == "Voice")
 	# Outdoor dribbles remain on the normal dry SFX pool.
 	Sfx.dribble_thud(not scene.outdoor)
 	assert(AudioServer.get_bus_index(Sfx.GYM_BUS) == -1)
@@ -554,7 +557,7 @@ func _ready() -> void:
 	indoor.npcs[0]["state"] = "rebound"
 	indoor.npcs[0]["pos"] = Vector2(350, 0)
 	indoor.player_pos = Vector2(0, 0)
-	indoor.ball_pos = Vector2(370, 0)
+	indoor.ball_pos = Vector2(365, 0)
 	indoor.ball_h = 4.0
 	indoor.ball_live = true
 	indoor.solo_loose = true
@@ -567,7 +570,13 @@ func _ready() -> void:
 	assert(indoor.ball_pos == pickup_start)
 	indoor._update_npcs(0.35)
 	indoor.first_person.sync()
-	assert(indoor.first_person.people[0].torso.position.y < 1.15)
+	assert(indoor.first_person.people[0].torso.position.y < 1.00)
+	var helper_model = indoor.first_person.people[0]
+	for limb in helper_model.limbs:
+		assert(absf(limb["upper"].scale.y / 0.54 - 0.34) < 0.001)
+		assert(absf(limb["forearm"].scale.y / 0.54 - 0.31) < 0.001)
+		assert(absf(limb["thigh"].scale.y / 0.54 - 0.43) < 0.001)
+		assert(absf(limb["shin"].scale.y / 0.54 - 0.43) < 0.001)
 	var helper: Node3D = indoor.first_person.people[0]
 	indoor_camera.position = helper.global_position + Vector3(2.2, 1.5, 2.2)
 	indoor_camera.look_at(helper.global_position + Vector3(0, 0.8, 0), Vector3.UP)

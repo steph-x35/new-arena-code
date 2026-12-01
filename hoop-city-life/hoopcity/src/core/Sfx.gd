@@ -5,6 +5,7 @@ extends Node
 
 const SFX_DIR := "res://assets/sfx/"
 const POOL_SIZE := 18
+const DUNK_HEY := preload("res://assets/sfx/user/dunk-hey.mp3")
 const USER_HORN := preload("res://assets/sfx/user/nba-horn.mp3")
 const DEFENSE_CHANTS := [preload("res://assets/sfx/user/defense-chant.mp3"), preload("res://assets/sfx/user/defense-nba.mp3")]
 
@@ -13,7 +14,7 @@ const DEFENSE_CHANTS := [preload("res://assets/sfx/user/defense-chant.mp3"), pre
 const SFX_NAMES := [
 	"backboard", "beep", "block", "body", "bounce1", "bounce2", "bounce3",
 	"buzzer", "crossover", "crowd_amb",
-	"defeat", "dunk", "go", "music_loop", "rim",
+	"defeat", "dunk", "go", "music_loop", "rim", "rim_creak",
 	"shot_release", "squeak1", "squeak2", "squeak3", "steal", "swish", "traffic_loop", "ui_tap",
 	"victory", "whistle", "whistle_short", "music_jazz", "music_lounge", "music_jazz2", "court_amb", "music_rhythm",
 	"rain_loop", "crowd_whistle", "crowd_cheer", "crowd_cheer2", "crowd_ooh",
@@ -435,6 +436,15 @@ func squeak(gym_echo := false) -> void:
 
 ## On-court shout from a team-mate ("defense", "ball", ...). Loaded only when
 ## the voice clips exist; a silent no-op otherwise (solo courts never call it).
+func dunk_exclamation() -> void:
+	# The supplied short NBA-style voice stays on the Voice volume bus.
+	var p: AudioStreamPlayer = _vpool.pop_front()
+	_vpool.append(p)
+	p.stream = DUNK_HEY
+	p.volume_db = -7.0
+	p.pitch_scale = randf_range(0.97, 1.03)
+	p.play()
+
 func voice(id: String, volume_db := 0.0) -> void:
 	_play_impl(_vpool, "voice_" + id, volume_db, randf_range(0.90, 1.04))
 	# dip the crowd bed so the shout reads clearly over the arena

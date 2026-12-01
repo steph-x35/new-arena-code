@@ -24,3 +24,6 @@
 - **music_rhythm.wav** — musica ritmica SOLO del court indoor:
   "Basketball Highlights" di Vaitsez (Pixabay #582767), licenza Pixabay
   Content (uso libero anche commerciale), convertita mono 44.1 kHz.
+
+- **rim_creak.wav** — effetto metallico sintetizzato per la prova.
+- **user/dunk-hey.mp3** — file fornito dall’utente via Google Drive (freesound_community-hey-42237.mp3).

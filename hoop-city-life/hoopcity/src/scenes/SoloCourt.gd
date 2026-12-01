@@ -522,7 +522,9 @@ func _update_npcs(delta: float) -> void:
 				var goal: Vector2 = RIM + Vector2(-90.0, 65.0)
 				if solo_loose and ball_live and _pick_ok and floor_pickup_delay <= 0.0 and dunk_phase == "":
 					goal = ball_pos
-					if Vector2(n["pos"]).distance_to(goal) < 65.0 and ball_h < 90.0:
+					var pickup_distance: float = 18.0 if first_person_on else 65.0
+					var pickup_height: float = 28.0 if first_person_on else 90.0
+					if Vector2(n["pos"]).distance_to(goal) < pickup_distance and ball_h < pickup_height:
 						if first_person_on:
 							n["state"] = "rebound_pickup"
 							n["pickup_t"] = 0.0
@@ -535,7 +537,7 @@ func _update_npcs(delta: float) -> void:
 						_recall_ball()
 						goal = RIM + Vector2(-90.0, 65.0)
 				var toward: Vector2 = goal - n["pos"]
-				if toward.length() > (20.0 if solo_loose else 45.0):
+				if toward.length() > (12.0 if solo_loose and first_person_on else (20.0 if solo_loose else 45.0)):
 					n["moving"] = true
 					if absf(toward.x) > 1.0: n["face"] = signf(toward.x)
 					n["pos"] += toward.normalized() * minf(220.0 * delta, toward.length())
@@ -938,6 +940,8 @@ func _process(delta: float) -> void:
 				if not pregame_warmup and stat_hangs % 25 == 0:
 					Events.toast.emit("%d appese al ferro in carriera!" % stat_hangs)
 				Sfx.play("rim", -6.0, 0.72)
+				if first_person_on:
+					Sfx.play("rim_creak", -9.0, randf_range(0.96, 1.04))
 				Sfx.haptic(45)
 			else:
 				dunk_phase = "drop"
@@ -1391,6 +1395,8 @@ func _start_dunk() -> void:
 	# court is the same windmill as in the arena.
 	dunk_style = DunkStyle.pick()
 	dunk_rise_t = DunkStyle.rise_time(dunk_style)
+	if first_person_on and randf() < 0.28:
+		Sfx.dunk_exclamation()
 
 func _dunk_throw() -> void:
 	attempts += 1
