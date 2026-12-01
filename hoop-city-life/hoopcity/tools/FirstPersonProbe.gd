@@ -107,11 +107,20 @@ func _ready() -> void:
 	scene.dribble_t = PI / (2.0 * 1.15)
 	scene.first_person.sync()
 	assert(scene.first_person.hand_ball.position.z > -1.5)
-	assert(scene.first_person.hand_ball.position.x > 0.60)
+	assert(scene.first_person.hand_ball.position.x > 0.45)
 	scene.hand_left = true
 	scene.first_person.sync()
-	assert(scene.first_person.hand_ball.position.x < -0.60)
+	assert(scene.first_person.hand_ball.position.x < -0.45)
 	scene.hand_left = false
+	scene.first_person.sync()
+	# No ball: both arms hang at the sides, and a soft body shadow remains.
+	scene.solo_loose = true
+	scene.first_person.sync()
+	assert(not scene.first_person.hand_ball.visible)
+	assert(scene.first_person.arms[0]["smooth"].visible and scene.first_person.arms[1]["smooth"].visible)
+	assert(scene.first_person.arms[0]["palm"].position.y < -1.1)
+	assert(scene.first_person.player_shadow.visible)
+	scene.solo_loose = false
 	scene.first_person.sync()
 	# Crossover switches visible hands and moves independently of the palm.
 	assert(scene.first_person.arms[1]["palm"].visible and not scene.first_person.arms[0]["palm"].visible)
@@ -128,7 +137,7 @@ func _ready() -> void:
 	assert(scene.first_person.hand_ball.position.distance_to(scene.first_person.arms[0]["palm"].position) > 0.4)
 	scene.trick_t = 0.02
 	scene.first_person.sync()
-	assert(scene.first_person.hand_ball.position.x < -0.5)
+	assert(scene.first_person.hand_ball.position.x < -0.4)
 	# Switch back and non-switching stepback both use the correct hand.
 	scene.hand_left = false
 	scene.trick_t = 0.02
@@ -137,7 +146,7 @@ func _ready() -> void:
 	scene.trick_kind = "stepback"
 	scene.trick_t = 0.4
 	scene.first_person.sync()
-	assert(scene.first_person.hand_ball.position.x > 0.60)
+	assert(scene.first_person.hand_ball.position.x > 0.45)
 	scene.trick_t = 0.0
 	scene.first_person.sync()
 	assert(scene._first_person_target() == scene.RIM)

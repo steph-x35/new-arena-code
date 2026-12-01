@@ -10,6 +10,7 @@ var legs: Array[Dictionary] = []
 var ball: MeshInstance3D
 var hand_ball: MeshInstance3D
 var ball_shadow: MeshInstance3D
+var player_shadow: MeshInstance3D
 var people: Array[Node3D] = []
 var npc_viewports: Array[SubViewport] = []
 var npc_drawers: Array[Node2D] = []
@@ -160,6 +161,7 @@ func setup(source: Node2D, outdoor: bool) -> void:
 	ball_shadow.mesh = shadow_mesh
 	ball_shadow.visible = false
 	world.add_child(ball_shadow)
+	player_shadow = _soft_shadow(world)
 	# Two articulated arms are driven from the ball/shot/dunk state each frame.
 	var skin: Color = Game.skin_color()
 	_make_player_body(skin)
@@ -754,6 +756,29 @@ func _segment(mesh: MeshInstance3D, a: Vector3, b: Vector3, radius: float) -> vo
 		mesh.basis = Basis.looking_at(direction, Vector3.UP if absf(direction.y) < 0.99 else Vector3.FORWARD)
 		mesh.scale = Vector3(radius, radius, maxf(distance, 0.001))
 
+func _soft_shadow(parent: Node3D) -> MeshInstance3D:
+	# A soft, cheap contact shadow, independent of mobile GPU shadow maps.
+	var image := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			var d := Vector2((x - 31.5) / 31.5, (y - 31.5) / 31.5).length()
+			var alpha: float = pow(maxf(1.0 - d, 0.0), 2.0) * 0.42
+			image.set_pixel(x, y, Color(0.015, 0.02, 0.025, alpha))
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = ImageTexture.create_from_image(image)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.20, 1.65)
+	quad.material = material
+	var result := MeshInstance3D.new()
+	result.name = "PlayerSoftShadow"
+	result.mesh = quad
+	result.rotation.x = -PI * 0.5
+	parent.add_child(result)
+	return result
+
 func _make_player_body(skin: Color) -> void:
 	# Simple continuous body in the player's outfit, anchored below the eyes.
 	var colours: Dictionary = Avatar.colours(true)
@@ -765,14 +790,17 @@ func _make_player_body(skin: Color) -> void:
 	for side in [-1.0, 1.0]:
 		var sleeve := _sphere(lower_body, 1.0, colours["jersey"])
 		sleeve.position = Vector3(side * 0.31, -0.62, 0.04)
-		sleeve.scale = Vector3(0.14, 0.15, 0.14)
+		sleeve.scale = Vector3(0.105, 0.11, 0.105)
 		var shorts := _sphere(lower_body, 1.0, colours["shorts"])
 		var shin := _sphere(lower_body, 1.0, skin)
 		var shoe := _sphere(lower_body, 1.0, colours["shoes"])
 		shoe.name = "LeftShoe" if side < 0.0 else "RightShoe"
-		var sole := _sphere(shoe, 1.0, Color(0.88, 0.89, 0.90))
-		sole.position = Vector3(0, -0.65, 0)
-		sole.scale = Vector3(0.92, 0.28, 0.94)
+		# Dark outsole and laces give the foot a sneaker silhouette.
+		var sole := _sphere(shoe, 1.0, Color(0.22, 0.23, 0.26))
+		sole.position = Vector3(0, -0.60, 0)
+		sole.scale = Vector3(0.98, 0.25, 0.98)
+		for j in 3:
+			var lace := _box(shoe, Vector3(0, 0.88, -0.26 + j * 0.24), Vector3(1.0, 0.09, 0.09), Color(0.72, 0.74, 0.76))
 		legs.append({"side": side, "shorts": shorts, "shin": shin, "shoe": shoe})
 
 func _update_player_legs() -> void:
@@ -786,10 +814,10 @@ func _update_player_legs() -> void:
 		var hip := Vector3(side * 0.17, -0.94, 0.04)
 		var knee := Vector3(side * 0.17, lerpf(-0.94, ground_y, 0.48), -0.01 - step * 0.08)
 		var ankle := Vector3(side * 0.17, foot_y + 0.08, -0.03 - step * 0.20)
-		_limb(leg["shorts"], hip, knee, 0.14)
-		_limb(leg["shin"], knee, ankle, 0.085)
+		_limb(leg["shorts"], hip, knee, 0.105)
+		_limb(leg["shin"], knee, ankle, 0.075)
 		leg["shoe"].position = Vector3(ankle.x, foot_y, ankle.z - 0.09)
-		leg["shoe"].scale = Vector3(0.105, 0.075, 0.20)
+		leg["shoe"].scale = Vector3(0.095, 0.065, 0.18)
 
 func _limb(mesh: MeshInstance3D, a: Vector3, b: Vector3, radius: float) -> void:
 	# Sphere meshes are elongated into softly rounded segments along local Z.
@@ -989,26 +1017,31 @@ func sync() -> void:
 	elif dunk_drop:
 		var fall: float = clampf(court.dunk_ball_t * 1.7, 0.0, 1.0)
 		ball.position = Vector3(0, lerpf(Court.RIM_HEIGHT * SCALE, 0.125, fall * fall), -court.RIM.x * SCALE)
-	ball_shadow.visible = ball.visible
-	if ball.visible:
-		ball_shadow.position = Vector3(ball.position.x, 0.052, ball.position.z)
-		var shadow_size: float = clampf(1.0 - ball.position.y * 0.16, 0.35, 1.0)
+	ball_shadow.visible = ball.visible or hand_ball.visible
+	if ball_shadow.visible:
+		var shadow_ball: Vector3 = ball.global_position if ball.visible else hand_ball.global_position
+		ball_shadow.position = Vector3(shadow_ball.x, 0.058, shadow_ball.z)
+		var shadow_size: float = clampf(1.0 - shadow_ball.y * 0.16, 0.35, 1.0)
 		ball_shadow.scale = Vector3(shadow_size, 1.0, shadow_size)
+	player_shadow.position = Vector3(p.y * SCALE, 0.059, -p.x * SCALE)
+	player_shadow.rotation.z = atan2(-view_direction.x, -view_direction.z)
+	var shadow_spread: float = clampf(1.0 - lift * 0.20, 0.55, 1.0)
+	player_shadow.scale = Vector3(shadow_spread, shadow_spread, 1.0)
 
 	var side: float = -1.0 if court.hand_left else 1.0
 	# Exact same phase and cadence as Avatar.DRIBBLE in the 2D court.
 	var bounce: float = absf(sin(court.dribble_t * 1.15))
-	var ball_x: float = side * 0.62
+	var ball_x: float = side * 0.48
 	var dribble_side: float = side
 	var switching: bool = court.trick_t > 0.0 and court.trick_kind in ["hand_switch", "crossover", "behind", "spin", "dropstep"]
 	if switching:
 		var duration: float = 0.80 if court.trick_kind == "spin" else 0.45
 		var trick_progress: float = clampf(1.0 - court.trick_t / duration, 0.0, 1.0)
-		ball_x = lerpf(-side * 0.62, side * 0.62, smoothstep(0.0, 1.0, trick_progress))
+		ball_x = lerpf(-side * 0.48, side * 0.48, smoothstep(0.0, 1.0, trick_progress))
 		# Ball crosses independently, hitting the floor halfway between hands.
 		bounce = absf(cos(trick_progress * PI))
 		dribble_side = -side if trick_progress < 0.5 else side
-	var hold_position := Vector3(ball_x, -1.48 + 0.78 * bounce, -1.90 + 0.55 * bounce)
+	var hold_position := Vector3(ball_x, -1.48 + 0.78 * bounce, -1.25 + 0.37 * bounce)
 	if court.charging and court.layup_left <= 0.0:
 		# Gather at the strong side, then lift to the set point by the face.
 		var load: float = clampf(court.charge / maxf(court.ideal * 0.85, 0.20), 0.0, 1.0)
@@ -1052,9 +1085,8 @@ func sync() -> void:
 		var arm_side: float = arm["side"]
 		var strong: bool = arm_side == shooting_side
 		var single_hand: bool = not (is_jump_shot or layup_active or court.charging or court.pump_t > 0.0 or court.dunk_phase != "")
-		var show_arm: bool = not single_hand or arm_side == dribble_side
-		if court.has_method("local_has_ball") and not court.local_has_ball():
-			show_arm = false
+		var empty_hands: bool = body_locked and not hand_ball.visible
+		var show_arm: bool = empty_hands or not single_hand or arm_side == dribble_side
 		if dunk_active and not dunk_both:
 			show_arm = arm_side == side
 		for key in ["upper", "forearm", "elbow", "wrist"]:
@@ -1063,6 +1095,8 @@ func sync() -> void:
 		arm["palm"].visible = show_arm
 		var shoulder := Vector3(arm_side * 0.31, -0.62, 0.04) if body_locked else Vector3(arm_side * 0.50, -0.88, -0.48)
 		var rest := Vector3(arm_side * 0.42, -1.04, -0.95)
+		if empty_hands:
+			rest = Vector3(arm_side * 0.39, -1.20, -0.12 + sin(stride_phase + (PI if arm_side > 0.0 else 0.0)) * 0.12 * stride_amount)
 		var palm_target := rest
 		var wrist_angle := 0.0
 		if is_jump_shot:
@@ -1093,12 +1127,17 @@ func sync() -> void:
 				palm_target = hold_position + (Vector3(arm_side * 0.14, -0.02, 0.04) if dunk_both else Vector3(0.0, -0.12, 0.04))
 			elif dribble_side == arm_side:
 				# Stay on the active side as the ball travels on its own.
-				var hand_x: float = arm_side * 0.62 if switching else ball_x
-				palm_target = Vector3(hand_x, maxf(hold_position.y + 0.16, -0.90), lerpf(-1.05, hold_position.z + 0.10, smoothstep(0.45, 1.0, bounce)))
+				var hand_x: float = arm_side * 0.48 if switching else ball_x
+				palm_target = Vector3(hand_x, maxf(hold_position.y + 0.17, -1.06), lerpf(-0.52, hold_position.z + 0.10, smoothstep(0.35, 1.0, bounce)))
 		elif court.dunk_phase == "hang":
 			var grip: Vector3 = camera.to_local(rim_pivot.to_global(net_rim - rim_pivot.position + Vector3(arm_side * 0.16, 0.02, 0.17)))
 			palm_target = grip
 		var elbow: Vector3 = shoulder.lerp(palm_target, 0.50) + Vector3(arm_side * 0.08, -0.12, 0.10)
+		if body_locked and not empty_hands:
+			# Bend outward and back at the elbow, with a subtle dribble flex.
+			elbow = shoulder.lerp(palm_target, 0.46) + Vector3(arm_side * 0.20, -0.18 + 0.06 * bounce, 0.22)
+		elif empty_hands:
+			elbow = shoulder.lerp(palm_target, 0.54) + Vector3(arm_side * 0.05, 0.0, 0.04)
 		_limb(arm["upper"], shoulder, elbow, 0.105)
 		_limb(arm["forearm"], elbow, palm_target, 0.085)
 		arm["elbow"].position = elbow
