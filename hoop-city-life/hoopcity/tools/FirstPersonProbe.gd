@@ -590,6 +590,10 @@ func _ready() -> void:
 	assert(fp.training_dummy.visible)
 	indoor._cone_action()
 	assert(not fp.held_dummy and absf(fp.training_dummy.global_position.y - 0.04) < 0.001)
+	fp.camera.position = fp.training_dummy.global_position + Vector3(0, 1.5, 3.1)
+	fp.camera.look_at(fp.training_dummy.global_position + Vector3(0, 1.1, 0), Vector3.UP)
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/training-defender.png")
 	# The player can pick up and put away the same placed mannequin.
 	assert(fp.near_training_dummy())
 	var dummy_center := Vector2(-fp.training_dummy.global_position.z / fp.SCALE, fp.training_dummy.global_position.x / fp.SCALE)

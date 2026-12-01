@@ -288,7 +288,8 @@ func _make_training_equipment(world: Node3D, width: float, length: float) -> voi
 
 func _make_training_dummy(world: Node3D) -> void:
 	# Inspired by real basketball defender dummies: weighted base, support
-	# pole, padded human-shaped target and raised arms (Franklin Sports 92128X).
+	# pole, padded human-shaped target and raised arms; visual inspiration:
+	# https://franklinsports.com/basketball-blocking-defender
 	training_dummy = Node3D.new()
 	training_dummy.name = "TrainingDefender"
 	training_dummy.set_meta("stored", true)
