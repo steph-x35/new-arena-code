@@ -1884,7 +1884,10 @@ func _collide_rim() -> void:
 				ball_pos = RIM + nrm * (RIM_HALF + 12.0)
 				ball_vel = ball_vel.bounce(nrm) * 0.5
 			net_wobble = maxf(net_wobble, 0.85)
-			Sfx.play("rim", -5.0)
+			# Only a missed shot that physically hits the outdoor ring receives
+			# the supplied sample. The existing indoor and scoring sounds stay.
+			var rim_sound := "outdoor_rim_miss" if outdoor and not shot_made and not scored_this_shot else "rim"
+			Sfx.play(rim_sound, -5.0)
 			if court_art != null:
 				court_art.net_bump(1, 0.85)
 				if court_art.has_method("rim_fx"):

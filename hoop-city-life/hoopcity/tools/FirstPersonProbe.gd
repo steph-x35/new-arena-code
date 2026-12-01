@@ -397,6 +397,7 @@ func _ready() -> void:
 	scene.ball_pos = Vector2(-450, 25)
 	assert(scene._first_person_target() == scene.ball_pos)
 	# Contact with visible iron produces a small continuous upward rebound.
+	scene.scored_this_shot = false
 	scene.shot_made = false
 	scene.ball_ghost_rim = false
 	scene.through_rim = false
@@ -414,6 +415,41 @@ func _ready() -> void:
 	assert(scene.ball_pos.distance_to(before_iron) < 3.0)
 	assert(scene.ball_vh > 0.0 and scene.ball_vel.x < 0.0)
 	assert(not scene.through_rim)
+	assert(Sfx._streams.has("outdoor_rim_miss"))
+	assert(Sfx._pool.back().stream == Sfx._streams["outdoor_rim_miss"] and Sfx._pool.back().bus == "SFX")
+	# 2D outdoor, indoor, made attempts, swishes and airballs each choose
+	# the correct stream. They all use the real rim-collision routine.
+	for test_case in [
+		{"outdoor": true, "made": false, "distance": 48.0, "sound": "outdoor_rim_miss"},
+		{"outdoor": false, "made": false, "distance": 48.0, "sound": "rim"},
+		{"outdoor": true, "made": true, "distance": 48.0, "sound": "rim"},
+		{"outdoor": true, "made": true, "distance": 0.0, "sound": "swish"},
+	]:
+		scene.first_person_on = false
+		scene.outdoor = test_case["outdoor"]
+		scene.shot_made = test_case["made"]
+		scene.scored_this_shot = false
+		scene.ball_ghost_rim = false
+		scene.through_rim = false
+		scene.prev_pos = scene.RIM + Vector2(test_case["distance"], 0)
+		scene.ball_pos = scene.prev_pos
+		scene.prev_h = scene.RIM_HEIGHT + 1.0
+		scene.ball_h = scene.RIM_HEIGHT - 1.0
+		scene.ball_vel = Vector2(140, 0)
+		scene.ball_vh = -240.0
+		scene._collide_rim()
+		assert(Sfx._pool.back().stream == Sfx._streams[test_case["sound"]])
+	var last_audio: AudioStreamPlayer = Sfx._pool.back()
+	scene.outdoor = true
+	scene.shot_made = false
+	scene.prev_pos = scene.RIM + Vector2(150, 0)
+	scene.ball_pos = scene.prev_pos
+	scene.prev_h = scene.RIM_HEIGHT + 1.0
+	scene.ball_h = scene.RIM_HEIGHT - 1.0
+	scene.ball_vh = -240.0
+	scene._collide_rim()
+	assert(Sfx._pool.back() == last_audio) # airball: no collision or sound
+	scene.first_person_on = true
 	# Backboard contact reflects only inside its visible width.
 	scene.layup_bank = false
 	scene.ball_pos = scene.RIM + Vector2(43, 0)
