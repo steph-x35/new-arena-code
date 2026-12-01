@@ -20,6 +20,30 @@ func _ready() -> void:
 		await get_tree().process_frame
 	assert(scene.first_person_on and scene.first_person.visible)
 	assert(scene.first_person.camera.current)
+	# Two reusable cones: take one, carry it in the off hand, let it fall,
+	# recover it from the floor, and never take both at once.
+	var fp = scene.first_person
+	assert(fp.training_cones.size() == 2 and fp.held_cone == null)
+	var saved_player: Vector2 = scene.player_pos
+	scene.player_pos = Vector2(-fp.locker_pos.z / fp.SCALE, fp.locker_pos.x / fp.SCALE)
+	fp.sync()
+	scene._update_cone_button()
+	assert(scene.cone_button.visible and scene.cone_button.text.contains("CONE"))
+	scene._cone_action()
+	assert(fp.held_cone == fp.training_cones[0] and fp.held_cone.freeze)
+	fp.sync()
+	var released: RigidBody3D = fp.held_cone
+	assert(released.global_position.y > 0.3)
+	scene._cone_action()
+	assert(fp.held_cone == null and not released.freeze)
+	await get_tree().create_timer(1.5).timeout
+	assert(released.global_position.y > 0.12 and released.global_position.y < 0.35)
+	assert(fp._nearby_training_cone() == released)
+	scene._cone_action()
+	assert(fp.held_cone == released)
+	scene._cone_action()
+	scene.player_pos = saved_player
+	fp.sync()
 	assert(scene.first_person._render_size_for(Vector2i(1920, 1080), false, false) == Vector2i(1920, 1080))
 	assert(scene.first_person._render_size_for(Vector2i(2400, 1080), false, true) == Vector2i(1600, 720))
 	assert(scene.first_person._render_size_for(Vector2i(1920, 1080), true, false) == Vector2i(960, 540))
@@ -130,16 +154,16 @@ func _ready() -> void:
 	scene.solo_loose = false
 	scene.first_person.sync()
 	# Crossover switches visible hands and moves independently of the palm.
-	assert(scene.first_person.arms[1]["palm"].visible and not scene.first_person.arms[0]["palm"].visible)
+	assert(scene.first_person.arms[1]["palm"].visible and scene.first_person.arms[0]["palm"].visible)
 	scene.trick_kind = "hand_switch"
 	scene.hand_left = true
 	scene.trick_t = 0.40
 	scene.first_person.sync()
-	assert(scene.first_person.arms[1]["palm"].visible and not scene.first_person.arms[0]["palm"].visible)
+	assert(scene.first_person.arms[1]["palm"].visible and scene.first_person.arms[0]["palm"].visible)
 	assert(scene.first_person.hand_ball.position.x > 0.3)
 	scene.trick_t = 0.225
 	scene.first_person.sync()
-	assert(scene.first_person.arms[0]["palm"].visible and not scene.first_person.arms[1]["palm"].visible)
+	assert(scene.first_person.arms[0]["palm"].visible and scene.first_person.arms[1]["palm"].visible)
 	assert(absf(scene.first_person.hand_ball.position.x) < 0.03)
 	assert(scene.first_person.hand_ball.position.distance_to(scene.first_person.arms[0]["palm"].position) > 0.4)
 	scene.trick_t = 0.02
@@ -149,7 +173,7 @@ func _ready() -> void:
 	scene.hand_left = false
 	scene.trick_t = 0.02
 	scene.first_person.sync()
-	assert(scene.first_person.arms[1]["palm"].visible and not scene.first_person.arms[0]["palm"].visible)
+	assert(scene.first_person.arms[1]["palm"].visible and scene.first_person.arms[0]["palm"].visible)
 	scene.trick_kind = "stepback"
 	scene.trick_t = 0.4
 	scene.first_person.sync()

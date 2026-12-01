@@ -22,8 +22,8 @@ func setup(look: Dictionary) -> void:
 	hips = _part(shorts, Vector3(0.185, 0.16, 0.125), Vector3(0, 0.95, 0))
 	head = Node3D.new()
 	add_child(head)
-	head.position = Vector3(0, 1.57, 0)
-	_part(skin, Vector3(0.10, 0.11, 0.10), Vector3(0, -0.12, 0), head)
+	head.position = Vector3(0, 1.72, 0)
+	_part(skin, Vector3(0.075, 0.115, 0.075), Vector3(0, -0.16, 0), head)
 	_part(skin, Vector3(0.125, 0.155, 0.112), Vector3(0, 0.02, 0), head)
 	_part(hair, Vector3(0.122, 0.065, 0.105), Vector3(0, 0.145, 0.015), head)
 	_part(skin.lightened(0.02), Vector3(0.025, 0.037, 0.025), Vector3(0, 0.008, -0.112), head)
@@ -190,7 +190,7 @@ func update_pose(npc: Dictionary, player: Vector2, ball_pos: Vector2, ball_h: fl
 	var lean: float = gather * 0.52
 	torso.position = Vector3(0, 1.22 - lean, -gather * 0.16)
 	torso.rotation.x = -gather * 0.48
-	head.position = Vector3(0, 1.57 - lean, -gather * 0.20)
+	head.position = Vector3(0, 1.72 - lean, -gather * 0.20)
 	head.rotation.x = -gather * 0.20
 	hips.position.y = 0.95 - gather * 0.31
 	for limb in limbs:

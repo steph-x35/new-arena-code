@@ -130,6 +130,7 @@ var hc_expanded := false   # quadratino -> tap -> bottone pieno -> tap -> parte
 # street-court bystanders who shoot at the left hoop, so the park feels alive
 var npcs: Array = []
 var talk_button: Button
+var cone_button: Button
 var talk_index := -1
 var talking := false
 var rebound_helper := -1
@@ -235,6 +236,15 @@ func _build_hud() -> void:
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(root)
+
+	cone_button = Button.new()
+	cone_button.custom_minimum_size = Vector2(200, 48)
+	cone_button.size = Vector2(200, 48)
+	cone_button.focus_mode = Control.FOCUS_NONE
+	cone_button.add_theme_font_size_override("font_size", 20)
+	cone_button.visible = false
+	cone_button.pressed.connect(_cone_action)
+	root.add_child(cone_button)
 
 	joystick = VirtualJoystick.new()
 	joystick.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -640,6 +650,25 @@ func _update_talk_button() -> void:
 			var point: Vector2 = get_viewport().get_canvas_transform() * (_screen(npcs[talk_index]["pos"]) + Vector2(0, -95))
 			talk_button.position = point - Vector2(30, 42)
 
+func _update_cone_button() -> void:
+	if cone_button == null:
+		return
+	cone_button.visible = first_person_on and first_person != null and not talking and first_person._nearby_training_cone() != null
+	if not cone_button.visible:
+		return
+	if talk_button != null:
+		talk_button.visible = false
+	var desktop: bool = first_person._desktop_mouse()
+	var action: String = ("LASCIA CONO" if Loc.lang == "it" else "DROP CONE") if first_person.held_cone != null else ("PRENDI CONO" if Loc.lang == "it" else "TAKE CONE")
+	cone_button.text = ("F  ·  " if desktop else "") + action
+	var screen_size: Vector2 = get_viewport().get_visible_rect().size
+	cone_button.position = Vector2((screen_size.x - cone_button.size.x) * 0.5, screen_size.y - 130.0)
+
+func _cone_action() -> void:
+	if first_person_on and first_person != null and not talking:
+		first_person.training_action()
+		_update_cone_button()
+
 func _talk_to_nearby() -> void:
 	if talk_index < 0 or talk_index >= npcs.size(): return
 	var which := talk_index
@@ -793,6 +822,7 @@ func _process(delta: float) -> void:
 			cam.zoom = cam.zoom.lerp(Vector2.ONE * CAM_ZOOM * 1.45, clampf(delta * 4.0, 0.0, 1.0))
 	_update_npcs(delta)
 	_update_talk_button()
+	_update_cone_button()
 	if stop_helper_button != null: stop_helper_button.visible = rebound_helper >= 0 and not talking
 	if outdoor:
 		# Fade the whole park with the day/night cycle, like the city street.
@@ -1155,6 +1185,10 @@ var _last_touch_ms := -100000
 
 func _input(e: InputEvent) -> void:
 	if first_person_on:
+		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F and not talking and cone_button != null and cone_button.visible and first_person._desktop_mouse():
+			_cone_action()
+			get_viewport().set_input_as_handled()
+			return
 		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_E and not talking and talk_button != null and talk_button.visible and first_person._desktop_mouse():
 			_talk_to_nearby()
 			get_viewport().set_input_as_handled()

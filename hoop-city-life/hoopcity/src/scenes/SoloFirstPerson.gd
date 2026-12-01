@@ -46,6 +46,10 @@ var free_initialized := false
 var previous_assisted := false
 var look_touch := -1
 var mouse_captured := false
+var training_cones: Array[RigidBody3D] = []
+var held_cone: RigidBody3D
+var locker_pos := Vector3.ZERO
+
 
 func setup(source: Node2D, outdoor: bool) -> void:
 	court = source
@@ -207,7 +211,86 @@ func setup(source: Node2D, outdoor: bool) -> void:
 		_ball_seams(npc_ball)
 		npc_ball.visible = false
 		npc_balls.append(npc_ball)
+	if court.has_method("_talk_to_nearby") and not court.pregame_warmup:
+		_make_training_equipment(world, width, length)
 	_update_lighting()
+
+func _make_training_equipment(world: Node3D, width: float, length: float) -> void:
+	# The locker is reachable from inside the playing area in both courts.
+	locker_pos = Vector3(width * 0.5 - 0.65, 0, length * 0.22)
+	_box(world, locker_pos + Vector3(0, 0.62, 0), Vector3(0.85, 1.24, 0.48), Color(0.20, 0.24, 0.27))
+	_box(world, locker_pos + Vector3(-0.01, 0.63, -0.25), Vector3(0.72, 1.08, 0.025), Color(0.35, 0.39, 0.40))
+	for y in [0.89, 0.96, 1.03]:
+		_box(world, locker_pos + Vector3(0, y, -0.27), Vector3(0.33, 0.015, 0.015), Color(0.13, 0.16, 0.17))
+	# Only these objects use this hidden collision floor; normal court gameplay
+	# remains in the original 2D simulation.
+	var floor_body := StaticBody3D.new()
+	world.add_child(floor_body)
+	var floor_shape := CollisionShape3D.new()
+	var floor_box := BoxShape3D.new()
+	floor_box.size = Vector3(width + 8.0, 0.1, length + 8.0)
+	floor_shape.shape = floor_box
+	floor_shape.position.y = -0.01
+	floor_body.add_child(floor_shape)
+	for i in 2:
+		var cone := RigidBody3D.new()
+		cone.name = "TrainingCone%d" % i
+		cone.mass = 0.45
+		cone.continuous_cd = true
+		cone.freeze = true
+		cone.set_meta("stored", true)
+		world.add_child(cone)
+		cone.position = locker_pos + Vector3(-0.20 + i * 0.40, 1.42, 0)
+		var collision := CollisionShape3D.new()
+		var shape := CylinderShape3D.new()
+		shape.radius = 0.14
+		shape.height = 0.38
+		collision.shape = shape
+		cone.add_child(collision)
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.008
+		mesh.bottom_radius = 0.13
+		mesh.height = 0.34
+		mesh.radial_segments = 24
+		var cone_visual := MeshInstance3D.new()
+		cone_visual.mesh = mesh
+		cone_visual.material_override = _material(Color(1.0, 0.33, 0.025))
+		cone_visual.position.y = 0.02
+		cone.add_child(cone_visual)
+		_box(cone, Vector3(0, -0.16, 0), Vector3(0.28, 0.045, 0.28), Color(0.95, 0.27, 0.02))
+		training_cones.append(cone)
+
+func _nearby_training_cone() -> RigidBody3D:
+	if held_cone != null:
+		return held_cone
+	var player := Vector3(court.player_pos.y * SCALE, 0, -court.player_pos.x * SCALE)
+	var best: RigidBody3D
+	var nearest := 1.45
+	for cone in training_cones:
+		var location: Vector3 = locker_pos if bool(cone.get_meta("stored", false)) else cone.global_position
+		var distance := Vector2(player.x - location.x, player.z - location.z).length()
+		if distance < nearest:
+			nearest = distance
+			best = cone
+	return best
+
+func training_action() -> void:
+	var cone := _nearby_training_cone()
+	if cone == null:
+		return
+	if held_cone != null:
+		# Release from the hand with gravity and mild spin, not a scripted snap.
+		cone.freeze = false
+		cone.linear_velocity = Vector3.ZERO
+		cone.angular_velocity = Vector3(0.2, 0.0, 0.12)
+		cone.sleeping = false
+		held_cone = null
+	else:
+		cone.freeze = true
+		cone.linear_velocity = Vector3.ZERO
+		cone.angular_velocity = Vector3.ZERO
+		cone.set_meta("stored", false)
+		held_cone = cone
 
 # Native window resolution up to a sensible cap; the existing optional
 # low-performance setting deliberately keeps a lighter target.
@@ -1100,7 +1183,7 @@ func sync() -> void:
 		var strong: bool = arm_side == shooting_side
 		var single_hand: bool = not (is_jump_shot or layup_active or court.charging or court.pump_t > 0.0 or court.dunk_phase != "")
 		var empty_hands: bool = body_locked and not hand_ball.visible
-		var show_arm: bool = empty_hands or not single_hand or arm_side == dribble_side
+		var show_arm: bool = body_locked or not single_hand or arm_side == dribble_side
 		if dunk_active and not dunk_both:
 			show_arm = arm_side == side
 		for key in ["upper", "forearm", "elbow", "wrist"]:
@@ -1109,7 +1192,7 @@ func sync() -> void:
 		arm["palm"].visible = show_arm
 		var shoulder := Vector3(arm_side * 0.31, -0.62, 0.04) if body_locked else Vector3(arm_side * 0.50, -0.88, -0.48)
 		var rest := Vector3(arm_side * 0.42, -1.04, -0.95)
-		if empty_hands:
+		if body_locked and (empty_hands or arm_side != dribble_side):
 			rest = Vector3(arm_side * 0.39, -1.20, -0.12 + sin(stride_phase + (PI if arm_side > 0.0 else 0.0)) * 0.12 * stride_amount)
 		var palm_target := rest
 		var wrist_angle := 0.0
@@ -1146,6 +1229,10 @@ func sync() -> void:
 		elif court.dunk_phase == "hang":
 			var grip: Vector3 = camera.to_local(rim_pivot.to_global(net_rim - rim_pivot.position + Vector3(arm_side * 0.16, 0.02, 0.17)))
 			palm_target = grip
+		if held_cone != null and body_locked and arm_side != dribble_side:
+			palm_target = Vector3(arm_side * 0.32, -0.82, -0.48)
+			held_cone.global_position = body_rig.to_global(palm_target + Vector3(0, -0.12, -0.03))
+			held_cone.global_rotation = Vector3.ZERO
 		var elbow: Vector3 = shoulder.lerp(palm_target, 0.50) + Vector3(arm_side * 0.08, -0.12, 0.10)
 		if body_locked and not empty_hands:
 			# Bend outward and back at the elbow, with a subtle dribble flex.
