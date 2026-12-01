@@ -612,21 +612,39 @@ func _update_talk_button() -> void:
 			talk_index = i
 	talk_button.visible = talk_index >= 0 and not talking
 	if talk_index >= 0:
-		var point: Vector2 = get_viewport().get_canvas_transform() * (_screen(npcs[talk_index]["pos"]) + Vector2(0, -95))
-		talk_button.position = point - Vector2(30, 42)
+		if first_person_on:
+			var desktop: bool = first_person != null and first_person._desktop_mouse()
+			talk_button.text = ("E  ·  " if desktop else "") + ("PARLA" if Loc.lang == "it" else "TALK")
+			talk_button.custom_minimum_size = Vector2(160, 48)
+			talk_button.size = Vector2(160, 48)
+			var screen_size: Vector2 = get_viewport().get_visible_rect().size
+			talk_button.position = Vector2((screen_size.x - talk_button.size.x) * 0.5, screen_size.y - 130.0)
+		else:
+			talk_button.text = "•••"
+			talk_button.custom_minimum_size = Vector2(60, 42)
+			talk_button.size = Vector2(60, 42)
+			var point: Vector2 = get_viewport().get_canvas_transform() * (_screen(npcs[talk_index]["pos"]) + Vector2(0, -95))
+			talk_button.position = point - Vector2(30, 42)
 
 func _talk_to_nearby() -> void:
 	if talk_index < 0 or talk_index >= npcs.size(): return
 	var which := talk_index
+	var restore_capture: bool = first_person_on and first_person != null and first_person.mouse_captured
+	if restore_capture:
+		first_person._release_mouse()
 	talking = true
 	var n: Dictionary = npcs[which]
 	# A letterboxed, two-step conversation inspired by the reference, while
 	# keeping Hoop City's own colours and typography.
 	var overlay := Control.new()
+	overlay.name = "CompanionDialog"
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	hud_layer.add_child(overlay)
-	overlay.tree_exiting.connect(func(): talking = false)
+	overlay.tree_exiting.connect(func():
+		talking = false
+		if restore_capture and is_inside_tree() and first_person_on and is_instance_valid(first_person):
+			first_person._capture_mouse())
 	for top in [true, false]:
 		var bar := ColorRect.new()
 		bar.color = Color(0.02, 0.025, 0.04, 0.94)
@@ -1121,6 +1139,9 @@ var _last_touch_ms := -100000
 
 func _input(e: InputEvent) -> void:
 	if first_person_on:
+		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_E and not talking and talk_button != null and talk_button.visible and first_person._desktop_mouse():
+			_talk_to_nearby()
+			get_viewport().set_input_as_handled()
 		return # Empty-space drags belong to free look, not double-tap spin.
 	# Come in partita: _input vede il doppio tap PRIMA della GUI.
 	var pressed: bool = (e is InputEventScreenTouch and e.pressed) \

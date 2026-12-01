@@ -93,7 +93,8 @@ jobs:
           WASD o frecce: movimento (in 3D W/su avanza nella direzione della visuale).
           SPAZIO: tieni premuto e rilascia per tirare; vicino al ferro schiaccia.
           Durante la schiacciata premi SPAZIO per il tempo, rilascialo mentre sei appeso per scendere.
-          X: trick. V: post. Mouse: menu e pulsanti sullo schermo.
+          X: trick. V: post. Avvicinati a un compagno e premi E per parlargli.
+          Durante il dialogo il puntatore viene liberato per scegliere; poi torna alla visuale.
           Visuale 3D: muovi il mouse per guardarti intorno. ESC libera il puntatore per usare menu e pulsanti.
           Clicca nello spazio libero a destra per riprendere il controllo della visuale.
           La visuale 3D è disponibile nel campo libero; 1v1 rimane in 2D.

@@ -16,25 +16,32 @@ func setup(look: Dictionary) -> void:
 	var shorts: Color = look.get("shorts", Color(0.16, 0.20, 0.26))
 	var shoe: Color = look.get("shoes", Color(0.9, 0.9, 0.9))
 	var hair: Color = look.get("hair", Color(0.15, 0.11, 0.09))
-	torso = _part(shirt, Vector3(0.28, 0.32, 0.16), Vector3(0, 1.22, 0))
-	hips = _part(shorts, Vector3(0.24, 0.17, 0.15), Vector3(0, 0.95, 0))
+	# Tapered clothing instead of inflated ellipsoids: shoulders and waist
+	# belong to one continuous silhouette, with narrower body depth.
+	torso = _cylinder(shirt, 0.235, 0.175, 0.58, Vector3(0, 1.22, 0), 0.64)
+	hips = _cylinder(shorts, 0.18, 0.19, 0.24, Vector3(0, 0.95, 0), 0.75)
 	head = Node3D.new()
 	add_child(head)
 	head.position = Vector3(0, 1.57, 0)
 	_part(skin, Vector3(0.10, 0.11, 0.10), Vector3(0, -0.12, 0), head)
-	_part(skin, Vector3(0.145, 0.17, 0.13), Vector3(0, 0.02, 0), head)
-	_part(hair, Vector3(0.15, 0.085, 0.13), Vector3(0, 0.14, 0.005), head)
+	_part(skin, Vector3(0.125, 0.155, 0.112), Vector3(0, 0.02, 0), head)
+	var hair_cap := _cylinder(hair, 0.105, 0.125, 0.085, Vector3(0, 0.155, 0), 0.86, head)
+	_part(skin.lightened(0.02), Vector3(0.025, 0.037, 0.025), Vector3(0, 0.008, -0.112), head)
+	_part(skin.darkened(0.30), Vector3(0.029, 0.007, 0.006), Vector3(0, -0.055, -0.108), head)
 	# Features are on the front, not a billboard that always faces the viewer.
 	for side in [-1.0, 1.0]:
-		_part(Color(0.09, 0.07, 0.06), Vector3(0.012, 0.014, 0.008), Vector3(side * 0.055, 0.04, -0.125), head)
-		var sleeve := _part(shirt, Vector3(0.10, 0.12, 0.10), Vector3(side * 0.28, 1.35, 0))
-		var upper := _part(skin, Vector3.ONE, Vector3.ZERO)
-		var forearm := _part(skin, Vector3.ONE, Vector3.ZERO)
-		var hand := _part(skin, Vector3(0.055, 0.075, 0.035), Vector3.ZERO)
-		var thigh := _part(shorts, Vector3.ONE, Vector3.ZERO)
-		var shin := _part(skin, Vector3.ONE, Vector3.ZERO)
-		var foot := _part(shoe, Vector3(0.09, 0.065, 0.16), Vector3.ZERO)
-		limbs.append({"side": side, "sleeve": sleeve, "upper": upper, "forearm": forearm, "hand": hand, "thigh": thigh, "shin": shin, "foot": foot})
+		_part(Color(0.09, 0.07, 0.06), Vector3(0.012, 0.014, 0.008), Vector3(side * 0.049, 0.04, -0.108), head)
+		_part(skin, Vector3(0.025, 0.04, 0.025), Vector3(side * 0.126, 0.02, 0), head)
+		var sleeve := _part(shirt, Vector3(0.075, 0.095, 0.075), Vector3(side * 0.245, 1.34, 0))
+		var upper := _cylinder(skin, 1.0, 0.85, 2.0, Vector3.ZERO)
+		var forearm := _cylinder(skin, 0.88, 0.72, 2.0, Vector3.ZERO)
+		var elbow_joint := _part(skin, Vector3(0.053, 0.053, 0.053), Vector3.ZERO)
+		var hand := _part(skin, Vector3(0.043, 0.062, 0.028), Vector3.ZERO)
+		var thigh := _cylinder(shorts, 1.0, 0.9, 2.0, Vector3.ZERO)
+		var shin := _cylinder(skin, 1.0, 0.72, 2.0, Vector3.ZERO)
+		var knee_joint := _part(skin, Vector3(0.067, 0.067, 0.067), Vector3.ZERO)
+		var foot := _part(shoe, Vector3(0.075, 0.052, 0.145), Vector3.ZERO)
+		limbs.append({"side": side, "sleeve": sleeve, "upper": upper, "forearm": forearm, "elbow": elbow_joint, "hand": hand, "thigh": thigh, "shin": shin, "knee": knee_joint, "foot": foot})
 	var shadow := MeshInstance3D.new()
 	var disk := CylinderMesh.new()
 	disk.top_radius = 0.32
@@ -66,12 +73,29 @@ func _part(col: Color, size: Vector3, pos: Vector3, parent: Node3D = null) -> Me
 	(parent if parent != null else self).add_child(node)
 	return node
 
+func _cylinder(col: Color, top: float, bottom: float, height: float, pos: Vector3, depth: float = 1.0, parent: Node3D = null) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top
+	mesh.bottom_radius = bottom
+	mesh.height = height
+	mesh.radial_segments = 20
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.roughness = 0.9
+	mesh.material = mat
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = pos
+	node.scale.z = depth
+	(parent if parent != null else self).add_child(node)
+	return node
+
 func _segment(mesh: MeshInstance3D, a: Vector3, b: Vector3, radius: float) -> void:
 	mesh.position = (a + b) * 0.5
 	var diff := b - a
 	if diff.length_squared() > 0.0001:
-		mesh.basis = Basis.looking_at(diff.normalized(), Vector3.UP if absf(diff.normalized().y) < 0.98 else Vector3.FORWARD)
-	mesh.scale = Vector3(radius, radius, maxf(diff.length() * 0.55, 0.01))
+		mesh.basis = Basis.looking_at(diff.normalized(), Vector3.UP if absf(diff.normalized().y) < 0.98 else Vector3.FORWARD) * Basis(Vector3.RIGHT, PI * 0.5)
+	mesh.scale = Vector3(radius, maxf(diff.length() * 0.54, 0.01), radius)
 
 func update_pose(npc: Dictionary, player: Vector2, ball_pos: Vector2, ball_h: float, delta: float, scale_factor: float) -> void:
 	var court_pos: Vector2 = npc.get("pos", Vector2.ZERO)
@@ -111,12 +135,13 @@ func update_pose(npc: Dictionary, player: Vector2, ball_pos: Vector2, ball_h: fl
 		var knee := Vector3(side * 0.13, 0.52 - gather * 0.15, -step * 0.10 - gather * 0.12)
 		var ankle := Vector3(side * 0.13, 0.10 + maxf(step, 0.0) * 0.06, step * 0.16)
 		_segment(limb["thigh"], hip, knee, 0.105)
-		_segment(limb["shin"], knee, ankle, 0.075)
+		_segment(limb["shin"], knee, ankle, 0.065)
+		limb["knee"].position = knee
 		limb["foot"].position = ankle + Vector3(0, -0.025, -0.08)
 		limb["foot"].rotation.x = -step * 0.12
-		var shoulder := Vector3(side * 0.28, 1.35 - lean, -gather * 0.16)
-		var elbow := Vector3(side * 0.35, 1.07 - lean, step * 0.09 - gather * 0.16)
-		var wrist := Vector3(side * 0.34, 0.88 - lean, step * 0.15 - gather * 0.24)
+		var shoulder := Vector3(side * 0.245, 1.35 - lean, -gather * 0.16)
+		var elbow := Vector3(side * 0.295, 1.07 - lean, step * 0.09 - gather * 0.16)
+		var wrist := Vector3(side * 0.29, 0.88 - lean, step * 0.15 - gather * 0.24)
 		if state == "rebound_pickup":
 			var ball_world := Vector3(ball_pos.y * scale_factor, maxf(ball_h * scale_factor + 0.125, 0.125), -ball_pos.x * scale_factor)
 			var reach: Vector3 = to_local(ball_world) + Vector3(side * 0.12, 0.08, 0)
@@ -128,4 +153,5 @@ func update_pose(npc: Dictionary, player: Vector2, ball_pos: Vector2, ball_h: fl
 		limb["sleeve"].position = shoulder
 		_segment(limb["upper"], shoulder, elbow, 0.065)
 		_segment(limb["forearm"], elbow, wrist, 0.052)
+		limb["elbow"].position = elbow
 		limb["hand"].position = wrist

@@ -31,7 +31,7 @@ func _ready() -> void:
 	assert(scene.first_person.people.size() == scene.npcs.size())
 	var companion = scene.first_person.people[0]
 	assert(companion is Node3D and companion.limbs.size() == 2)
-	assert(companion.torso.mesh is SphereMesh and companion.torso.scale.z > 0.1)
+	assert(companion.torso.mesh is CylinderMesh and companion.torso.scale.z > 0.1)
 	assert(scene.solo_weather_layer.layer == 11)
 	# Outdoor dribbles remain on the normal dry SFX pool.
 	Sfx.dribble_thud(not scene.outdoor)
@@ -497,6 +497,25 @@ func _ready() -> void:
 	indoor._toggle_first_person()
 	for i in 20: await get_tree().process_frame
 	assert(indoor.first_person.people.size() == 2)
+	# Captured mouse: approach, see the E prompt, open dialogue, then use the
+	# freed pointer for the choices and regain capture on closing.
+	indoor.player_pos = indoor.npcs[0]["pos"] + Vector2(70, 0)
+	indoor._update_talk_button()
+	assert(indoor.talk_button.visible and indoor.talk_button.text.contains("E"))
+	assert(indoor.first_person.mouse_captured)
+	var talk_key := InputEventKey.new()
+	talk_key.keycode = KEY_E
+	talk_key.pressed = true
+	indoor._input(talk_key)
+	assert(indoor.talking and not indoor.first_person.mouse_captured and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE)
+	var dialog: Control = indoor.hud_layer.find_child("CompanionDialog", false, false)
+	assert(dialog != null)
+	dialog.queue_free()
+	await get_tree().process_frame
+	assert(not indoor.talking and indoor.first_person.mouse_captured)
+	indoor.player_pos = Vector2(0, 0)
+	indoor._update_talk_button()
+	assert(not indoor.talk_button.visible)
 	var arena: Node3D = indoor.first_person.viewport.find_child("HCLIndoorArena", true, false)
 	assert(arena != null)
 	var gym_fill: OmniLight3D = arena.find_child("GymSoftFill", true, false)
