@@ -760,10 +760,8 @@ func _make_player_body(skin: Color) -> void:
 	lower_body = Node3D.new()
 	lower_body.name = "PlayerBody"
 	body_rig.add_child(lower_body)
-	var torso := _sphere(lower_body, 1.0, colours["jersey"])
-	torso.name = "Torso"
-	torso.position = Vector3(0.0, -0.65, 0.10)
-	torso.scale = Vector3(0.34, 0.43, 0.24)
+	# No chest surface in front of the eye: it would occlude the shoes when
+	# looking down. Sleeves connect the arms at the edge of the view instead.
 	for side in [-1.0, 1.0]:
 		var sleeve := _sphere(lower_body, 1.0, colours["jersey"])
 		sleeve.position = Vector3(side * 0.31, -0.62, 0.04)
