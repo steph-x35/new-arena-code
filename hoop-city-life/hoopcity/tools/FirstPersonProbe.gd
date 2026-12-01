@@ -564,10 +564,23 @@ func _ready() -> void:
 	var enemy: BallPlayer = duel.first_person_duel.npcs[0]["player"]
 	duel.court.ball.attach(enemy)
 	duel.first_person_duel.update_view(0.016)
+	assert(duel.first_person_duel.defending())
+	var toward_enemy: Vector2 = (enemy.global_position - duel.court.user.global_position).normalized()
+	if enemy.global_position.distance_to(duel.court.user.global_position) > 75.0:
+		assert((duel.first_person_duel._first_person_target() - duel.court.user.global_position).normalized().dot(toward_enemy) > 0.99)
+	var actual_forward := Vector2(-duel_view.view_direction.z, duel_view.view_direction.x).normalized()
+	assert(duel.first_person_duel.movement_from_view(Vector2.UP).dot(actual_forward) > 0.99)
+	assert(absf(duel.first_person_duel.movement_from_view(Vector2.RIGHT).dot(actual_forward)) < 0.01)
+	var last_bearing: Vector2 = duel.first_person_duel.stable_look
+	enemy.global_position = duel.court.user.global_position + Vector2(1, 0)
+	duel.first_person_duel.npcs[0]["pos"] = enemy.global_position
+	duel.first_person_duel._first_person_target()
+	assert(duel.first_person_duel.stable_look == last_bearing)
 	assert(not duel_view.hand_ball.visible and duel_view.ball.visible)
 	assert(not duel_view.npc_balls[0].visible)
 	duel.court.ball.attach(duel.court.user)
 	duel.first_person_duel.update_view(0.016)
+	assert(not duel.first_person_duel.defending())
 	assert(duel_view.hand_ball.visible and not duel_view.ball.visible)
 	get_viewport().get_texture().get_image().save_png("/tmp/first-person-duel.png")
 	duel._toggle_duel_view()

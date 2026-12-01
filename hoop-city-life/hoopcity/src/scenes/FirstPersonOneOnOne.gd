@@ -34,6 +34,7 @@ var net_t := 0.0
 var net_wobble := 0.0
 var dunk_progress := 0.0
 var view
+var stable_look := Vector2.RIGHT
 
 func setup(scene: Node2D, outside: bool) -> void:
 	match_scene = scene
@@ -45,8 +46,39 @@ func setup(scene: Node2D, outside: bool) -> void:
 	add_child(view)
 	view.setup(self, outdoor)
 
+func defending() -> bool:
+	var c: Court = match_scene.court
+	if c.user == null or c.ball == null:
+		return false
+	if c.ball.holder != null:
+		return c.ball.holder != c.user
+	return c.possession != c.user.team
+
 func _first_person_target() -> Vector2:
-	return RIM
+	# Freeze the bearing within a small radius, avoiding rapid reversals
+	# when the opponent or hoop crosses the player's position.
+	var target := RIM
+	if defending() and not npcs.is_empty():
+		target = npcs[0].get("pos", RIM)
+	var diff: Vector2 = target - player_pos
+	if diff.length() > 75.0:
+		stable_look = diff.normalized()
+	return player_pos + stable_look * maxf(diff.length(), 200.0)
+
+func view_turn_speed() -> float:
+	return 5.0 if defending() else 3.2
+
+func movement_from_view(stick: Vector2) -> Vector2:
+	# Inverse of the court-to-3D mapping, using the actual rendered camera,
+	# not the desired target (which can be ahead during the smooth turn).
+	var d: Vector3 = view.view_direction
+	var forward := Vector2(-d.z, d.x)
+	if forward.length_squared() < 0.001:
+		forward = stable_look
+	else:
+		forward = forward.normalized()
+	var right := Vector2(-forward.y, forward.x)
+	return (right * stick.x - forward * stick.y).limit_length(1.0)
 
 func _dunk_prog() -> float:
 	return dunk_progress

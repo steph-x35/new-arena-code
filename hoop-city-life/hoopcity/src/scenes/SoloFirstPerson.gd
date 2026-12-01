@@ -820,7 +820,8 @@ func sync() -> void:
 		if snap_view or view_direction.length_squared() < 0.1:
 			view_direction = look
 		else:
-			view_direction = view_direction.slerp(look, clampf(delta * 11.0, 0.0, 1.0)).normalized()
+			var turn_speed: float = court.view_turn_speed() if court.has_method("view_turn_speed") else 11.0
+			view_direction = view_direction.slerp(look, clampf(delta * turn_speed, 0.0, 1.0)).normalized()
 		camera.look_at(view_pos + view_direction, Vector3.UP)
 
 	# Game physics, timing and scoring still belong to SoloCourt. The visual

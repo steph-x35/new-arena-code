@@ -203,9 +203,7 @@ func _process(delta: float) -> void:
 	if first_person_duel_on and first_person_duel != null:
 		first_person_duel.update_view(delta)
 		if court.user and joystick:
-			var f: Vector2 = (first_person_duel.RIM - court.user.global_position).normalized()
-			var right := Vector2(-f.y, f.x)
-			court.user.move_input = right * joystick.output.x - f * joystick.output.y
+			court.user.move_input = first_person_duel.movement_from_view(joystick.output)
 	_flash_t += delta
 	_flash_tick()
 	var u := court.user
