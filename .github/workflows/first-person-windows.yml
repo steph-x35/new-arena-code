@@ -9,6 +9,7 @@ on:
       - 'hoop-city-life/hoopcity/src/match/MatchScene.gd'
       - 'hoop-city-life/hoopcity/src/scenes/SoloCourt.gd'
       - 'hoop-city-life/hoopcity/src/scenes/SoloFirstPerson.gd'
+      - 'hoop-city-life/hoopcity/src/scenes/SoloCompanion3D.gd'
   workflow_dispatch:
 permissions:
   contents: write

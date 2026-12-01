@@ -28,11 +28,10 @@ func _ready() -> void:
 	assert(fp_picture != null and fp_picture.texture == scene.first_person.viewport.get_texture())
 	assert(not scene.court_art.visible)
 	assert(scene.first_person.hand_ball.visible)
-	assert(scene.first_person.npc_viewports.size() == scene.npcs.size())
-	assert(scene.first_person.npc_viewports[0].size == Vector2i(256, 256))
-	var companion: Sprite3D = scene.first_person.people[0].get_child(0)
-	assert(absf(companion.pixel_size * 150.0 - 1.695) < 0.01)
-	assert(absf(companion.position.y - (238.0 - 128.0) * companion.pixel_size) < 0.01)
+	assert(scene.first_person.people.size() == scene.npcs.size())
+	var companion = scene.first_person.people[0]
+	assert(companion is Node3D and companion.limbs.size() == 2)
+	assert(companion.torso.mesh is SphereMesh and companion.torso.scale.z > 0.1)
 	assert(scene.solo_weather_layer.layer == 11)
 	# Outdoor dribbles remain on the normal dry SFX pool.
 	Sfx.dribble_thud(not scene.outdoor)
@@ -202,7 +201,7 @@ func _ready() -> void:
 	scene.first_person.sync()
 	scene.court_art.solo_net_contact = Vector2(-1, 0)
 	scene.first_person._update_net()
-	# HCL's real avatar renderer is visible on a billboard, not a block figure.
+	# The HCL companion has real volume, not a camera-facing billboard.
 	var original_pos: Vector2 = scene.npcs[0]["pos"]
 	var original_state: String = scene.npcs[0]["state"]
 	scene.npcs[0]["pos"] = Vector2(430, -90)
@@ -468,8 +467,6 @@ func _ready() -> void:
 	assert(scene.court_art.visible)
 	assert(scene.first_person.viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED)
 	assert(scene.solo_weather_layer.layer == 8)
-	for vp in scene.first_person.npc_viewports:
-		assert(vp.render_target_update_mode == SubViewport.UPDATE_DISABLED)
 	# Indoor floor must use the selected HCL parquet palette (including black).
 	var old_floor: int = int(Settings.get_v("floor_style", 0))
 	Settings.set_v("floor_style", 1)
@@ -499,7 +496,7 @@ func _ready() -> void:
 	assert(Sfx.music.bus == "Music" and Sfx.ambient.bus == "SFX")
 	indoor._toggle_first_person()
 	for i in 20: await get_tree().process_frame
-	assert(indoor.first_person.npc_viewports.size() == 2)
+	assert(indoor.first_person.people.size() == 2)
 	var arena: Node3D = indoor.first_person.viewport.find_child("HCLIndoorArena", true, false)
 	assert(arena != null)
 	var gym_fill: OmniLight3D = arena.find_child("GymSoftFill", true, false)
@@ -522,6 +519,34 @@ func _ready() -> void:
 	indoor_camera.look_at(Vector3(0.0, 0.0, -length * 0.22), Vector3.UP)
 	for i in 5: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png("/tmp/hcl-indoor-corner.png")
+	# Rebound helper approaches the real ball, crouches to gather it, then
+	# releases a physical pass; no teleport to the user's hands.
+	indoor.rebound_helper = 0
+	indoor.npcs[0]["state"] = "rebound"
+	indoor.npcs[0]["pos"] = Vector2(350, 0)
+	indoor.player_pos = Vector2(0, 0)
+	indoor.ball_pos = Vector2(370, 0)
+	indoor.ball_h = 4.0
+	indoor.ball_live = true
+	indoor.solo_loose = true
+	indoor._pick_ok = true
+	indoor.floor_pickup_delay = 0.0
+	indoor._update_npcs(0.016)
+	assert(indoor.npcs[0]["state"] == "rebound_pickup")
+	var pickup_start: Vector2 = indoor.ball_pos
+	indoor._step_ball(0.2)
+	assert(indoor.ball_pos == pickup_start)
+	indoor._update_npcs(0.35)
+	indoor.first_person.sync()
+	assert(indoor.first_person.people[0].torso.position.y < 1.15)
+	assert(not indoor.ball_recall and indoor.ball_live)
+	indoor._update_npcs(0.41)
+	assert(indoor.npcs[0]["state"] == "rebound_pass" and indoor.ball_recall)
+	assert(indoor.ball_pos.distance_to(indoor.player_pos) > 100.0)
+	indoor._process(0.2)
+	assert(indoor.ball_recall and indoor.ball_pos.distance_to(indoor.player_pos) > 10.0)
+	indoor._process(0.2)
+	assert(not indoor.ball_recall and not indoor.solo_loose and not indoor.ball_live)
 	indoor.queue_free()
 	await get_tree().process_frame
 	assert(not AudioServer.is_bus_effect_enabled(gym_bus, 0))

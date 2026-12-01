@@ -490,7 +490,7 @@ func _spawn_npcs() -> void:
 
 func _update_npcs(delta: float) -> void:
 	for n in npcs:
-		if talking and talk_index >= 0 and talk_index < npcs.size() and n == npcs[talk_index]:
+		if talking and talk_index >= 0 and talk_index < npcs.size() and n == npcs[talk_index] and n["state"] not in ["rebound_pickup", "rebound_pass"]:
 			n["moving"] = false
 			continue
 		n["moving"] = false
@@ -511,6 +511,15 @@ func _update_npcs(delta: float) -> void:
 				if solo_loose and ball_live and _pick_ok and floor_pickup_delay <= 0.0 and dunk_phase == "":
 					goal = ball_pos
 					if Vector2(n["pos"]).distance_to(goal) < 65.0 and ball_h < 90.0:
+						if first_person_on:
+							n["state"] = "rebound_pickup"
+							n["pickup_t"] = 0.0
+							n["pickup_from"] = ball_pos
+							n["pickup_height"] = ball_h
+							ball_vel = Vector2.ZERO
+							ball_vh = 0.0
+							_pick_ok = false
+							continue
 						_recall_ball()
 						goal = RIM + Vector2(-90.0, 65.0)
 				var toward: Vector2 = goal - n["pos"]
@@ -518,6 +527,21 @@ func _update_npcs(delta: float) -> void:
 					n["moving"] = true
 					if absf(toward.x) > 1.0: n["face"] = signf(toward.x)
 					n["pos"] += toward.normalized() * minf(220.0 * delta, toward.length())
+			"rebound_pickup":
+				n["pickup_t"] += delta
+				var pickup_progress: float = clampf((float(n["pickup_t"]) - 0.24) / 0.51, 0.0, 1.0)
+				var toward_player: Vector2 = (player_pos - Vector2(n["pos"])).normalized()
+				var hand_point: Vector2 = Vector2(n["pos"]) + toward_player * 22.0
+				ball_pos = Vector2(n["pickup_from"]).lerp(hand_point, smoothstep(0.0, 1.0, pickup_progress))
+				ball_h = lerpf(float(n["pickup_height"]), 50.0, smoothstep(0.0, 1.0, pickup_progress))
+				if n["pickup_t"] >= 0.75:
+					_recall_ball()
+					n["state"] = "rebound_pass"
+					n["pass_t"] = 0.0
+			"rebound_pass":
+				n["pass_t"] += delta
+				if n["pass_t"] >= 0.35:
+					n["state"] = "rebound"
 			"wait":
 				n["t"] -= delta
 				if n["t"] <= 0.0:
@@ -565,6 +589,8 @@ func _update_npcs(delta: float) -> void:
 func _stop_rebound_helper() -> void:
 	if rebound_helper >= 0 and rebound_helper < npcs.size():
 		var mate: Dictionary = npcs[rebound_helper]
+		if mate["state"] == "rebound_pickup":
+			_pick_ok = true  # cancellation leaves the real ball recoverable
 		mate["state"] = "relocate"
 		mate["target"] = Vector2(randf_range(-640.0, -260.0), randf_range(-245.0, 245.0))
 		mate["moving"] = false
@@ -1578,6 +1604,8 @@ func _launch_ball(from: Vector2, aim: Vector2) -> void:
 	ball_spin = -signf(dist.x) * 7.0
 
 func _step_ball(delta: float) -> void:
+	if rebound_helper >= 0 and rebound_helper < npcs.size() and npcs[rebound_helper]["state"] == "rebound_pickup":
+		return  # the helper's hands own the ball until the pass begins
 	if not ball_live or ball_recall:
 		return
 	var steps := 4

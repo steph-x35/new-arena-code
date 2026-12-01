@@ -12,8 +12,6 @@ var hand_ball: MeshInstance3D
 var ball_shadow: MeshInstance3D
 var player_shadow: MeshInstance3D
 var people: Array[Node3D] = []
-var npc_viewports: Array[SubViewport] = []
-var npc_drawers: Array[Node2D] = []
 var npc_balls: Array[MeshInstance3D] = []
 var outdoor_view := false
 var sky_colors: ProceduralSkyMaterial
@@ -199,27 +197,9 @@ func setup(source: Node2D, outdoor: bool) -> void:
 		arms.append({"side": side, "upper": upper, "forearm": forearm, "elbow": elbow_joint, "wrist": wrist_joint, "palm": palm, "smooth": smooth_arm})
 
 	for i in mini(court.npcs.size(), 3):
-		var person := Node3D.new()
+		var person = preload("res://src/scenes/SoloCompanion3D.gd").new()
 		world.add_child(person)
-		# Render the actual HCL avatar/animations instead of anonymous 3D blocks.
-		var character_view := SubViewport.new()
-		character_view.size = Vector2i(256, 256)
-		character_view.transparent_bg = true
-		character_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		viewport.add_child(character_view)
-		var character = preload("res://src/scenes/Solo3DAvatar.gd").new()
-		character.court = court
-		character.npc_index = i
-		character_view.add_child(character)
-		npc_viewports.append(character_view)
-		npc_drawers.append(character)
-		var sprite := Sprite3D.new()
-		sprite.texture = character_view.get_texture()
-		sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		sprite.pixel_size = 0.0113
-		sprite.position.y = 1.243
-		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
-		person.add_child(sprite)
+		person.setup(court.npcs[i]["look"])
 		people.append(person)
 		var npc_ball := _sphere(world, 0.125, Color(0.78, 0.32, 0.09))
 		npc_ball.material_override = leather
@@ -335,9 +315,6 @@ func set_rendering(enabled: bool) -> void:
 	else:
 		look_touch = -1
 		_release_mouse()
-	for i in npc_viewports.size():
-		npc_viewports[i].render_target_update_mode = SubViewport.UPDATE_ALWAYS if enabled else SubViewport.UPDATE_DISABLED
-		npc_drawers[i].set_process(enabled)
 
 func _add_center_logo(world: Node3D) -> void:
 	var plane := PlaneMesh.new()
@@ -1183,7 +1160,7 @@ func sync() -> void:
 	for i in mini(people.size(), court.npcs.size()):
 		var n: Dictionary = court.npcs[i]
 		var npc_pos: Vector2 = n["pos"]
-		people[i].position = Vector3(npc_pos.y * SCALE, 0, -npc_pos.x * SCALE)
+		people[i].update_pose(n, court.player_pos, court.ball_pos, court.ball_h, delta, SCALE)
 		var state: String = n["state"]
 		npc_balls[i].visible = state in ["shoot", "fall", "chase"]
 		if state == "shoot":

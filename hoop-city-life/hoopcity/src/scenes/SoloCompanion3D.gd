@@ -1,0 +1,131 @@
+extends Node3D
+## Lightweight articulated HCL-style companion; simulation remains in SoloCourt.
+var torso: MeshInstance3D
+var head: Node3D
+var hips: MeshInstance3D
+var limbs: Array[Dictionary] = []
+var phase := 0.0
+var walk_amount := 0.0
+var last_court_pos := Vector2.ZERO
+var have_position := false
+var facing_dir := Vector2.RIGHT
+
+func setup(look: Dictionary) -> void:
+	var skin: Color = look.get("skin", Color(0.72, 0.53, 0.38))
+	var shirt: Color = look.get("jersey", Color(0.23, 0.42, 0.72))
+	var shorts: Color = look.get("shorts", Color(0.16, 0.20, 0.26))
+	var shoe: Color = look.get("shoes", Color(0.9, 0.9, 0.9))
+	var hair: Color = look.get("hair", Color(0.15, 0.11, 0.09))
+	torso = _part(shirt, Vector3(0.28, 0.32, 0.16), Vector3(0, 1.22, 0))
+	hips = _part(shorts, Vector3(0.24, 0.17, 0.15), Vector3(0, 0.95, 0))
+	head = Node3D.new()
+	add_child(head)
+	head.position = Vector3(0, 1.57, 0)
+	_part(skin, Vector3(0.10, 0.11, 0.10), Vector3(0, -0.12, 0), head)
+	_part(skin, Vector3(0.145, 0.17, 0.13), Vector3(0, 0.02, 0), head)
+	_part(hair, Vector3(0.15, 0.085, 0.13), Vector3(0, 0.14, 0.005), head)
+	# Features are on the front, not a billboard that always faces the viewer.
+	for side in [-1.0, 1.0]:
+		_part(Color(0.09, 0.07, 0.06), Vector3(0.012, 0.014, 0.008), Vector3(side * 0.055, 0.04, -0.125), head)
+		var sleeve := _part(shirt, Vector3(0.10, 0.12, 0.10), Vector3(side * 0.28, 1.35, 0))
+		var upper := _part(skin, Vector3.ONE, Vector3.ZERO)
+		var forearm := _part(skin, Vector3.ONE, Vector3.ZERO)
+		var hand := _part(skin, Vector3(0.055, 0.075, 0.035), Vector3.ZERO)
+		var thigh := _part(shorts, Vector3.ONE, Vector3.ZERO)
+		var shin := _part(skin, Vector3.ONE, Vector3.ZERO)
+		var foot := _part(shoe, Vector3(0.09, 0.065, 0.16), Vector3.ZERO)
+		limbs.append({"side": side, "sleeve": sleeve, "upper": upper, "forearm": forearm, "hand": hand, "thigh": thigh, "shin": shin, "foot": foot})
+	var shadow := MeshInstance3D.new()
+	var disk := CylinderMesh.new()
+	disk.top_radius = 0.32
+	disk.bottom_radius = 0.32
+	disk.height = 0.006
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.02, 0.02, 0.02, 0.20)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	disk.material = mat
+	shadow.mesh = disk
+	shadow.position.y = 0.065
+	add_child(shadow)
+
+func _part(col: Color, size: Vector3, pos: Vector3, parent: Node3D = null) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = 1.0
+	mesh.height = 2.0
+	mesh.radial_segments = 16
+	mesh.rings = 10
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.roughness = 0.9
+	mesh.material = mat
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = pos
+	node.scale = size
+	(parent if parent != null else self).add_child(node)
+	return node
+
+func _segment(mesh: MeshInstance3D, a: Vector3, b: Vector3, radius: float) -> void:
+	mesh.position = (a + b) * 0.5
+	var diff := b - a
+	if diff.length_squared() > 0.0001:
+		mesh.basis = Basis.looking_at(diff.normalized(), Vector3.UP if absf(diff.normalized().y) < 0.98 else Vector3.FORWARD)
+	mesh.scale = Vector3(radius, radius, maxf(diff.length() * 0.55, 0.01))
+
+func update_pose(npc: Dictionary, player: Vector2, ball_pos: Vector2, ball_h: float, delta: float, scale_factor: float) -> void:
+	var court_pos: Vector2 = npc.get("pos", Vector2.ZERO)
+	var displacement := court_pos - last_court_pos if have_position else Vector2.ZERO
+	last_court_pos = court_pos
+	have_position = true
+	position = Vector3(court_pos.y * scale_factor, 0, -court_pos.x * scale_factor)
+	var state: String = npc.get("state", "wait")
+	var to_face: Vector2 = displacement if displacement.length_squared() > 0.01 else player - court_pos
+	if state == "rebound_pickup":
+		to_face = ball_pos - court_pos
+	if to_face.length_squared() > 1.0:
+		facing_dir = to_face.normalized()
+	var direction := Vector3(facing_dir.y, 0, -facing_dir.x)
+	var desired_yaw := atan2(-direction.x, -direction.z)
+	rotation.y = lerp_angle(rotation.y, desired_yaw, clampf(delta * 7.0, 0.0, 1.0))
+	var moving: bool = bool(npc.get("moving", false))
+	walk_amount = move_toward(walk_amount, 1.0 if moving else 0.0, delta * 5.0)
+	phase += displacement.length() * scale_factor * 7.0
+	var gather: float = 0.0
+	if state == "rebound_pickup":
+		var progress: float = clampf(float(npc.get("pickup_t", 0.0)) / 0.75, 0.0, 1.0)
+		gather = smoothstep(0.0, 0.30, progress) * (1.0 - smoothstep(0.55, 1.0, progress))
+	elif state == "rest":
+		gather = 0.45
+	var pass_t: float = clampf(float(npc.get("pass_t", 0.0)) / 0.35, 0.0, 1.0) if state == "rebound_pass" else 0.0
+	var lean: float = gather * 0.27
+	torso.position = Vector3(0, 1.22 - lean, -gather * 0.16)
+	torso.rotation.x = -gather * 0.48
+	head.position = Vector3(0, 1.57 - lean, -gather * 0.20)
+	head.rotation.x = -gather * 0.20
+	hips.position.y = 0.95 - gather * 0.10
+	for limb in limbs:
+		var side: float = limb["side"]
+		var step: float = sin(phase + (PI if side > 0 else 0.0)) * walk_amount
+		var hip := Vector3(side * 0.13, 0.93 - gather * 0.10, 0)
+		var knee := Vector3(side * 0.13, 0.52 - gather * 0.15, -step * 0.10 - gather * 0.12)
+		var ankle := Vector3(side * 0.13, 0.10 + maxf(step, 0.0) * 0.06, step * 0.16)
+		_segment(limb["thigh"], hip, knee, 0.105)
+		_segment(limb["shin"], knee, ankle, 0.075)
+		limb["foot"].position = ankle + Vector3(0, -0.025, -0.08)
+		limb["foot"].rotation.x = -step * 0.12
+		var shoulder := Vector3(side * 0.28, 1.35 - lean, -gather * 0.16)
+		var elbow := Vector3(side * 0.35, 1.07 - lean, step * 0.09 - gather * 0.16)
+		var wrist := Vector3(side * 0.34, 0.88 - lean, step * 0.15 - gather * 0.24)
+		if state == "rebound_pickup":
+			var ball_world := Vector3(ball_pos.y * scale_factor, maxf(ball_h * scale_factor + 0.125, 0.125), -ball_pos.x * scale_factor)
+			var reach: Vector3 = to_local(ball_world) + Vector3(side * 0.12, 0.08, 0)
+			wrist = wrist.lerp(reach, 0.85)
+			elbow = shoulder.lerp(wrist, 0.55) + Vector3(side * 0.08, -0.05, 0.05)
+		elif state == "rebound_pass":
+			wrist = wrist.lerp(Vector3(side * 0.14, 1.08, -0.55), sin(pass_t * PI * 0.75))
+			elbow = shoulder.lerp(wrist, 0.5) + Vector3(side * 0.09, -0.08, 0.10)
+		limb["sleeve"].position = shoulder
+		_segment(limb["upper"], shoulder, elbow, 0.065)
+		_segment(limb["forearm"], elbow, wrist, 0.052)
+		limb["hand"].position = wrist
