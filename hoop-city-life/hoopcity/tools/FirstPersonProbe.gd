@@ -23,6 +23,7 @@ func _ready() -> void:
 	# No training locker or equipment is created in the outdoor court.
 	assert(scene.first_person.training_cones.is_empty())
 	assert(scene.first_person.locker_doors.is_empty())
+	assert(scene.first_person.training_dummy == null)
 	assert(scene.first_person._render_size_for(Vector2i(1920, 1080), false, false) == Vector2i(1920, 1080))
 	assert(scene.first_person._render_size_for(Vector2i(2400, 1080), false, true) == Vector2i(1600, 720))
 	assert(scene.first_person._render_size_for(Vector2i(1920, 1080), true, false) == Vector2i(960, 540))
@@ -529,14 +530,14 @@ func _ready() -> void:
 	fp.camera_initialized = false
 	fp.sync()
 	indoor._update_cone_button()
-	assert(indoor.cone_button.visible and indoor.cone_button.text.contains("LOCKER"))
+	assert(indoor.locker_button.visible and indoor.locker_button.text.contains("LOCKER"))
 	assert(fp.mouse_captured)
 	# Capture the two door states from the court-facing side for review.
 	fp.camera.position = fp.locker_pos + Vector3(-2.4, 1.3, 0)
 	fp.camera.look_at(fp.locker_pos + Vector3(0, 0.7, 0), Vector3.UP)
 	await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png("/tmp/locker-closed.png")
-	indoor._cone_action()
+	indoor._open_training_locker()
 	assert(indoor.locker_menu_open and fp.locker_is_open and not fp.mouse_captured)
 	assert(fp.stored_cone_count() == 3)
 	for cone in fp.training_cones: assert(cone.visible)
@@ -548,9 +549,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png("/tmp/locker-open.png")
 	panel.visible = true
-	var take: Button
-	for item in panel.body.get_children():
-		if item is Button: take = item
+	var take: Button = panel.body.find_child("TakeCone", false, false)
 	assert(take != null and not take.disabled)
 	take.pressed.emit()
 	assert(fp.held_cone != null and fp.stored_cone_count() == 2)
@@ -569,13 +568,47 @@ func _ready() -> void:
 	indoor._cone_action()
 	assert(fp.held_cone == released)
 	indoor._cone_action()
-	# Check the exit/back path, too: no cone taken and doors close together.
+	# Return the recovered cone from the menu and verify it returns to its slot.
+	indoor._cone_action()
+	assert(fp.held_cone == released)
+	indoor._open_training_locker()
+	var return_button: Button = indoor.locker_panel.body.find_child("ReturnEquipment", false, false)
+	assert(return_button != null)
+	assert(indoor.locker_panel.body.find_child("TakeDummy", false, false).disabled)
+	return_button.pressed.emit()
+	await get_tree().create_timer(0.3).timeout
+	assert(fp.held_cone == null and fp.stored_cone_count() == 3 and not released.visible)
+	# Take the defender, place upright, retrieve and return it.
+	indoor._open_training_locker()
+	var take_dummy: Button = indoor.locker_panel.body.find_child("TakeDummy", false, false)
+	assert(take_dummy != null and not take_dummy.disabled)
+	take_dummy.pressed.emit()
+	await get_tree().create_timer(0.3).timeout
+	assert(fp.held_dummy and not fp.training_dummy.get_meta("stored"))
+	assert(not fp.take_stored_cone() and not fp.take_stored_dummy())
+	fp.sync()
+	assert(fp.training_dummy.visible)
+	indoor._cone_action()
+	assert(not fp.held_dummy and absf(fp.training_dummy.global_position.y - 0.04) < 0.001)
+	# The player can pick up and put away the same placed mannequin.
+	assert(fp.near_training_dummy())
+	var dummy_center := Vector2(-fp.training_dummy.global_position.z / fp.SCALE, fp.training_dummy.global_position.x / fp.SCALE)
+	assert(fp.avoid_training_dummy(dummy_center).distance_to(dummy_center) > 20.0)
+	indoor._cone_action()
+	assert(fp.held_dummy)
+	indoor._open_training_locker()
+	return_button = indoor.locker_panel.body.find_child("ReturnEquipment", false, false)
+	assert(return_button != null)
+	return_button.pressed.emit()
+	await get_tree().create_timer(0.3).timeout
+	assert(not fp.held_dummy and fp.training_dummy.get_meta("stored") and not fp.training_dummy.visible)
+	# Check the exit/back path, too: nothing taken and doors close together.
 	indoor.player_pos.x -= 55
 	indoor._open_training_locker()
 	assert(indoor.locker_menu_open)
 	indoor.locker_panel.close()
 	await get_tree().create_timer(0.3).timeout
-	assert(not indoor.locker_menu_open and not fp.locker_is_open and fp.stored_cone_count() == 2)
+	assert(not indoor.locker_menu_open and not fp.locker_is_open and fp.stored_cone_count() == 3)
 	indoor.player_pos = saved_player
 	indoor.set_process(true)
 	# Every 3D shooter must face the hoop even when the user is elsewhere.

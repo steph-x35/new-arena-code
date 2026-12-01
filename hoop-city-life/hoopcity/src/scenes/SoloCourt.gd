@@ -131,6 +131,7 @@ var hc_expanded := false   # quadratino -> tap -> bottone pieno -> tap -> parte
 var npcs: Array = []
 var talk_button: Button
 var cone_button: Button
+var locker_button: Button
 var talk_index := -1
 var talking := false
 var locker_menu_open := false
@@ -247,6 +248,14 @@ func _build_hud() -> void:
 	cone_button.visible = false
 	cone_button.pressed.connect(_cone_action)
 	root.add_child(cone_button)
+	locker_button = Button.new()
+	locker_button.custom_minimum_size = Vector2(210, 48)
+	locker_button.size = Vector2(210, 48)
+	locker_button.focus_mode = Control.FOCUS_NONE
+	locker_button.add_theme_font_size_override("font_size", 19)
+	locker_button.visible = false
+	locker_button.pressed.connect(_open_training_locker)
+	root.add_child(locker_button)
 
 	joystick = VirtualJoystick.new()
 	joystick.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -653,36 +662,51 @@ func _update_talk_button() -> void:
 			talk_button.position = point - Vector2(30, 42)
 
 func _update_cone_button() -> void:
-	if cone_button == null:
+	if cone_button == null or locker_button == null:
 		return
-	cone_button.visible = first_person_on and first_person != null and not talking and not locker_menu_open and (first_person._nearby_training_cone() != null or first_person.near_locker())
-	if not cone_button.visible:
+	var active: bool = first_person_on and first_person != null and not talking and not locker_menu_open
+	var near_locker: bool = active and first_person.near_locker()
+	var nearby_cone: bool = active and first_person._nearby_training_cone() != null
+	var nearby_dummy: bool = active and (first_person.held_dummy or first_person.near_training_dummy())
+	var desktop: bool = active and first_person._desktop_mouse()
+	locker_button.visible = near_locker
+	cone_button.visible = nearby_cone or nearby_dummy
+	if not locker_button.visible and not cone_button.visible:
 		return
 	if talk_button != null:
 		talk_button.visible = false
-	var desktop: bool = first_person._desktop_mouse()
-	var action: String
-	if first_person.held_cone != null:
-		action = "LASCIA CONO" if Loc.lang == "it" else "DROP CONE"
-	elif first_person._nearby_training_cone() != null:
-		action = "PRENDI CONO" if Loc.lang == "it" else "TAKE CONE"
-	else:
-		action = "APRI ARMADIETTO" if Loc.lang == "it" else "OPEN LOCKER"
-	cone_button.text = ("F  ·  " if desktop else "") + action
 	var screen_size: Vector2 = get_viewport().get_visible_rect().size
-	cone_button.position = Vector2((screen_size.x - cone_button.size.x) * 0.5, screen_size.y - 130.0)
+	if locker_button.visible:
+		locker_button.text = ("G  ·  " if desktop else "") + ("ARMADIETTO" if Loc.lang == "it" else "LOCKER")
+		locker_button.position = Vector2((screen_size.x - locker_button.size.x) * 0.5, screen_size.y - (188.0 if cone_button.visible else 130.0))
+	if cone_button.visible:
+		var action: String
+		if first_person.held_cone != null:
+			action = "LASCIA CONO" if Loc.lang == "it" else "DROP CONE"
+		elif first_person.held_dummy:
+			action = "POSIZIONA SAGOMA" if Loc.lang == "it" else "PLACE DEFENDER"
+		elif nearby_cone:
+			action = "PRENDI CONO" if Loc.lang == "it" else "TAKE CONE"
+		else:
+			action = "PRENDI SAGOMA" if Loc.lang == "it" else "TAKE DEFENDER"
+		cone_button.text = ("F  ·  " if desktop else "") + action
+		cone_button.position = Vector2((screen_size.x - cone_button.size.x) * 0.5, screen_size.y - 130.0)
 
 func _cone_action() -> void:
 	if not first_person_on or first_person == null or talking or locker_menu_open:
 		return
-	if first_person._nearby_training_cone() != null:
+	if first_person.held_dummy:
+		first_person.dummy_action()
+	elif first_person._nearby_training_cone() != null:
 		first_person.training_action()
+	elif first_person.near_training_dummy():
+		first_person.dummy_action()
 	elif first_person.near_locker():
 		_open_training_locker()
 	_update_cone_button()
 
 func _open_training_locker() -> void:
-	if locker_menu_open or not first_person.near_locker():
+	if locker_menu_open or talking or not first_person_on or first_person == null or not first_person.near_locker():
 		return
 	locker_menu_open = true
 	first_person.set_locker_open(true)
@@ -702,12 +726,25 @@ func _open_training_locker() -> void:
 				first_person._capture_mouse())
 	locker_panel.add_text("ATTREZZATURA" if Loc.lang == "it" else "EQUIPMENT", 22, Color(0.7, 0.9, 1.0))
 	var remaining: int = first_person.stored_cone_count()
-	locker_panel.add_text(("Coni disponibili: %d / 3" if Loc.lang == "it" else "Cones available: %d / 3") % remaining, 22)
-	locker_panel.add_text("Prendi un cono alla volta e posizionalo sul campo." if Loc.lang == "it" else "Take one cone at a time and place it on the court.", 19)
+	var carrying: bool = first_person.held_cone != null or first_person.held_dummy
+	locker_panel.add_text(("Coni disponibili: %d / 3" if Loc.lang == "it" else "Cones available: %d / 3") % remaining, 20)
 	var take := locker_panel.add_button("PRENDI CONO" if Loc.lang == "it" else "TAKE CONE", func():
 		if first_person.take_stored_cone():
 			locker_panel.close(), true)
-	take.disabled = remaining == 0 or first_person.held_cone != null
+	take.name = "TakeCone"
+	take.disabled = remaining == 0 or carrying
+	var dummy_available: bool = first_person.training_dummy != null and bool(first_person.training_dummy.get_meta("stored"))
+	var dummy_text := ("PRENDI SAGOMA DIFENSORE" if Loc.lang == "it" else "TAKE DEFENDER DUMMY") if dummy_available else ("SAGOMA NON DISPONIBILE" if Loc.lang == "it" else "DEFENDER NOT AVAILABLE")
+	var take_dummy := locker_panel.add_button(dummy_text, func():
+		if first_person.take_stored_dummy():
+			locker_panel.close(), true)
+	take_dummy.name = "TakeDummy"
+	take_dummy.disabled = not dummy_available or carrying
+	if carrying:
+		var put_back := locker_panel.add_button("RIMETTI NELL'ARMADIETTO" if Loc.lang == "it" else "RETURN TO LOCKER", func():
+			if first_person.return_held_equipment():
+				locker_panel.close())
+		put_back.name = "ReturnEquipment"
 
 func _talk_to_nearby() -> void:
 	if talk_index < 0 or talk_index >= npcs.size(): return
@@ -979,6 +1016,10 @@ func _process(delta: float) -> void:
 		var m := 40.0
 		player_pos.x = clampf(player_pos.x, -Court.COURT_W * 0.5 + m, Court.COURT_W * 0.5 - m)
 		player_pos.y = clampf(player_pos.y, -Court.COURT_H * 0.5 + m, Court.COURT_H * 0.5 - m)
+		if first_person_on and first_person != null:
+			player_pos = first_person.avoid_training_dummy(player_pos)
+			player_pos.x = clampf(player_pos.x, -Court.COURT_W * 0.5 + m, Court.COURT_W * 0.5 - m)
+			player_pos.y = clampf(player_pos.y, -Court.COURT_H * 0.5 + m, Court.COURT_H * 0.5 - m)
 		if absf(mv.x) > 0.15:
 			facing = signf(mv.x)
 		# In post il facing resta SUL FERRO contrario (spalle), stick a parte.
@@ -1227,6 +1268,10 @@ func _input(e: InputEvent) -> void:
 	if locker_menu_open:
 		return
 	if first_person_on:
+		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_G and not talking and locker_button != null and locker_button.visible and first_person._desktop_mouse():
+			_open_training_locker()
+			get_viewport().set_input_as_handled()
+			return
 		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F and not talking and cone_button != null and cone_button.visible and first_person._desktop_mouse():
 			_cone_action()
 			get_viewport().set_input_as_handled()

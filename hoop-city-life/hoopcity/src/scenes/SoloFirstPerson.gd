@@ -48,6 +48,8 @@ var look_touch := -1
 var mouse_captured := false
 var training_cones: Array[RigidBody3D] = []
 var held_cone: RigidBody3D
+var training_dummy: Node3D
+var held_dummy := false
 var locker_pos := Vector3.ZERO
 var locker_doors: Array[Node3D] = []
 var locker_is_open := false
@@ -261,7 +263,8 @@ func _make_training_equipment(world: Node3D, width: float, length: float) -> voi
 		cone.freeze = true
 		cone.set_meta("stored", true)
 		world.add_child(cone)
-		cone.position = locker_pos + Vector3(0, 0.27, -0.30 + i * 0.30)
+		cone.position = locker_pos + Vector3(-0.13, 0.27, -0.30 + i * 0.30)
+		cone.set_meta("slot", i)
 		cone.visible = false
 		var collision := CollisionShape3D.new()
 		var shape := CylinderShape3D.new()
@@ -281,6 +284,111 @@ func _make_training_equipment(world: Node3D, width: float, length: float) -> voi
 		cone.add_child(cone_visual)
 		_box(cone, Vector3(0, -0.16, 0), Vector3(0.28, 0.045, 0.28), Color(0.95, 0.27, 0.02))
 		training_cones.append(cone)
+	_make_training_dummy(world)
+
+func _make_training_dummy(world: Node3D) -> void:
+	# Inspired by real basketball defender dummies: weighted base, support
+	# pole, padded human-shaped target and raised arms (Franklin Sports 92128X).
+	training_dummy = Node3D.new()
+	training_dummy.name = "TrainingDefender"
+	training_dummy.set_meta("stored", true)
+	world.add_child(training_dummy)
+	var dark := Color(0.14, 0.16, 0.19)
+	var pad := Color(0.90, 0.36, 0.07)
+	var base_mesh := CylinderMesh.new()
+	base_mesh.top_radius = 0.28
+	base_mesh.bottom_radius = 0.31
+	base_mesh.height = 0.09
+	base_mesh.radial_segments = 24
+	var base := MeshInstance3D.new()
+	base.mesh = base_mesh
+	base.material_override = _material(dark)
+	base.position.y = 0.045
+	training_dummy.add_child(base)
+	_line(training_dummy, Vector3(0, 0.08, 0), Vector3(0, 1.38, 0), 0.065, dark)
+	var torso := _sphere(training_dummy, 1.0, pad)
+	torso.scale = Vector3(0.26, 0.39, 0.09)
+	torso.position.y = 1.27
+	var head := _sphere(training_dummy, 1.0, pad)
+	head.scale = Vector3(0.13, 0.17, 0.085)
+	head.position.y = 1.80
+	for side in [-1.0, 1.0]:
+		_line(training_dummy, Vector3(side * 0.19, 1.49, 0), Vector3(side * 0.47, 1.93, 0), 0.10, pad)
+		var hand := _sphere(training_dummy, 1.0, pad)
+		hand.scale = Vector3(0.075, 0.095, 0.055)
+		hand.position = Vector3(side * 0.47, 1.93, 0)
+	_reset_stored_dummy()
+
+func _reset_stored_dummy() -> void:
+	training_dummy.set_meta("stored", true)
+	training_dummy.position = locker_pos + Vector3(0.17, 0.09, 0)
+	training_dummy.rotation = Vector3.ZERO
+	training_dummy.scale = Vector3(0.30, 0.55, 0.33)
+	training_dummy.visible = locker_is_open
+	held_dummy = false
+
+func return_held_equipment() -> bool:
+	if not near_locker():
+		return false
+	if held_cone != null:
+		var cone := held_cone
+		cone.freeze = true
+		cone.linear_velocity = Vector3.ZERO
+		cone.angular_velocity = Vector3.ZERO
+		cone.rotation = Vector3.ZERO
+		cone.position = locker_pos + Vector3(-0.13, 0.27, -0.30 + int(cone.get_meta("slot")) * 0.30)
+		cone.set_meta("stored", true)
+		cone.visible = locker_is_open
+		held_cone = null
+		return true
+	if held_dummy:
+		_reset_stored_dummy()
+		return true
+	return false
+
+func take_stored_dummy() -> bool:
+	if held_cone != null or held_dummy or training_dummy == null or not training_dummy.get_meta("stored"):
+		return false
+	training_dummy.set_meta("stored", false)
+	training_dummy.visible = true
+	training_dummy.scale = Vector3.ONE
+	held_dummy = true
+	return true
+
+func near_training_dummy() -> bool:
+	if training_dummy == null or held_dummy or training_dummy.get_meta("stored"):
+		return false
+	var player := Vector2(court.player_pos.y * SCALE, -court.player_pos.x * SCALE)
+	return player.distance_to(Vector2(training_dummy.global_position.x, training_dummy.global_position.z)) < 1.35
+
+func dummy_action() -> void:
+	if training_dummy == null or held_cone != null:
+		return
+	if held_dummy:
+		var forward := Vector3(view_direction.x, 0, view_direction.z).normalized()
+		if forward.length_squared() < 0.01: forward = Vector3.FORWARD
+		var player := Vector3(court.player_pos.y * SCALE, 0, -court.player_pos.x * SCALE)
+		var place := player + forward * 0.95
+		place.x = clampf(place.x, -Court.COURT_H * SCALE * 0.5 + 0.35, Court.COURT_H * SCALE * 0.5 - 0.35)
+		place.z = clampf(place.z, -Court.COURT_W * SCALE * 0.5 + 0.35, Court.COURT_W * SCALE * 0.5 - 0.35)
+		training_dummy.global_position = Vector3(place.x, 0.04, place.z)
+		training_dummy.rotation = Vector3(0, atan2(-forward.x, -forward.z), 0)
+		training_dummy.scale = Vector3.ONE
+		held_dummy = false
+	elif near_training_dummy():
+		held_dummy = true
+
+func avoid_training_dummy(player: Vector2) -> Vector2:
+	if training_dummy == null or held_dummy or training_dummy.get_meta("stored"):
+		return player
+	var center := Vector2(-training_dummy.global_position.z / SCALE, training_dummy.global_position.x / SCALE)
+	var offset := player - center
+	var radius := 0.43 / SCALE
+	if offset.length_squared() < radius * radius:
+		if offset.length_squared() < 0.001:
+			offset = Vector2.RIGHT
+		return center + offset.normalized() * radius
+	return player
 
 func set_locker_open(open: bool) -> void:
 	locker_is_open = open
@@ -292,10 +400,14 @@ func set_locker_open(open: bool) -> void:
 	for cone in training_cones:
 		if bool(cone.get_meta("stored", false)):
 			cone.visible = open
+	if training_dummy != null and training_dummy.get_meta("stored"):
+		training_dummy.visible = open
 
 func _nearby_training_cone() -> RigidBody3D:
 	if held_cone != null:
 		return held_cone
+	if held_dummy:
+		return null
 	var player := Vector3(court.player_pos.y * SCALE, 0, -court.player_pos.x * SCALE)
 	var best: RigidBody3D
 	var nearest := 1.35
@@ -322,7 +434,7 @@ func stored_cone_count() -> int:
 	return count
 
 func take_stored_cone() -> bool:
-	if held_cone != null:
+	if held_cone != null or held_dummy:
 		return false
 	for cone in training_cones:
 		if bool(cone.get_meta("stored", false)):
@@ -1295,10 +1407,14 @@ func sync() -> void:
 		elif court.dunk_phase == "hang":
 			var grip: Vector3 = camera.to_local(rim_pivot.to_global(net_rim - rim_pivot.position + Vector3(arm_side * 0.16, 0.02, 0.17)))
 			palm_target = grip
-		if held_cone != null and body_locked and arm_side != dribble_side:
+		if (held_cone != null or held_dummy) and body_locked and arm_side != dribble_side:
 			palm_target = Vector3(arm_side * 0.32, -0.82, -0.48)
-			held_cone.global_position = body_rig.to_global(palm_target + Vector3(0, -0.12, -0.03))
-			held_cone.global_rotation = Vector3.ZERO
+			if held_cone != null:
+				held_cone.global_position = body_rig.to_global(palm_target + Vector3(0, -0.12, -0.03))
+				held_cone.global_rotation = Vector3.ZERO
+			elif held_dummy:
+				training_dummy.global_position = body_rig.to_global(palm_target + Vector3(0, -0.48, -0.1))
+				training_dummy.global_rotation = Vector3(0, free_yaw, 0)
 		var elbow: Vector3 = shoulder.lerp(palm_target, 0.50) + Vector3(arm_side * 0.08, -0.12, 0.10)
 		if body_locked and not empty_hands and arm_side == dribble_side:
 			# Bend outward and back at the elbow, with a subtle dribble flex.
@@ -1314,6 +1430,9 @@ func sync() -> void:
 		arm["palm"].position = palm_target
 		arm["palm"].rotation_degrees.x = wrist_angle
 
+	if held_dummy and not body_locked:
+		training_dummy.global_position = camera.to_global(Vector3(-0.32, -1.10, -0.60))
+		training_dummy.global_rotation = Vector3(0, free_yaw, 0)
 	if held_cone != null and not body_locked:
 		held_cone.global_position = camera.to_global(Vector3(-0.32, -0.78, -0.60))
 		held_cone.global_rotation = Vector3.ZERO
