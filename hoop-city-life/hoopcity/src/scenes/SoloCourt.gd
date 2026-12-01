@@ -252,6 +252,18 @@ func _build_hud() -> void:
 		talk_button.text = "•••"
 		talk_button.custom_minimum_size = Vector2(60, 42)
 		talk_button.size = Vector2(60, 42)
+		talk_button.focus_mode = Control.FOCUS_NONE
+		var prompt_style := StyleBoxFlat.new()
+		prompt_style.bg_color = Color(0.055, 0.075, 0.10, 0.90)
+		prompt_style.border_color = Color(0.95, 0.70, 0.28, 0.95)
+		prompt_style.set_border_width_all(2)
+		prompt_style.set_corner_radius_all(14)
+		prompt_style.set_content_margin_all(8)
+		talk_button.add_theme_stylebox_override("normal", prompt_style)
+		var hover_style: StyleBoxFlat = prompt_style.duplicate()
+		hover_style.bg_color = Color(0.16, 0.20, 0.24, 0.97)
+		talk_button.add_theme_stylebox_override("hover", hover_style)
+		talk_button.add_theme_font_size_override("font_size", 20)
 		talk_button.visible = false
 		talk_button.pressed.connect(_talk_to_nearby)
 		root.add_child(talk_button)

@@ -502,6 +502,15 @@ func _ready() -> void:
 	indoor.player_pos = indoor.npcs[0]["pos"] + Vector2(70, 0)
 	indoor._update_talk_button()
 	assert(indoor.talk_button.visible and indoor.talk_button.text.contains("E"))
+	# Capture a close front view with the interaction prompt for visual review.
+	indoor.set_process(false)
+	indoor.first_person.sync()
+	var close_person: Node3D = indoor.first_person.people[0]
+	close_person.rotation.y = 0.0
+	indoor.first_person.camera.position = close_person.global_position + Vector3(0, 1.45, -2.6)
+	indoor.first_person.camera.look_at(close_person.global_position + Vector3(0, 1.05, 0), Vector3.UP)
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/companion-close.png")
 	assert(indoor.first_person.mouse_captured)
 	var talk_key := InputEventKey.new()
 	talk_key.keycode = KEY_E
@@ -513,6 +522,7 @@ func _ready() -> void:
 	dialog.queue_free()
 	await get_tree().process_frame
 	assert(not indoor.talking and indoor.first_person.mouse_captured)
+	indoor.set_process(true)
 	indoor.player_pos = Vector2(0, 0)
 	indoor._update_talk_button()
 	assert(not indoor.talk_button.visible)
