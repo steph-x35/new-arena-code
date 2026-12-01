@@ -38,6 +38,25 @@
     }
     .wrap { max-width: 560px; margin: 0 auto; padding: 0 20px; }
 
+
+    /* Upcoming update is editorial only: it never changes download links. */
+    .update-preview { padding: 0 0 24px; }
+    .update-card { position:relative; overflow:hidden; border:1px solid #414552; border-radius:26px; background:linear-gradient(135deg,#242533 0%,#171c26 65%,#222736 100%); box-shadow:0 22px 55px rgba(0,0,0,.24); padding:28px; }
+    .update-card:after { content:""; position:absolute; width:210px; height:210px; right:-80px; top:-92px; border:1px solid rgba(251,146,60,.25); border-radius:50%; box-shadow:0 0 0 32px rgba(251,146,60,.04),0 0 0 65px rgba(251,146,60,.03); pointer-events:none; }
+    .update-kicker { color:#ffae67; text-transform:uppercase; font-weight:900; font-size:11px; letter-spacing:.16em; }
+    .update-card h2 { font-family:Oswald,Inter,sans-serif; font-size:clamp(31px,7vw,47px); line-height:1.08; text-transform:uppercase; max-width:370px; margin:12px 0; }
+    .update-card h2 em { color:#ff964b; font-style:normal; }
+    .update-intro { color:#c2c8d2; font-size:14px; max-width:440px; }
+    .update-date { color:#e6c29a; font-size:12px; font-weight:700; margin:20px 0 10px; }
+    .update-timer { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; max-width:400px; }
+    .update-timer div { background:rgba(4,8,14,.35); border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:11px 5px; text-align:center; }
+    .update-timer strong { display:block; font-size:clamp(23px,6vw,34px); font-variant-numeric:tabular-nums; line-height:1; color:#fff; }
+    .update-timer span { display:block; color:#aab2bf; font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; margin-top:7px; }
+    .update-features { display:flex; flex-wrap:wrap; gap:8px; list-style:none; margin:22px 0 0; }
+    .update-features li { color:#e9e5e0; background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.08); border-radius:100px; padding:7px 11px; font-size:12px; font-weight:700; }
+    .update-note { color:#aeb7c5; font-size:12px; margin-top:18px; line-height:1.5; }
+    @media (max-width:380px) { .update-card { padding:22px 18px; } .update-timer { gap:5px; } }
+
     /* ====================== NAVBAR (vetro) ====================== */
     .nav {
       position: fixed; top: 0; left: 0; right: 0; z-index: 50;
@@ -805,6 +824,29 @@
     </div>
   </header>
 
+
+  <!-- This preview never publishes or replaces the current game. -->
+  <section class="update-preview" aria-labelledby="update-preview-title">
+    <div class="wrap">
+      <div class="update-card">
+        <div class="update-kicker">Prossimo aggiornamento · Anteprima</div>
+        <h2 id="update-preview-title">Il campetto, <em>da una nuova prospettiva.</em></h2>
+        <p class="update-intro">Stiamo provando una nuova esperienza sul campo. Ecco un assaggio di ciò a cui stiamo lavorando.</p>
+        <p class="update-date">Conto alla rovescia · 3 dicembre 2026, ore 00:00 italiane</p>
+        <div class="update-timer" id="update-countdown" role="timer" aria-label="Conto alla rovescia per il 3 dicembre 2026">
+          <div><strong data-unit="days">--</strong><span>Giorni</span></div>
+          <div><strong data-unit="hours">--</strong><span>Ore</span></div>
+          <div><strong data-unit="minutes">--</strong><span>Minuti</span></div>
+          <div><strong data-unit="seconds">--</strong><span>Secondi</span></div>
+        </div>
+        <ul class="update-features">
+          <li>Visuale in prima persona</li><li>Allenamento sul campo</li><li>Movimenti e suoni rinnovati</li>
+        </ul>
+        <p class="update-note" id="update-status">In fase di prova. La versione attuale resta disponibile; la pubblicazione non è automatica.</p>
+      </div>
+    </div>
+  </section>
+
   <!-- An editorial window into Hoop City, separate from the illustrated hero. -->
   <section class="court-stories" aria-labelledby="court-stories-title">
     <div class="wrap">
@@ -1080,6 +1122,13 @@
     (function () {
       var translations = {"Il gioco": "The game", "La storia": "Our story", "La strada": "The journey", "Domande": "FAQ", "Sostieni": "Support", "Scarica": "Download", "Gratis · Android": "Free · Android", "Ispirato a GTA VI · Omaggio indipendente, non affiliato a Rockstar Games": "Inspired by GTA VI · Independent tribute, not affiliated with Rockstar Games", "❄️ Il sito si veste a festa": "❄️ The site is dressed for the holidays", "Halloween al campetto · fino al 5 novembre": "Halloween on the court · through November 5", "Il basket del campetto, in 2D.": "Street basketball in 2D.", "Gratis, senza pubblicità nel gioco.": "Free, with no in-game ads.", "Senza account, senza acquisti in-app. Solo te, la palla e l’asfalto.": "No account, no in-app purchases. Just you, the ball and the court.", "Scopri il nostro sito! 🏀": "Explore our site! 🏀", "Scarica l'APK gratuita": "Download the free APK", "Canale Telegram": "Telegram channel", "avvisi delle nuove versioni": "new release notifications", "Sostieni il lavoro": "Support the project", "PayPal · quanto vuoi": "PayPal · any amount", "Nessun account. Nessun acquisto dentro l'app.": "No account. No in-app purchases.", "Scorri": "Scroll", "La sfida di oggi": "Today's challenge", "Oggi al campetto": "Today on the court", "Cambia ogni giorno · prossima tra": "Changes daily · next in", "Dentro il gioco": "Inside the game", "Com'è,": "See it", "davvero": "for yourself", "Niente render di presentazione: schermate vere del gioco. Scorrono da sole — trascinale, o usa le frecce.": "No staged renders: these are real screenshots. They scroll automatically — drag them or use the arrows.", "Nato al campetto,": "Born on the court,", "non in ufficio": "not in an office", "Il campetto del quartiere: il ferro senza retina, l'asfalto che scotta, il tiro in punta di dita che devi prendere al volo.": "The neighborhood court: a rim without a net, hot asphalt, a shot you have to catch on your fingertips.", "Hoop City Life nasce per portare nel telefono quel basket lì": "Hoop City Life brings that kind of basketball to your phone", "— non quello delle supercar e dei contratti milioni.": "— not the world of supercars and million-dollar contracts.", "È un progetto indipendente: si aggiorna in continuazione, una versione dopo l'altra, e cresce insieme a chi lo gioca. Le idee migliori arrivano dai video e dai commenti su": "This independent project keeps growing with its players, one update at a time. Our best ideas come from videos and comments on", "se hai qualcosa da dire, dillo lì": "if you have something to say, tell us there", "Aggiornamenti rilasciati": "Updates released", "Per giocare, per sempre": "To play, forever", "Sviluppatore, indipendente": "Independent developer", "Giocabile offline": "Playable offline", "Tiro, timing": "Shots, timing", "e ferro": "and the rim", "Il metro del tiro:": "Shot meter:", "rilascia sul verde e il canestro è pulito. Giallo, metà e metà. Rosso, mai.": "release on green for a clean basket. Yellow is fifty-fifty. Red misses.", "Schiacciate vere:": "Real dunks:", "windmill, giro di 360°, tomahawk — e ti ci puoi appendere al ferro.": "windmills, 360s and tomahawks — and you can hang on the rim.", "Le mosse del campetto:": "Street moves:", "eurostep, fadeaway, stepback, cambio mano. Ognuna col suo peso.": "eurosteps, fadeaways, stepbacks and hand switches. Each with its own feel.", "La Sfida Metà Campo:": "Half-court challenge:", "il campetto da solo, con i record da battere.": "solo court action with records to beat.", "Il campo condiviso:": "Shared court:", "due telefoni Android, WiFi o hotspot, lo stesso campetto in tempo reale — col": "two Android phones, Wi-Fi or hotspot, the same court in real time — with", "1v1 a punti": "scored 1v1", "(2 e 3, check, si vince a 11, 15 o 21).": "(2s and 3s, check the ball, play to 11, 15 or 21).", "Entri e giochi:": "Jump in and play:", "niente account, niente attese, niente pubblicità dentro il gioco.": "no account, no waiting and no in-game ads.", "Da dove veniamo,": "Where we've been,", "dove andiamo": "where we're going", "Fatto": "Done", "Il campetto": "The court", "Il gioco da soli: palleggio, tiro, la Sfida Metà Campo e i record personali.": "Solo play: dribbling, shooting, the half-court challenge and personal records.", "Il metro e le schiacciate": "Shot meter and dunks", "Green release, windmill, 360°, tomahawk e la presa del ferro.": "Green releases, windmills, 360s, tomahawks and rim hangs.", "Le mosse scolpite": "Signature moves", "Eurostep, fadeaway, stepback, scivolo: ognuna cambia davvero il tiro.": "Eurosteps, fadeaways, stepbacks and slides: each changes the shot.", "Il campo condiviso": "Shared court", "Due telefoni Android sulla stessa rete WiFi o via hotspot: stesso campetto, in tempo reale.": "Two Android phones on the same Wi-Fi network or hotspot: one court, in real time.", "La finestra delle novità": "What's new panel", "A ogni versione il gioco racconta cosa è cambiato, dentro il gioco.": "Find out what's changed in the game itself.", "Il 1v1 a punti": "Scored 1v1", "Le regole del campetto col punteggio in mano: 2 dentro l'arco, 3 da fuori, CHECK per partire, si vince a 11, 15 o 21.": "Street rules with a scoreboard: 2 inside the arc, 3 outside, check to start, play to 11, 15 or 21.", "Prossimo passo": "Next up", "Il campetto che cresce": "A growing court", "Più squadre e più competizione sulla strada, tenendo pulito quello che c'è.": "More teams and competition on the way, while keeping the game polished.", "Installazione": "Installation", "Tre tocchi e": "Three taps and", "sei dentro": "you're in", "Tocca “Scarica l'APK”": "Tap “Download the APK”", "e aspetta che il download finisca.": "and wait for the download to finish.", "Apri il file scaricato.": "Open the downloaded file.", "Se Android chiede il permesso, consenti “installare app da origini sconosciute”. Si fa una volta sola.": "If Android asks, allow installing apps from this source. You only need to do this once.", "Installa e gioca.": "Install and play.", "Hai già una versione precedente? La nuova si installa sopra: non perdi niente.": "Already have an older version? The update installs over it.", "Le cose che": "Questions", "ci si chiede": "you might have", "È gratis davvero?": "Is it really free?", "Sì: l'APK è gratuita,": "Yes: the APK is free,", "non ci sono acquisti dentro l'app né pubblicità nel gioco": "with no in-app purchases or in-game ads", ". Nessun account da creare.": ". No account required.", "Serve internet per giocare?": "Do I need internet to play?", "No:": "No:", "si gioca offline": "you can play offline", ". Internet serve solo per scaricare gli aggiornamenti — e per il campo condiviso, che funziona in WiFi locale o via hotspot, senza internet.": ". Internet is needed for updates. Shared court works over local Wi-Fi or a hotspot, without internet.", "Ci si gioca in due?": "Can two people play?", "Sì:": "Yes:", "il campo condiviso": "shared court", "mette due telefoni Android sullo stesso campetto, in WiFi locale o con l'hotspot di uno dei due. Non è gioco online: serve stare vicini, come al campetto vero.": "connects two Android phones over local Wi-Fi or a hotspot. It is not online play: you need to be near each other.", "Come faccio a sapere quando esce una versione nuova?": "How do I know when a new version is out?", "Questa pagina": "This page", "punta sempre all'ultima versione": "points to the latest version", ": salvala nei preferiti. Oppure segui il": ": bookmark it, or follow the", "canale Telegram": "Telegram channel", "per gli avvisi.": "for updates.", "Posso sostenerlo?": "Can I support the project?", "Sì, in due modi. Con un caffè su": "Yes, in two ways. Buy us a coffee on", "— quanto vuoi, quando vuoi. Oppure gratis:": "— any amount, any time. Or support us for free:", "giocalo, parlane, mandalo a chi ama il basket": "play it, talk about it and share it with basketball fans", ". È il modo in cui questo progetto cresce.": ". That is how this project grows.", "Pronto per il": "Ready for the", "campetto?": "court?", "Scarica l’APK, installalo, gioca. Nessun account da creare.": "Download the APK, install it and play. No account required.", "Scarica l’APK gratuita": "Download the free APK", "Scansiona per aprire il sito sul telefono": "Scan to open this site on your phone", "Sostieni su PayPal": "Support on PayPal", "Tutte le versioni": "All releases", "· gioco gratuito, nessun acquisto in app, nessuna pubblicità nel gioco": "· free game, no in-app purchases, no in-game ads", "Solo Android · fatto a mano, un aggiornamento alla volta": "Android only · handmade, one update at a time"};
       Object.assign(translations, {
+        "Prossimo aggiornamento · Anteprima": "Next update · Preview",
+        "Il campetto,": "The court,", "da una nuova prospettiva.": "from a new perspective.",
+        "Stiamo provando una nuova esperienza sul campo. Ecco un assaggio di ciò a cui stiamo lavorando.": "We're testing a new way to experience the court. Here's a glimpse of what we're working on.",
+        "Conto alla rovescia · 3 dicembre 2026, ore 00:00 italiane": "Countdown · December 3, 2026, 00:00 Italian time",
+        "Giorni": "Days", "Ore": "Hours", "Minuti": "Minutes", "Secondi": "Seconds",
+        "Visuale in prima persona": "First-person view", "Allenamento sul campo": "On-court training", "Movimenti e suoni rinnovati": "Updated movement and sounds",
+        "In fase di prova. La versione attuale resta disponibile; la pubblicazione non è automatica.": "In testing. The current version remains available; the update will not publish automatically.",
         "Hoop City Life · Dentro il gioco": "Hoop City Life · Inside the game",
         "La tua città.": "Your city.", "Il tuo gioco.": "Your game.",
         "Guarda la galleria": "View the gallery", "Esplora": "Explore",
@@ -1124,6 +1173,26 @@
       };
       select.addEventListener('change', function () { window.setSiteLanguage(select.value); });
       window.setSiteLanguage('en');
+    })();
+  </script>
+  <script>
+    (function () {
+      var timer = document.getElementById('update-countdown');
+      var note = document.getElementById('update-status');
+      if (!timer || !note) return;
+      // December 3 at midnight in Rome (CET, UTC+1), independent of visitor timezone.
+      var target = Date.parse('2026-12-03T00:00:00+01:00');
+      function tick() {
+        var remaining = Math.max(0, Math.floor((target - Date.now()) / 1000));
+        var values = { days: Math.floor(remaining / 86400), hours: Math.floor(remaining / 3600) % 24, minutes: Math.floor(remaining / 60) % 60, seconds: remaining % 60 };
+        Object.keys(values).forEach(function (key) { timer.querySelector('[data-unit="' + key + '"]').textContent = String(values[key]).padStart(2, '0'); });
+        if (remaining === 0) {
+          note.textContent = window.siteLanguage === 'it' ? 'Countdown terminato. L’aggiornamento è ancora in fase di prova e non viene pubblicato automaticamente.' : 'Countdown finished. The update is still in testing and will not publish automatically.';
+        }
+      }
+      window.addEventListener('site-language-change', tick);
+      tick();
+      window.setInterval(tick, 1000);
     })();
   </script>
   <script>
