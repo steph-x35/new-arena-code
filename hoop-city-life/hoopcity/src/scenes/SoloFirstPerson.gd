@@ -266,13 +266,19 @@ func _nearby_training_cone() -> RigidBody3D:
 	var player := Vector3(court.player_pos.y * SCALE, 0, -court.player_pos.x * SCALE)
 	var best: RigidBody3D
 	var nearest := 1.45
-	for cone in training_cones:
-		var location: Vector3 = locker_pos if bool(cone.get_meta("stored", false)) else cone.global_position
-		var distance := Vector2(player.x - location.x, player.z - location.z).length()
-		if distance < nearest:
-			nearest = distance
-			best = cone
-	return best
+	# A cone on the ground takes precedence over a stocked locker.
+	for stored in [false, true]:
+		for cone in training_cones:
+			if bool(cone.get_meta("stored", false)) != stored:
+				continue
+			var location: Vector3 = locker_pos if stored else cone.global_position
+			var distance := Vector2(player.x - location.x, player.z - location.z).length()
+			if distance < nearest:
+				nearest = distance
+				best = cone
+		if best != null:
+			return best
+	return null
 
 func training_action() -> void:
 	var cone := _nearby_training_cone()
@@ -1248,6 +1254,9 @@ func sync() -> void:
 		arm["palm"].position = palm_target
 		arm["palm"].rotation_degrees.x = wrist_angle
 
+	if held_cone != null and not body_locked:
+		held_cone.global_position = camera.to_global(Vector3(-0.32, -0.78, -0.60))
+		held_cone.global_rotation = Vector3.ZERO
 	_update_net()
 	_update_lighting()
 	for i in mini(people.size(), court.npcs.size()):

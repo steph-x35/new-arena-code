@@ -26,6 +26,7 @@ func _ready() -> void:
 	assert(fp.training_cones.size() == 2 and fp.held_cone == null)
 	var saved_player: Vector2 = scene.player_pos
 	scene.player_pos = Vector2(-fp.locker_pos.z / fp.SCALE, fp.locker_pos.x / fp.SCALE)
+	fp.camera_initialized = false
 	fp.sync()
 	scene._update_cone_button()
 	assert(scene.cone_button.visible and scene.cone_button.text.contains("CONE"))
