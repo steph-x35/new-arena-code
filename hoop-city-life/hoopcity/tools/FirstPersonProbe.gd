@@ -531,12 +531,23 @@ func _ready() -> void:
 	indoor._update_cone_button()
 	assert(indoor.cone_button.visible and indoor.cone_button.text.contains("LOCKER"))
 	assert(fp.mouse_captured)
+	# Capture the two door states from the court-facing side for review.
+	fp.camera.position = fp.locker_pos + Vector3(-2.4, 1.3, 0)
+	fp.camera.look_at(fp.locker_pos + Vector3(0, 0.7, 0), Vector3.UP)
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/locker-closed.png")
 	indoor._cone_action()
 	assert(indoor.locker_menu_open and fp.locker_is_open and not fp.mouse_captured)
 	assert(fp.stored_cone_count() == 3)
 	for cone in fp.training_cones: assert(cone.visible)
+	await get_tree().create_timer(0.35).timeout
+	assert(fp.locker_doors[0].rotation.y < -1.0 and fp.locker_doors[1].rotation.y > 1.0)
 	var panel: GamePanel = indoor.locker_panel
 	assert(panel != null and panel.name == "TrainingLockerMenu")
+	panel.visible = false
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/locker-open.png")
+	panel.visible = true
 	var take: Button
 	for item in panel.body.get_children():
 		if item is Button: take = item

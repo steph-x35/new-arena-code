@@ -288,7 +288,7 @@ func set_locker_open(open: bool) -> void:
 		locker_tween.kill()
 	locker_tween = create_tween().set_parallel(true)
 	for i in locker_doors.size():
-		locker_tween.tween_property(locker_doors[i], "rotation:y", (1.35 if i == 0 else -1.35) if open else 0.0, 0.3)
+		locker_tween.tween_property(locker_doors[i], "rotation:y", (-1.35 if i == 0 else 1.35) if open else 0.0, 0.3)
 	for cone in training_cones:
 		if bool(cone.get_meta("stored", false)):
 			cone.visible = open
@@ -616,9 +616,17 @@ func _make_indoor_arena(world: Node3D, width: float, length: float) -> void:
 	_box(arena, Vector3(bench_x, 0.98, 0), Vector3(0.64, 0.08, 3.9), Color(0.82, 0.84, 0.87))
 	# The opposite sideline has the 2D broadcast wall, not another crowd.
 	var ad_x: float = width * 0.5 + 0.72
-	_box(arena, Vector3(ad_x, 0.40, 0), Vector3(0.16, 0.8, length), Color(0.10, 0.11, 0.15))
+	# Leave an actual opening in the ad rail for the equipment locker.
+	var gap_center: float = length * 0.22
+	var gap_half := 0.63
+	var left_len: float = gap_center - gap_half + length * 0.5
+	var right_len: float = length * 0.5 - gap_center - gap_half
+	_box(arena, Vector3(ad_x, 0.40, -length * 0.5 + left_len * 0.5), Vector3(0.16, 0.8, left_len), Color(0.10, 0.11, 0.15))
+	_box(arena, Vector3(ad_x, 0.40, gap_center + gap_half + right_len * 0.5), Vector3(0.16, 0.8, right_len), Color(0.10, 0.11, 0.15))
 	for i in 12:
 		var z: float = -length * 0.5 + (float(i) + 0.5) * length / 12.0
+		if absf(z - gap_center) < gap_half + length / 24.0:
+			continue
 		_box(arena, Vector3(ad_x - 0.09, 0.45, z), Vector3(0.025, 0.40, length / 12.0 - 0.12), Color(0.38, 0.22, 0.15) if i % 2 == 0 else Color(0.31, 0.32, 0.36))
 	# The speaker blocks are the same minimal dark hanging decor as the 2D.
 	for z in [-length * 0.36, length * 0.36]:

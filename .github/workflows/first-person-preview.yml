@@ -59,6 +59,21 @@ jobs:
             exit 1
           fi
           test -s /tmp/first-person-preview.png
+      - name: Inspect training locker
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PYCODE'
+          import base64, io
+          from PIL import Image
+          for name in ['closed', 'open']:
+              im = Image.open('/tmp/locker-' + name + '.png').convert('RGB')
+              im.thumbnail((640, 400))
+              out = io.BytesIO()
+              im.save(out, format='JPEG', quality=50, optimize=True)
+              text = base64.b64encode(out.getvalue()).decode()
+              for i in range(0, len(text), 3000):
+                  print('::notice::LOCKER%s%02d:%s' % (name.upper(), i // 3000, text[i:i+3000]))
+          PYCODE
       - name: Inspect companion interaction
         run: |
           python3 -m pip install --quiet pillow
