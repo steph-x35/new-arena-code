@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hoop City Life — Street basketball, free on Android</title>
-  <meta name="description" content="Hoop City Life: free 2D street basketball for Android. Shoot, dunk and play on a shared local court." />
+  <meta name="description" content="Hoop City Life: free basketball for Android and Windows, in 2D and first person." />
   <meta property="og:title" content="Hoop City Life — free street basketball" />
-  <meta property="og:description" content="Green releases, dunks and a shared local court with a friend. Free, Android only." />
+  <meta property="og:description" content="Green releases, dunks and a shared local court with a friend. Free on Android and Windows." />
   <meta property="og:image" content="https://steph-x35.github.io/new-arena-code/hoopcity/assets/screens/windmill.png" />
   <meta name="theme-color" content="#12151c" />
   <link rel="icon" href="assets/icon.png" />
@@ -56,6 +56,27 @@
     .update-features li { color:#e9e5e0; background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.08); border-radius:100px; padding:7px 11px; font-size:12px; font-weight:700; }
     .update-note { color:#aeb7c5; font-size:12px; margin-top:18px; line-height:1.5; }
     @media (max-width:380px) { .update-card { padding:22px 18px; } .update-timer { gap:5px; } }
+
+
+    /* Two-screen product moment, responsive and motion-sensitive. */
+    .platform-feature { padding:40px 20px 70px; overflow:hidden; }
+    .platform-inner { max-width:1080px; margin:auto; background:radial-gradient(circle at 80% 0%,#384663 0,#1b202d 42%,#11151e 100%); border:1px solid #353d4e; border-radius:32px; display:grid; grid-template-columns: .85fr 1.15fr; align-items:center; gap:36px; padding:50px; box-shadow:0 30px 90px #0005; }
+    .platform-copy { position:relative; z-index:1; }
+    .platform-eyebrow { font-size:11px; font-weight:900; letter-spacing:.18em; color:#f7a466; }
+    .platform-copy h2 { font-size:clamp(36px,5.5vw,68px); line-height:1.02; letter-spacing:-.05em; margin:18px 0; }
+    .platform-copy h2 em { font-style:normal; color:#ff9953; }
+    .platform-copy > p:not(.platform-eyebrow) { color:#bdc6d5; font-size:16px; line-height:1.65; }
+    .platform-button { display:inline-flex; flex-direction:column; gap:4px; margin-top:26px; background:#fff; color:#151922; text-decoration:none; padding:15px 20px; border-radius:14px; font-weight:900; transition:transform .2s ease,box-shadow .2s ease; }
+    .platform-button:hover { transform:translateY(-3px); box-shadow:0 15px 35px #0005; }
+    .platform-button small { font-size:11px; font-weight:700; opacity:.65; }
+    .platform-hint { display:block; margin-top:12px; color:#aeb9c9; font-size:12px; }
+    .platform-visual { position:relative; border:7px solid #313b4c; border-radius:17px; background:#111; overflow:hidden; box-shadow:0 25px 65px #0009; transform:perspective(1100px) rotateY(-6deg) rotateX(2deg); }
+    .platform-visual img { display:block; width:100%; height:auto; }
+    .platform-visual span { position:absolute; left:14px; bottom:12px; font-size:10px; letter-spacing:.15em; font-weight:900; text-shadow:0 2px 8px #000; }
+    .platform-visual b { color:#ffab6c; }
+    .platform-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; }
+    @media(max-width:760px) { .platform-inner { grid-template-columns:1fr; padding:30px 24px; gap:30px; } .platform-visual { transform:none; } .platform-feature { padding:20px 20px 50px; } }
+    @media(prefers-reduced-motion:reduce) { *, *::before, *::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; } }
 
     /* ====================== NAVBAR (vetro) ====================== */
     .nav {
@@ -737,7 +758,7 @@
           <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="currentColor"/></svg>
           Sostieni
         </a>
-        <a class="nav-dl" href="https://github.com/steph-x35/new-arena-code/releases/download/hcl-first-person-7af9a30a/HCL-Prima-Persona-Prova.apk?v=39" rel="noopener">
+        <a class="nav-dl" href="https://github.com/steph-x35/new-arena-code/releases/download/v2.50.0/HoopCity-v2.50.0.apk" rel="noopener">
           <span class="pulse"></span> Scarica
         </a>
       </div>
@@ -766,7 +787,7 @@
       <div class="logo-stage">
         <img src="assets/icon.png" alt="Logo Hoop City Life" />
       </div>
-      <div class="badge">Gratis · Android</div>
+      <div class="badge">Gratis · Android e Windows</div>
       <p class="vice-credit">Ispirato a GTA VI · Omaggio indipendente, non affiliato a Rockstar Games</p>
       <div class="winter-chip">❄️ Il sito si veste a festa</div>
       <div class="hw-chip">
@@ -774,7 +795,7 @@
         Halloween al campetto · fino al 5 novembre
       </div>
       <h1>Hoop City <em>Life</em></h1>
-      <p class="tag">Il basket del campetto, in 2D. <strong>Gratis, senza pubblicità nel gioco.</strong> Senza account, senza acquisti in-app. Solo te, la palla e l’asfalto.</p>
+      <p class="tag">Il basket del campetto, in 2D e in prima persona. <strong>Gratis, senza pubblicità nel gioco.</strong> Senza account, senza acquisti in-app. Solo te, la palla e l’asfalto.</p>
 
       <div class="cta">
         <div class="cta-row">
@@ -794,10 +815,10 @@
               </svg>
             </button>
             <a class="btn" id="dl"
-               href="https://github.com/steph-x35/new-arena-code/releases/download/hcl-first-person-7af9a30a/HCL-Prima-Persona-Prova.apk?v=39"
+               href="https://github.com/steph-x35/new-arena-code/releases/download/v2.50.0/HoopCity-v2.50.0.apk"
                rel="noopener">
-              Scarica la versione di prova
-              <small id="dl-sub">Versione 2.49.8</small>
+              Scarica per Android
+              <small id="dl-sub">Versione 2.50.0</small>
             </a>
           </div>
           <a class="btn ghost" href="https://t.me/+2zi4deFsk_c1YjRk" rel="noopener">
@@ -811,8 +832,7 @@
           </a>
         </div>
         <p class="meta" id="dl-meta">Ultima versione · aggiornata di recente</p>
-        <p class="ok-line">Versione di prova: si installa separatamente dalla versione stabile.</p>
-        <p class="ok-line"><a href="https://github.com/steph-x35/new-arena-code/releases/download/v2.49.9/HoopCity-v2.49.9.apk" style="color:#ffb36d">Scarica la versione stabile v2.49.9</a></p>
+        <p class="ok-line">Android e Windows · Gratis · Giocabile offline</p>
       </div>
 
       <div class="hw-pumpkins" aria-hidden="true">
@@ -828,13 +848,20 @@
 
   <section class="update-preview" aria-labelledby="update-preview-title">
     <div class="wrap"><div class="update-card">
-      <div class="update-kicker">Countdown terminato · Versione di prova disponibile</div>
+      <div class="update-kicker">Disponibile ora · Android e Windows</div>
       <h2 id="update-preview-title">Il campetto, <em>da una nuova prospettiva.</em></h2>
-      <p class="update-intro">Prova la visuale in prima persona, il nuovo allenamento e i movimenti rinnovati.</p>
+      <p class="update-intro">Vivi il campo in prima persona. Allenati, palleggia e porta il tuo gioco a un altro livello.</p>
       <ul class="update-features"><li>Visuale in prima persona</li><li>Allenamento sul campo</li><li>Movimenti e suoni rinnovati</li></ul>
-      <p class="update-note">Questa è una versione di prova separata. Il download ufficiale rimane invariato.</p>
-      <p style="margin-top:18px"><a class="btn" href="https://github.com/steph-x35/new-arena-code/releases/download/hcl-first-person-7af9a30a/HCL-Prima-Persona-Prova.apk?v=39">Scarica la versione di prova Android</a></p>
+      <p class="update-note">La nuova versione è disponibile su Android e PC Windows.</p>
+      <div class="platform-actions"><a class="btn" href="https://github.com/steph-x35/new-arena-code/releases/download/v2.50.0/HoopCity-v2.50.0.apk">Scarica per Android</a><a class="btn ghost" href="https://github.com/steph-x35/new-arena-code/releases/download/v2.50.0/HCL.exe">Scarica per Windows · EXE</a></div>
     </div></div>
+  </section>
+
+  <section class="platform-feature" aria-labelledby="platform-title">
+    <div class="platform-inner">
+      <div class="platform-copy"><p class="platform-eyebrow">UN GIOCO. DUE SCHERMI.</p><h2 id="platform-title">Il tuo campo.<br><em>Anche su PC.</em></h2><p>Dal telefono al grande schermo: Hoop City Life arriva su Windows. Mouse, tastiera e tutto il campo davanti a te.</p><a href="https://github.com/steph-x35/new-arena-code/releases/download/v2.50.0/HCL.exe" class="platform-button">Scarica HCL per Windows <span aria-hidden="true">↗</span><small>Windows · File EXE · Gratis</small></a><span class="platform-hint">Apri il file EXE scaricato per giocare.</span></div>
+      <div class="platform-visual"><img src="assets/screens/first-person-091347.jpg" alt="Hoop City Life in prima persona sul campo" loading="lazy"><span>HOOP CITY LIFE <b> / WINDOWS</b></span></div>
+    </div>
   </section>
 
   <!-- An editorial window into Hoop City, separate from the illustrated hero. -->
@@ -887,10 +914,10 @@
       <div class="carousel reveal">
         <button class="car-nav car-prev" id="car-prev" aria-label="Precedente">‹</button>
         <div class="gallery-scroll" id="gallery">
-          <figure class="shot"><div class="frame"><img src="assets/screens/first-person-091458.jpg" alt="Versione di prova: visuale in prima persona" loading="lazy" /></div></figure>
-          <figure class="shot"><div class="frame"><img src="assets/screens/first-person-091427.jpg" alt="Versione di prova: visuale in prima persona" loading="lazy" /></div></figure>
-          <figure class="shot"><div class="frame"><img src="assets/screens/first-person-091347.jpg" alt="Versione di prova: visuale in prima persona" loading="lazy" /></div></figure>
-          <figure class="shot"><div class="frame"><img src="assets/screens/first-person-091412.jpg" alt="Versione di prova: visuale in prima persona" loading="lazy" /></div></figure>
+          <figure class="shot"><div class="frame"><img src="assets/screens/first-person-091458.jpg" alt="Hoop City Life in prima persona" loading="lazy" /></div></figure>
+          <figure class="shot"><div class="frame"><img src="assets/screens/first-person-091427.jpg" alt="Hoop City Life in prima persona" loading="lazy" /></div></figure>
+          <figure class="shot"><div class="frame"><img src="assets/screens/first-person-091347.jpg" alt="Hoop City Life in prima persona" loading="lazy" /></div></figure>
+          <figure class="shot"><div class="frame"><img src="assets/screens/first-person-091412.jpg" alt="Hoop City Life in prima persona" loading="lazy" /></div></figure>
           <figure class="shot">
             <div class="frame"><img src="assets/screens/campetto.jpg" alt="Il campetto sul telefono" loading="lazy" /></div>
           </figure>
@@ -1089,7 +1116,7 @@
       <h2 id="final-title">Pronto per il<br /><em>campetto?</em></h2>
       <p>Scarica l’APK, installalo, gioca. Nessun account da creare.</p>
       <div class="final-actions">
-        <a class="btn" href="https://github.com/steph-x35/new-arena-code/releases/download/hcl-first-person-7af9a30a/HCL-Prima-Persona-Prova.apk?v=39">Scarica la versione di prova</a>
+        <a class="btn" href="https://github.com/steph-x35/new-arena-code/releases/download/v2.50.0/HoopCity-v2.50.0.apk">Scarica per Android</a>
         <a class="btn ghost" href="https://t.me/+2zi4deFsk_c1YjRk" rel="noopener">Canale Telegram<small>avvisi delle nuove versioni</small></a>
       </div>
       <img class="site-qr" src="assets/site-qr.svg" alt="Codice QR per aprire questa pagina sul telefono" />
@@ -1107,22 +1134,27 @@
         <a href="https://github.com/steph-x35/new-arena-code/releases" rel="noopener">Tutte le versioni</a>
       </div>
       <strong>Hoop City Life</strong> · gioco gratuito, nessun acquisto in app, nessuna pubblicità nel gioco<br />
-      Solo Android · fatto a mano, un aggiornamento alla volta
+      Android e Windows · fatto a mano, un aggiornamento alla volta
     </div>
   </footer>
 
   <script>
     // Keep the original Italian text nodes so switching never destroys links or markup.
     (function () {
-      var translations = {"Il gioco": "The game", "La storia": "Our story", "La strada": "The journey", "Domande": "FAQ", "Sostieni": "Support", "Scarica": "Download", "Gratis · Android": "Free · Android", "Ispirato a GTA VI · Omaggio indipendente, non affiliato a Rockstar Games": "Inspired by GTA VI · Independent tribute, not affiliated with Rockstar Games", "❄️ Il sito si veste a festa": "❄️ The site is dressed for the holidays", "Halloween al campetto · fino al 5 novembre": "Halloween on the court · through November 5", "Il basket del campetto, in 2D.": "Street basketball in 2D.", "Gratis, senza pubblicità nel gioco.": "Free, with no in-game ads.", "Senza account, senza acquisti in-app. Solo te, la palla e l’asfalto.": "No account, no in-app purchases. Just you, the ball and the court.", "Scopri il nostro sito! 🏀": "Explore our site! 🏀", "Scarica l'APK gratuita": "Download the free APK", "Canale Telegram": "Telegram channel", "avvisi delle nuove versioni": "new release notifications", "Sostieni il lavoro": "Support the project", "PayPal · quanto vuoi": "PayPal · any amount", "Nessun account. Nessun acquisto dentro l'app.": "No account. No in-app purchases.", "Scorri": "Scroll", "La sfida di oggi": "Today's challenge", "Oggi al campetto": "Today on the court", "Cambia ogni giorno · prossima tra": "Changes daily · next in", "Dentro il gioco": "Inside the game", "Com'è,": "See it", "davvero": "for yourself", "Niente render di presentazione: schermate vere del gioco. Scorrono da sole — trascinale, o usa le frecce.": "No staged renders: these are real screenshots. They scroll automatically — drag them or use the arrows.", "Nato al campetto,": "Born on the court,", "non in ufficio": "not in an office", "Il campetto del quartiere: il ferro senza retina, l'asfalto che scotta, il tiro in punta di dita che devi prendere al volo.": "The neighborhood court: a rim without a net, hot asphalt, a shot you have to catch on your fingertips.", "Hoop City Life nasce per portare nel telefono quel basket lì": "Hoop City Life brings that kind of basketball to your phone", "— non quello delle supercar e dei contratti milioni.": "— not the world of supercars and million-dollar contracts.", "È un progetto indipendente: si aggiorna in continuazione, una versione dopo l'altra, e cresce insieme a chi lo gioca. Le idee migliori arrivano dai video e dai commenti su": "This independent project keeps growing with its players, one update at a time. Our best ideas come from videos and comments on", "se hai qualcosa da dire, dillo lì": "if you have something to say, tell us there", "Aggiornamenti rilasciati": "Updates released", "Per giocare, per sempre": "To play, forever", "Sviluppatore, indipendente": "Independent developer", "Giocabile offline": "Playable offline", "Tiro, timing": "Shots, timing", "e ferro": "and the rim", "Il metro del tiro:": "Shot meter:", "rilascia sul verde e il canestro è pulito. Giallo, metà e metà. Rosso, mai.": "release on green for a clean basket. Yellow is fifty-fifty. Red misses.", "Schiacciate vere:": "Real dunks:", "windmill, giro di 360°, tomahawk — e ti ci puoi appendere al ferro.": "windmills, 360s and tomahawks — and you can hang on the rim.", "Le mosse del campetto:": "Street moves:", "eurostep, fadeaway, stepback, cambio mano. Ognuna col suo peso.": "eurosteps, fadeaways, stepbacks and hand switches. Each with its own feel.", "La Sfida Metà Campo:": "Half-court challenge:", "il campetto da solo, con i record da battere.": "solo court action with records to beat.", "Il campo condiviso:": "Shared court:", "due telefoni Android, WiFi o hotspot, lo stesso campetto in tempo reale — col": "two Android phones, Wi-Fi or hotspot, the same court in real time — with", "1v1 a punti": "scored 1v1", "(2 e 3, check, si vince a 11, 15 o 21).": "(2s and 3s, check the ball, play to 11, 15 or 21).", "Entri e giochi:": "Jump in and play:", "niente account, niente attese, niente pubblicità dentro il gioco.": "no account, no waiting and no in-game ads.", "Da dove veniamo,": "Where we've been,", "dove andiamo": "where we're going", "Fatto": "Done", "Il campetto": "The court", "Il gioco da soli: palleggio, tiro, la Sfida Metà Campo e i record personali.": "Solo play: dribbling, shooting, the half-court challenge and personal records.", "Il metro e le schiacciate": "Shot meter and dunks", "Green release, windmill, 360°, tomahawk e la presa del ferro.": "Green releases, windmills, 360s, tomahawks and rim hangs.", "Le mosse scolpite": "Signature moves", "Eurostep, fadeaway, stepback, scivolo: ognuna cambia davvero il tiro.": "Eurosteps, fadeaways, stepbacks and slides: each changes the shot.", "Il campo condiviso": "Shared court", "Due telefoni Android sulla stessa rete WiFi o via hotspot: stesso campetto, in tempo reale.": "Two Android phones on the same Wi-Fi network or hotspot: one court, in real time.", "La finestra delle novità": "What's new panel", "A ogni versione il gioco racconta cosa è cambiato, dentro il gioco.": "Find out what's changed in the game itself.", "Il 1v1 a punti": "Scored 1v1", "Le regole del campetto col punteggio in mano: 2 dentro l'arco, 3 da fuori, CHECK per partire, si vince a 11, 15 o 21.": "Street rules with a scoreboard: 2 inside the arc, 3 outside, check to start, play to 11, 15 or 21.", "Prossimo passo": "Next up", "Il campetto che cresce": "A growing court", "Più squadre e più competizione sulla strada, tenendo pulito quello che c'è.": "More teams and competition on the way, while keeping the game polished.", "Installazione": "Installation", "Tre tocchi e": "Three taps and", "sei dentro": "you're in", "Tocca “Scarica l'APK”": "Tap “Download the APK”", "e aspetta che il download finisca.": "and wait for the download to finish.", "Apri il file scaricato.": "Open the downloaded file.", "Se Android chiede il permesso, consenti “installare app da origini sconosciute”. Si fa una volta sola.": "If Android asks, allow installing apps from this source. You only need to do this once.", "Installa e gioca.": "Install and play.", "Hai già una versione precedente? La nuova si installa sopra: non perdi niente.": "Already have an older version? The update installs over it.", "Le cose che": "Questions", "ci si chiede": "you might have", "È gratis davvero?": "Is it really free?", "Sì: l'APK è gratuita,": "Yes: the APK is free,", "non ci sono acquisti dentro l'app né pubblicità nel gioco": "with no in-app purchases or in-game ads", ". Nessun account da creare.": ". No account required.", "Serve internet per giocare?": "Do I need internet to play?", "No:": "No:", "si gioca offline": "you can play offline", ". Internet serve solo per scaricare gli aggiornamenti — e per il campo condiviso, che funziona in WiFi locale o via hotspot, senza internet.": ". Internet is needed for updates. Shared court works over local Wi-Fi or a hotspot, without internet.", "Ci si gioca in due?": "Can two people play?", "Sì:": "Yes:", "il campo condiviso": "shared court", "mette due telefoni Android sullo stesso campetto, in WiFi locale o con l'hotspot di uno dei due. Non è gioco online: serve stare vicini, come al campetto vero.": "connects two Android phones over local Wi-Fi or a hotspot. It is not online play: you need to be near each other.", "Come faccio a sapere quando esce una versione nuova?": "How do I know when a new version is out?", "Questa pagina": "This page", "punta sempre all'ultima versione": "points to the latest version", ": salvala nei preferiti. Oppure segui il": ": bookmark it, or follow the", "canale Telegram": "Telegram channel", "per gli avvisi.": "for updates.", "Posso sostenerlo?": "Can I support the project?", "Sì, in due modi. Con un caffè su": "Yes, in two ways. Buy us a coffee on", "— quanto vuoi, quando vuoi. Oppure gratis:": "— any amount, any time. Or support us for free:", "giocalo, parlane, mandalo a chi ama il basket": "play it, talk about it and share it with basketball fans", ". È il modo in cui questo progetto cresce.": ". That is how this project grows.", "Pronto per il": "Ready for the", "campetto?": "court?", "Scarica l’APK, installalo, gioca. Nessun account da creare.": "Download the APK, install it and play. No account required.", "Scarica l’APK gratuita": "Download the free APK", "Scansiona per aprire il sito sul telefono": "Scan to open this site on your phone", "Sostieni su PayPal": "Support on PayPal", "Tutte le versioni": "All releases", "· gioco gratuito, nessun acquisto in app, nessuna pubblicità nel gioco": "· free game, no in-app purchases, no in-game ads", "Solo Android · fatto a mano, un aggiornamento alla volta": "Android only · handmade, one update at a time"};
+      var translations = {"Il gioco": "The game", "La storia": "Our story", "La strada": "The journey", "Domande": "FAQ", "Sostieni": "Support", "Scarica": "Download", "Gratis · Android": "Free · Android", "Ispirato a GTA VI · Omaggio indipendente, non affiliato a Rockstar Games": "Inspired by GTA VI · Independent tribute, not affiliated with Rockstar Games", "❄️ Il sito si veste a festa": "❄️ The site is dressed for the holidays", "Halloween al campetto · fino al 5 novembre": "Halloween on the court · through November 5", "Il basket del campetto, in 2D e in prima persona.": "Street basketball in 2D.", "Gratis, senza pubblicità nel gioco.": "Free, with no in-game ads.", "Senza account, senza acquisti in-app. Solo te, la palla e l’asfalto.": "No account, no in-app purchases. Just you, the ball and the court.", "Scopri il nostro sito! 🏀": "Explore our site! 🏀", "Scarica l'APK gratuita": "Download the free APK", "Canale Telegram": "Telegram channel", "avvisi delle nuove versioni": "new release notifications", "Sostieni il lavoro": "Support the project", "PayPal · quanto vuoi": "PayPal · any amount", "Nessun account. Nessun acquisto dentro l'app.": "No account. No in-app purchases.", "Scorri": "Scroll", "La sfida di oggi": "Today's challenge", "Oggi al campetto": "Today on the court", "Cambia ogni giorno · prossima tra": "Changes daily · next in", "Dentro il gioco": "Inside the game", "Com'è,": "See it", "davvero": "for yourself", "Niente render di presentazione: schermate vere del gioco. Scorrono da sole — trascinale, o usa le frecce.": "No staged renders: these are real screenshots. They scroll automatically — drag them or use the arrows.", "Nato al campetto,": "Born on the court,", "non in ufficio": "not in an office", "Il campetto del quartiere: il ferro senza retina, l'asfalto che scotta, il tiro in punta di dita che devi prendere al volo.": "The neighborhood court: a rim without a net, hot asphalt, a shot you have to catch on your fingertips.", "Hoop City Life nasce per portare nel telefono quel basket lì": "Hoop City Life brings that kind of basketball to your phone", "— non quello delle supercar e dei contratti milioni.": "— not the world of supercars and million-dollar contracts.", "È un progetto indipendente: si aggiorna in continuazione, una versione dopo l'altra, e cresce insieme a chi lo gioca. Le idee migliori arrivano dai video e dai commenti su": "This independent project keeps growing with its players, one update at a time. Our best ideas come from videos and comments on", "se hai qualcosa da dire, dillo lì": "if you have something to say, tell us there", "Aggiornamenti rilasciati": "Updates released", "Per giocare, per sempre": "To play, forever", "Sviluppatore, indipendente": "Independent developer", "Giocabile offline": "Playable offline", "Tiro, timing": "Shots, timing", "e ferro": "and the rim", "Il metro del tiro:": "Shot meter:", "rilascia sul verde e il canestro è pulito. Giallo, metà e metà. Rosso, mai.": "release on green for a clean basket. Yellow is fifty-fifty. Red misses.", "Schiacciate vere:": "Real dunks:", "windmill, giro di 360°, tomahawk — e ti ci puoi appendere al ferro.": "windmills, 360s and tomahawks — and you can hang on the rim.", "Le mosse del campetto:": "Street moves:", "eurostep, fadeaway, stepback, cambio mano. Ognuna col suo peso.": "eurosteps, fadeaways, stepbacks and hand switches. Each with its own feel.", "La Sfida Metà Campo:": "Half-court challenge:", "il campetto da solo, con i record da battere.": "solo court action with records to beat.", "Il campo condiviso:": "Shared court:", "due telefoni Android, WiFi o hotspot, lo stesso campetto in tempo reale — col": "two Android phones, Wi-Fi or hotspot, the same court in real time — with", "1v1 a punti": "scored 1v1", "(2 e 3, check, si vince a 11, 15 o 21).": "(2s and 3s, check the ball, play to 11, 15 or 21).", "Entri e giochi:": "Jump in and play:", "niente account, niente attese, niente pubblicità dentro il gioco.": "no account, no waiting and no in-game ads.", "Da dove veniamo,": "Where we've been,", "dove andiamo": "where we're going", "Fatto": "Done", "Il campetto": "The court", "Il gioco da soli: palleggio, tiro, la Sfida Metà Campo e i record personali.": "Solo play: dribbling, shooting, the half-court challenge and personal records.", "Il metro e le schiacciate": "Shot meter and dunks", "Green release, windmill, 360°, tomahawk e la presa del ferro.": "Green releases, windmills, 360s, tomahawks and rim hangs.", "Le mosse scolpite": "Signature moves", "Eurostep, fadeaway, stepback, scivolo: ognuna cambia davvero il tiro.": "Eurosteps, fadeaways, stepbacks and slides: each changes the shot.", "Il campo condiviso": "Shared court", "Due telefoni Android sulla stessa rete WiFi o via hotspot: stesso campetto, in tempo reale.": "Two Android phones on the same Wi-Fi network or hotspot: one court, in real time.", "La finestra delle novità": "What's new panel", "A ogni versione il gioco racconta cosa è cambiato, dentro il gioco.": "Find out what's changed in the game itself.", "Il 1v1 a punti": "Scored 1v1", "Le regole del campetto col punteggio in mano: 2 dentro l'arco, 3 da fuori, CHECK per partire, si vince a 11, 15 o 21.": "Street rules with a scoreboard: 2 inside the arc, 3 outside, check to start, play to 11, 15 or 21.", "Prossimo passo": "Next up", "Il campetto che cresce": "A growing court", "Più squadre e più competizione sulla strada, tenendo pulito quello che c'è.": "More teams and competition on the way, while keeping the game polished.", "Installazione": "Installation", "Tre tocchi e": "Three taps and", "sei dentro": "you're in", "Tocca “Scarica l'APK”": "Tap “Download the APK”", "e aspetta che il download finisca.": "and wait for the download to finish.", "Apri il file scaricato.": "Open the downloaded file.", "Se Android chiede il permesso, consenti “installare app da origini sconosciute”. Si fa una volta sola.": "If Android asks, allow installing apps from this source. You only need to do this once.", "Installa e gioca.": "Install and play.", "Hai già una versione precedente? La nuova si installa sopra: non perdi niente.": "Already have an older version? The update installs over it.", "Le cose che": "Questions", "ci si chiede": "you might have", "È gratis davvero?": "Is it really free?", "Sì: l'APK è gratuita,": "Yes: the APK is free,", "non ci sono acquisti dentro l'app né pubblicità nel gioco": "with no in-app purchases or in-game ads", ". Nessun account da creare.": ". No account required.", "Serve internet per giocare?": "Do I need internet to play?", "No:": "No:", "si gioca offline": "you can play offline", ". Internet serve solo per scaricare gli aggiornamenti — e per il campo condiviso, che funziona in WiFi locale o via hotspot, senza internet.": ". Internet is needed for updates. Shared court works over local Wi-Fi or a hotspot, without internet.", "Ci si gioca in due?": "Can two people play?", "Sì:": "Yes:", "il campo condiviso": "shared court", "mette due telefoni Android sullo stesso campetto, in WiFi locale o con l'hotspot di uno dei due. Non è gioco online: serve stare vicini, come al campetto vero.": "connects two Android phones over local Wi-Fi or a hotspot. It is not online play: you need to be near each other.", "Come faccio a sapere quando esce una versione nuova?": "How do I know when a new version is out?", "Questa pagina": "This page", "punta sempre all'ultima versione": "points to the latest version", ": salvala nei preferiti. Oppure segui il": ": bookmark it, or follow the", "canale Telegram": "Telegram channel", "per gli avvisi.": "for updates.", "Posso sostenerlo?": "Can I support the project?", "Sì, in due modi. Con un caffè su": "Yes, in two ways. Buy us a coffee on", "— quanto vuoi, quando vuoi. Oppure gratis:": "— any amount, any time. Or support us for free:", "giocalo, parlane, mandalo a chi ama il basket": "play it, talk about it and share it with basketball fans", ". È il modo in cui questo progetto cresce.": ". That is how this project grows.", "Pronto per il": "Ready for the", "campetto?": "court?", "Scarica l’APK, installalo, gioca. Nessun account da creare.": "Download the APK, install it and play. No account required.", "Scarica l’APK gratuita": "Download the free APK", "Scansiona per aprire il sito sul telefono": "Scan to open this site on your phone", "Sostieni su PayPal": "Support on PayPal", "Tutte le versioni": "All releases", "· gioco gratuito, nessun acquisto in app, nessuna pubblicità nel gioco": "· free game, no in-app purchases, no in-game ads", "Android e Windows · fatto a mano, un aggiornamento alla volta": "Android only · handmade, one update at a time"};
       Object.assign(translations, {
-        "Scarica la versione di prova": "Download test version",
-        "Versione di prova: si installa separatamente dalla versione stabile.": "Test version: installs separately from the stable version.",
-        "Scarica la versione stabile v2.49.9": "Download stable version v2.49.9",
-        "Countdown terminato · Versione di prova disponibile": "Countdown finished · Test version available",
-        "Prova la visuale in prima persona, il nuovo allenamento e i movimenti rinnovati.": "Try the first-person view, on-court training and updated movement.",
-        "Questa è una versione di prova separata. Il download ufficiale rimane invariato.": "This is a separate test version. The official download remains unchanged.",
-        "Scarica la versione di prova Android": "Download the Android test version",
+        "Gratis · Android e Windows": "Free · Android and Windows",
+        "UN GIOCO. DUE SCHERMI.": "ONE GAME. TWO SCREENS.",
+        "Il tuo campo.": "Your court.", "Anche su PC.": "Now on PC.",
+        "Dal telefono al grande schermo: Hoop City Life arriva su Windows. Mouse, tastiera e tutto il campo davanti a te.": "From your phone to the big screen: Hoop City Life comes to Windows. Mouse, keyboard and the whole court in front of you.",
+        "Scarica HCL per Windows": "Download HCL for Windows", "Windows · File EXE · Gratis": "Windows · EXE file · Free", "Apri il file EXE scaricato per giocare.": "Open the downloaded EXE file to play.",
+        "Il basket del campetto, in 2D e in prima persona.": "Street basketball in 2D and first person.",
+        "Disponibile ora · Android e Windows": "Available now · Android and Windows",
+        "Vivi il campo in prima persona. Allenati, palleggia e porta il tuo gioco a un altro livello.": "Experience the court in first person. Train, dribble and take your game to the next level.",
+        "La nuova versione è disponibile su Android e PC Windows.": "The new version is available on Android and Windows PC.",
+        "Scarica per Android": "Download for Android", "Scarica per Windows · EXE": "Download for Windows · EXE",
+        "Android e Windows · Gratis · Giocabile offline": "Android and Windows · Free · Play offline",
+        "Android e Windows · fatto a mano, un aggiornamento alla volta": "Android and Windows · handmade, one update at a time",
         "Prossimo aggiornamento · Anteprima": "Next update · Preview",
         "Il campetto,": "The court,", "da una nuova prospettiva.": "from a new perspective.",
         "Stiamo provando una nuova esperienza sul campo. Ecco un assaggio di ciò a cui stiamo lavorando.": "We're testing a new way to experience the court. Here's a glimpse of what we're working on.",
@@ -1168,7 +1200,7 @@
         });
         attributes.forEach(function (item) { item.el.setAttribute(item.name, window.siteLanguage === 'it' ? item.original : attributeTranslations[item.original]); });
         document.title = window.siteLanguage === 'it' ? 'Hoop City Life — Il basket del campetto, gratis su Android' : 'Hoop City Life — Street basketball, free on Android';
-        document.querySelector('meta[name="description"]').content = window.siteLanguage === 'it' ? 'Hoop City Life: il gioco di basket 2D del campetto per Android. Gratis, senza pubblicità nel gioco.' : 'Hoop City Life: free 2D street basketball for Android. Shoot, dunk and play on a shared local court.';
+        document.querySelector('meta[name="description"]').content = window.siteLanguage === 'it' ? 'Hoop City Life: basket in 2D e prima persona per Android e Windows. Gratis, senza pubblicità nel gioco.' : 'Hoop City Life: free basketball for Android and Windows, in 2D and first person.';
         document.querySelectorAll('#car-dots .dot').forEach(function (dot, i) { dot.setAttribute('aria-label', (window.siteLanguage === 'it' ? 'Schermata ' : 'Screenshot ') + (i + 1)); });
         window.dispatchEvent(new Event('site-language-change'));
       };
@@ -1206,8 +1238,8 @@
       function renderRelease() {
         var en = window.siteLanguage !== 'it';
         var sub = document.getElementById('dl-sub'), meta = document.getElementById('dl-meta');
-        if (sub) sub.textContent = en ? 'First-person test build · Android' : 'Versione di prova prima persona · Android';
-        if (meta) meta.textContent = en ? 'Test build · installs separately' : 'Versione di prova · installazione separata';
+        if (sub) sub.textContent = en ? 'Version 2.50.0 · Android' : 'Versione 2.50.0 · Android';
+        if (meta) meta.textContent = en ? 'Now available on Android and Windows' : 'Ora disponibile su Android e Windows';
       }
       window.addEventListener('site-language-change', renderRelease);
       renderRelease();
