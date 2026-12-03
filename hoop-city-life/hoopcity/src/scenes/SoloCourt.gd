@@ -148,6 +148,7 @@ var btn_crossover: TouchButton
 var btn_post: TouchButton
 var hand_left := true
 var trick_t := 0.0
+var trick_caption_token := 0
 var trick_kind := ""
 var meter: ShotMeter
 var hud_layer: CanvasLayer
@@ -1187,6 +1188,17 @@ func _distance_ft() -> float:
 	## Real distance on the court, in feet, straight from the rim.
 	return player_pos.distance_to(RIM) / Court.PX_PER_FT
 
+# Remove only the matching trick caption; never erase a newer shot verdict.
+func _show_trick_caption(caption: String) -> void:
+	trick_caption_token += 1
+	var token := trick_caption_token
+	lbl_mid.text = caption
+	lbl_mid.modulate = Color(0.6, 0.86, 1.0)
+	get_tree().create_timer(1.0).timeout.connect(func():
+		if is_instance_valid(lbl_mid) and trick_caption_token == token and lbl_mid.text == caption:
+			lbl_mid.text = ""
+	)
+
 func _post_tap() -> void:
 	if session_over or solo_loose or charging or dunk_phase != "" or ball_live:
 		return
@@ -1222,8 +1234,7 @@ func _do_trick() -> void:
 		hand_left = not hand_left
 		facing = 1.0
 		Sfx.squeak(not outdoor)
-		lbl_mid.text = "EUROSTEP"
-		lbl_mid.modulate = Color(0.6, 0.86, 1.0)
+		_show_trick_caption("EUROSTEP")
 		return
 	# POST: TRICK = DROP STEP, identico al match: scatto attorno al
 	# difensore (qui fantasma) verso il ferro, cambio mano, si esce dal post.
@@ -1244,8 +1255,7 @@ func _do_trick() -> void:
 		trick_t = 0.45
 		Sfx.squeak(not outdoor)
 		_drain_energy(-0.5)
-		lbl_mid.text = "DROP STEP"
-		lbl_mid.modulate = Color(0.6, 0.86, 1.0)
+		_show_trick_caption("DROP STEP")
 		return
 	# Same joystick mapping as the match: TRICK + stick direction.
 	var mv: Vector2 = joystick.output if joystick else Vector2.ZERO
@@ -1275,10 +1285,9 @@ func _do_trick() -> void:
 	trick_t = 0.45
 	Sfx.squeak(not outdoor)
 	_drain_energy(-0.5)
-	lbl_mid.text = {"crossover": "TRICK", "stepback": "STEPBACK",
+	_show_trick_caption({"crossover": "TRICK", "stepback": "STEPBACK",
 		"behind": "BEHIND THE BACK", "hand_switch": "HAND SWITCH",
-		"hesi": "HESITATION", "dropstep": "DROP STEP"}.get(trick_kind, "MOVE")
-	lbl_mid.modulate = Color(0.6, 0.86, 1.0)
+		"hesi": "HESITATION", "dropstep": "DROP STEP"}.get(trick_kind, "MOVE"))
 
 ## DOPPIO TAP sullo schermo (meta' destra) = SPIN MOVE, come in partita.
 var _spin_tap_ms := -100000
@@ -1332,8 +1341,7 @@ func _try_spin() -> void:
 	player_pos.x = clampf(player_pos.x + facing * 55.0,
 		-Court.COURT_W * 0.5 + 40.0, Court.COURT_W * 0.5 - 40.0)
 	_drain_energy(-0.5)
-	lbl_mid.text = "SPIN MOVE"
-	lbl_mid.modulate = Color(0.6, 0.86, 1.0)
+	_show_trick_caption("SPIN MOVE")
 
 func can_dunk() -> bool:
 	if hc_mode:

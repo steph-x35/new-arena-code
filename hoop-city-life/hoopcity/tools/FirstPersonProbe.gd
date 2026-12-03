@@ -880,6 +880,15 @@ func _ready() -> void:
 	indoor.solo_loose = true
 	indoor._stop_rebound_helper()
 	assert(indoor.rebound_helper == -1 and indoor._pick_ok and indoor.ball_live and indoor.solo_loose)
+	# Trick labels clear after one second without erasing a newer verdict.
+	indoor._show_trick_caption("HAND SWITCH")
+	assert(indoor.lbl_mid.text == "HAND SWITCH")
+	await get_tree().create_timer(1.1).timeout
+	assert(indoor.lbl_mid.text == "")
+	indoor._show_trick_caption("SPIN MOVE")
+	indoor.lbl_mid.text = "GREEN"
+	await get_tree().create_timer(1.1).timeout
+	assert(indoor.lbl_mid.text == "GREEN")
 	indoor.queue_free()
 	await get_tree().process_frame
 	assert(not AudioServer.is_bus_effect_enabled(gym_bus, 0))
