@@ -11,6 +11,8 @@ on:
       - 'hoop-city-life/hoopcity/src/scenes/SoloFirstPerson.gd'
       - 'hoop-city-life/hoopcity/src/scenes/SoloCompanion3D.gd'
       - 'hoop-city-life/hoopcity/src/core/Sfx.gd'
+      - 'hoop-city-life/hoopcity/src/core/Loc.gd'
+      - 'hoop-city-life/hoopcity/src/ui/News.gd'
       - 'hoop-city-life/hoopcity/assets/sfx/outdoor_rim_miss.wav'
       - 'hoop-city-life/hoopcity/assets/sfx/user/dunk-hey.mp3'
   workflow_dispatch:

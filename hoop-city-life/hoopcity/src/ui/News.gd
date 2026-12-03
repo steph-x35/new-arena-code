@@ -6,6 +6,8 @@ class_name News
 
 ## Titolo grosso (colore caldo) e corpo, uno dopo l'altro.
 const ITEMS := [
+	["news.sound_update", "news.sound_update.b"],
+	["news.training_gear", "news.training_gear.b"],
 	["news.practice_new", "news.practice_new.b"],
 	["news.warmup_new", "news.warmup_new.b"],
 	["news.ball_new", "news.ball_new.b"],
@@ -19,12 +21,10 @@ const BODY_COL := Color(1, 1, 1, 0.92)
 
 
 static func maybe_show(host_tree: SceneTree) -> void:
-	if bool(Settings.get_v("news_install_seen", false)):
+	# A new key makes the update visible once even for existing installations.
+	if bool(Settings.get_v("news_first_person_update_seen", false)):
 		return
-	# Migrazione dal flag di carriera usato dalle vecchie anteprime.
-	if bool(Game.profile.get("news_builder_seen", false)):
-		Settings.set_v("news_install_seen", true)
-		return
+	Settings.set_v("news_first_person_update_seen", true)
 	Settings.set_v("news_install_seen", true)
 	Game.profile["news_builder_seen"] = true
 	Game.profile["changelog_seen"] = Game.VERSION
