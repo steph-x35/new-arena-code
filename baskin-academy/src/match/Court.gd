@@ -542,11 +542,7 @@ func give_ball(p: BallPlayer) -> void:
 		p.tutor = last_passer
 	if p.role == 1:
 		p.pivot_clock = 10.0
-		# Rev.19: il ruolo 1 COMUNICA PRIMA la scelta — 1 tiro da 3 punti
-		# oppure 2 tiri da 2 punti. L'IA decide da sola; per l'utente ci
-		# pensa _pivot_decl_watch() quando il gioco e' VIVO (v1.21.2: alla
-		# palla a due si riceve a gioco fermo e il pannello si trovava
-		# sopra una partita gia' ripartita).
+		# Variante della prova: un solo tiro da tre anche per il ruolo 1.
 		if p.pivot_decl == "" and not one_on_one and not p.is_user:
 			p.pivot_decl = "one"
 	elif p.role == 2:
@@ -585,10 +581,6 @@ func try_grab(p: BallPlayer) -> bool:
 		Events.toast.emit(Loc.t("match.area.reach"))
 		return false
 	var prev_team: int = possession
-	if rebound_watch > 0.0 and is_instance_valid(rebound_pivot) and rebound_pivot.variant == "2T" 	and p != rebound_pivot and p != rebound_pivot.tutor:
-		rebound_watch = 0.0
-		_inbound(1 - rebound_pivot.team, rebound_hoop)
-		return true
 	# attach() clears ball.shooter, so retain the actual shooter before the catch.
 	var own_side_miss: bool = rebound_watch > 0.0 and ball.shooter == p and p.role == 2
 	# A new legal possession clears any prior rebound restriction.
@@ -4058,11 +4050,7 @@ func pivot_declared(choice: String) -> void:
 		_decl_hold = false
 
 func _pivot_decl_watch() -> void:
-	## Rev.19 (v1.21.2): la domanda al pivot utente parte quando il gioco e'
-	## VIVO e ha lui la palla — in qualsiasi modo l'abbia presa (tip della
-	## palla a due, rimessa, passaggio, consegna). Chiederla dentro give_ball
-	## rompeva alla palla a due: la ricezione precede il GO, cosi' il pannello
-	## restava sopra una partita gia' ripartita senza poterla fermare.
+	## Variante di gioco: il ruolo 1 usa sempre un solo tiro da tre.
 	if _decl_hold or one_on_one or ft_active or finished or not play_live:
 		return
 	if ball == null or not (ball.holder is BallPlayer):

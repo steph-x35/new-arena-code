@@ -1,5 +1,5 @@
 name: Baskin APK prova privata
-# Build 1.24.4: HCL dribble, passing and layup
+# Build 1.24.5: pivot, defence and inbounds
 
 # Pipeline APK di Baskin Academy. Il keystore NON sta mai nel repo arena:
 # 1) se ci sono i Secrets (KEYSTORE_BASE64/KEYSTORE_PASSWORD/KEY_ALIAS/
