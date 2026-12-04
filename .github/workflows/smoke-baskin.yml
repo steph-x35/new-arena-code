@@ -8,7 +8,7 @@ on:
       - '.github/workflows/smoke-baskin.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   smoke:
@@ -127,24 +127,6 @@ jobs:
             ERR=1
           fi
           if [ "$ERR" = "1" ]; then
-            cp /tmp/smoke_all.log $GITHUB_WORKSPACE/baskin_smoke_errors.log
-            cd $GITHUB_WORKSPACE
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add baskin_smoke_errors.log
-            git commit -m "ci: baskin smoke test errors log" || true
-            git pull --rebase origin arena/01a0cac8-new-arena-code || true
-            git push origin arena/01a0cac8-new-arena-code || true
-          else
-            # run pulito: rimuove un eventuale log di errori rimasto da run falliti
-            if [ -f "$GITHUB_WORKSPACE/baskin_smoke_errors.log" ]; then
-              cd $GITHUB_WORKSPACE
-              git rm -q baskin_smoke_errors.log || true
-              git config user.name "github-actions[bot]"
-              git config user.email "github-actions[bot]@users.noreply.github.com"
-              git commit -m "ci: baskin smoke pulito — rimuovo log errori" || true
-              git pull --rebase origin arena/01a0cac8-new-arena-code || true
-              git push origin arena/01a0cac8-new-arena-code || true
-            fi
+            python3 -c "import gzip,base64; print('::error::BASKIN_LOG:' + base64.b64encode(gzip.compress(open('/tmp/smoke_all.log','rb').read())).decode())"
           fi
           exit $ERR
