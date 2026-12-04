@@ -13,6 +13,9 @@ name: Baskin APK prova privata
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/baskin-private-test.yml'
 
 permissions:
   contents: read
