@@ -1,4 +1,5 @@
 name: Baskin APK prova privata
+# Build 1.24.3: free throws and dribble
 
 # Pipeline APK di Baskin Academy. Il keystore NON sta mai nel repo arena:
 # 1) se ci sono i Secrets (KEYSTORE_BASE64/KEYSTORE_PASSWORD/KEY_ALIAS/
