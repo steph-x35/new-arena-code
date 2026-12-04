@@ -393,7 +393,8 @@ func _process(delta: float) -> void:
 	# The green band tightens with distance (from half court it is a sliver),
 	# and it always matches what the sim scores.
 	var mft: float = court.px_to_ft(u.global_position.distance_to(court.attack_hoop_for(u)))
-	var mw: Dictionary = ShotSystem.shot_windows(mft, court.user_heat)
+	var skill := ShotSystem.rating_for_distance(float(u.ratings["close"]), float(u.ratings["mid"]), float(u.ratings["three"]), mft)
+	var mw: Dictionary = ShotSystem.shot_windows(mft, court.user_heat, skill)
 	meter.perfect_window = float(mw["perfect"])
 	meter.good_window = float(mw["good"])
 	_place_meter()

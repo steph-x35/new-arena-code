@@ -162,7 +162,10 @@ func _play_impl(pool: Array, name: String, volume_db: float, pitch: float) -> vo
 ## Il palleggio suona SEMPRE identico: stesso campione, stessa altezza.
 ## (La rotazione bounce1/2/3 resta per i rimbalzi liberi a terra.)
 func dribble_thud() -> void:
-	play("bounce1", -13.5, 1.0)
+	# Three existing, licensed project sounds alternate on actual floor contact.
+	var n: String = "bounce%d" % (1 + (_bounce_i % 3))
+	_bounce_i += 1
+	play(n, -13.5, 1.0)
 
 func bounce(pitch := 1.0) -> void:
 	var n: String = "bounce%d" % (1 + (_bounce_i % 3))
