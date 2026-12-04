@@ -848,13 +848,11 @@ func do_move(kind: String) -> bool:
 		travel_warn = 0.0
 		court.double_dribble_violation(self)
 		return false
-	if cooldown_move > 0.0:
+	if cooldown_move > 0.0 or move_t > 0.0:
 		return false
-	cooldown_move = 0.32
-	stamina = maxf(0.0, stamina - 6.0)
-	# Capture the real bounce height before changing hands: no vertical pop.
-	_move_start_height = float(_dribble_ball_offset_raw()["h"])
 	move_duration = 0.80 if kind == "spin" else (0.45 if is_user else MOVE_DUR)
+	cooldown_move = move_duration
+	stamina = maxf(0.0, stamina - 6.0)
 	move_t = move_duration
 	move_kind = kind
 	_move_hand_from = hand_side

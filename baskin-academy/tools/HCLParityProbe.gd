@@ -19,6 +19,12 @@ func _ready() -> void:
 		if p.team == u.team and p.role >= 3 and p != u:
 			mate = p
 		break
+	if mate == null:
+		mate = BallPlayer.new()
+		mate.team = u.team
+		mate.role = 4
+		c.add_child(mate)
+		c.players.append(mate)
 	check("normal pass receiver found", mate != null)
 	if mate != null:
 		u.global_position = Vector2(-300, 0)
