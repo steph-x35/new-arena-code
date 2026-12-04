@@ -492,6 +492,7 @@ const STR := {
 	"rule.v_5sec.body": ["A closely guarded player who is not moving the ball must pass or shoot within 5 seconds. Throw-in to the opponents.",
 		"Un giocatore marcato da vicino che non muove la palla deve passare o tirare entro 5 secondi. Rimessa agli avversari."],
 	"rule.v_5sec":     ["5 SECONDS · closely guarded", "5 SECONDI · marcato stretto"],
+	"match.rebound.pass_out": ["Rebound: pass outside to a teammate, not the tutor.", "Rimbalzo: passa fuori a un compagno, non al tutor."],
 	"t.three_sec_warn": ["3 sec!", "3 secondi!"],
 	"t.five_sec_warn":  ["5 sec -- move it!", "5 secondi -- falla girare!"],
 	"match.endperiod": ["END OF PERIOD %d", "FINE TEMPO %d"],

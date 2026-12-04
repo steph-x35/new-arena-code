@@ -69,6 +69,10 @@ jobs:
           if ! timeout 120 godot --headless res://tools/HCLParityProbe.tscn > /tmp/hcl-parity.log 2>&1; then ERR=1; fi
           cat /tmp/hcl-parity.log | tee -a /tmp/smoke_all.log
           if ! grep -q 'HCL PARITY OK=true' /tmp/hcl-parity.log || grep -qE 'SCRIPT ERROR|Parse Error' /tmp/hcl-parity.log; then ERR=1; fi
+          echo "=== PIVOT REBOUND AND RESTART ===" | tee -a /tmp/smoke_all.log
+          if ! timeout 120 godot --headless res://tools/PivotRestartProbe.tscn > /tmp/pivot-restart.log 2>&1; then ERR=1; fi
+          cat /tmp/pivot-restart.log | tee -a /tmp/smoke_all.log
+          if ! grep -q 'PIVOT RESTART OK=true' /tmp/pivot-restart.log || grep -qE 'SCRIPT ERROR|Parse Error' /tmp/pivot-restart.log; then ERR=1; fi
           # LA MARATONA: una partita 5v5 COMPLETA (4 tempi, quiz, palle a
           # due) accelerata 3x headless. I test corti fermano tutto al
           # primo minuto: questa vede cosa succede dopo.

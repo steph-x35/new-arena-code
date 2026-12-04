@@ -160,7 +160,7 @@ func _baskin_speed() -> float:
 		1:
 			f *= 0.78
 		2:
-			f *= 0.88
+			f *= 0.72
 		3:
 			f *= 0.94
 	return f

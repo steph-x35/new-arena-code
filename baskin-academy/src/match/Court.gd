@@ -548,7 +548,7 @@ func give_ball(p: BallPlayer) -> void:
 		# palla a due si riceve a gioco fermo e il pannello si trovava
 		# sopra una partita gia' ripartita).
 		if p.pivot_decl == "" and not one_on_one and not p.is_user:
-			p.pivot_decl = "two" if randf() < 0.6 else "one"
+			p.pivot_decl = "one"
 	elif p.role == 2:
 		p.pivot_clock = 7.0 if p.variant == "2R" else 10.0
 	else:
@@ -585,13 +585,22 @@ func try_grab(p: BallPlayer) -> bool:
 		Events.toast.emit(Loc.t("match.area.reach"))
 		return false
 	var prev_team: int = possession
+	if rebound_watch > 0.0 and is_instance_valid(rebound_pivot) and rebound_pivot.variant == "2T" 	and p != rebound_pivot and p != rebound_pivot.tutor:
+		rebound_watch = 0.0
+		_inbound(1 - rebound_pivot.team, rebound_hoop)
+		return true
+	# attach() clears ball.shooter, so retain the actual shooter before the catch.
+	var own_side_miss: bool = rebound_watch > 0.0 and ball.shooter == p and p.role == 2
+	# A new legal possession clears any prior rebound restriction.
+	p.own_miss_rebound = false
 	give_ball(p)
 	# Rebounds: the pivot who grabbed his OWN miss may not shoot again, he
 	# must move the ball out to the rebounders.
 	if p.role <= 2:
-		if rebound_watch > 0.0 and ball.shooter != null and ball.shooter == p:
+		if own_side_miss:
 			p.own_miss_rebound = true
-			p.pivot_clock = 10.0 if p.wheelchair else 5.0
+			p.pivot_clock = 10.0 if p.wheelchair or p.variant == "2T" else 5.0
+			Events.toast.emit(Loc.t("match.rebound.pass_out"))
 	shot_clock = maxf(shot_clock, 14.0)
 	_shoot_call = false
 	if p.is_user: box["reb"] += 1
@@ -1298,7 +1307,7 @@ func attempt_shot(shooter: BallPlayer, timing_err: float, layup := false) -> voi
 			_voice("rebound", 2.5)
 		# BASKIN: after the pivot's shot the ball is alive around his area —
 		# two rebounders per team from outside, the pivot may step in.
-		if shooter.role <= 2 and is_side_hoop(hoop) and not one_on_one:
+		if shooter.role == 2 and is_side_hoop(hoop) and not one_on_one:
 			_open_pivot_rebound(shooter)
 	shot_clock = maxf(shot_clock, 2.0)
 
@@ -1774,7 +1783,10 @@ func resolve_missed_shot(b: Ball) -> void:
 			return
 		_missed_last_free_throw(b)
 		return
-	if b.shooter != null and is_instance_valid(b.shooter) and b.shooter.role <= 2 and not one_on_one:
+	if b.shooter != null and is_instance_valid(b.shooter) and b.shooter.role == 1 and not one_on_one and b.shot_is_side:
+		_inbound(1 - b.shooter.team, side_hoops[b.shooter.team])
+		return
+	if b.shooter != null and is_instance_valid(b.shooter) and b.shooter.role == 2 and not one_on_one:
 		# BASKIN: a pivot's miss stays ALIVE: two players per team crash the
 		# board from outside the semicircle while the pivot may step in. If
 		# nobody can take it, the ball goes back outside the small areas.
@@ -1819,6 +1831,31 @@ func resolve_missed_shot(b: Ball) -> void:
 			Color(0.60, 0.88, 1.0), false)
 		Sfx.add_hype(0.05)
 	Events.toast.emit(Loc.t("t.rebound") % best.jersey_num)
+
+## Rebounders assemble as soon as a role-2 pivot receives the ball. Two per
+## team, outside the arc; the delivering tutor is not a rebounder.
+func side_rebound_slot(p: BallPlayer) -> Variant:
+	if one_on_one or not play_live or ft_active or p.role <= 2:
+		return null
+	var pivot := ball_handler()
+	if pivot == null or pivot.role != 2 or pivot.own_miss_rebound:
+		return null
+	if p == pivot.tutor:
+		return null
+	var eligible: Array = []
+	for q in players:
+		if q.team == p.team and q.role > 2 and q != pivot.tutor and not q.entering and not q.leaving:
+			eligible.append(q)
+	var hoop: Vector2 = side_hoops[pivot.team]
+	eligible.sort_custom(func(a, b): return a.global_position.distance_squared_to(hoop) < b.global_position.distance_squared_to(hoop))
+	var rank := eligible.find(p)
+	if rank < 0 or rank > 1:
+		return null
+	var sx := -1.0 if rank == 0 else 1.0
+	var inward := -signf(hoop.y)
+	var angle: float = 0.48 if p.team == pivot.team else 1.02
+	var radius: float = SIDE_DASH_R + 30.0 if pivot.variant == "2R" else SIDE_AREA_R + 30.0
+	return hoop + Vector2(sx * sin(angle), inward * cos(angle)) * radius
 
 ## A pivot's shot is up for grabs: the two closest role 3-5 of each team
 ## are the rebounders (four in all, per the regulation), the pivot may enter.
@@ -1873,8 +1910,8 @@ signal inbound_transition(duration: float)
 ## con la sua scritta ("TIRI LIBERI ×2"). Emesso quando lo schermo comincia
 ## a coprirsi, prima che la fila venga sistemata.
 signal free_throw_transition(shots: int)
-const INBOUND_FADE_IN := 0.12
-const INBOUND_FADE_OUT := 0.18
+const INBOUND_FADE_IN := 0.30
+const INBOUND_FADE_OUT := 0.32
 ## Testo mostrato sotto il velo: la rimessa normale dice "RIMESSA", quella
 ## che nasce da un fallo dice "FALLO · RIMESSA". Lo legge la MatchScene.
 var inbound_caption_key := "match.inbound.transition"
@@ -1931,6 +1968,8 @@ func _inbound(team: int, from_hoop: Vector2 = Vector2.ZERO, caption_key := "") -
 		if m != inbounder and (m as BallPlayer).role > 2:
 			receiver = m
 			break
+	if team == 0 and is_instance_valid(user) and user_on_court and user.role > 2 and user != inbounder:
+		receiver = user
 	if receiver == null:
 		receiver = mates[0]
 	if from_hoop.length() > 1.0 and is_side_hoop(from_hoop):
@@ -2007,7 +2046,7 @@ func inbound_defense_target(d: BallPlayer) -> Vector2:
 func _place_inbound_defense() -> void:
 	_assign_man(1 - possession, Time.get_ticks_msec())
 	for d in players:
-		if d.team == possession or d.role <= 2 or d.is_user or d.entering or d.leaving:
+		if d.team == possession or d.role <= 2 or d.entering or d.leaving:
 			continue
 		d.global_position = inbound_defense_target(d)
 		d.velocity = Vector2.ZERO
@@ -2067,6 +2106,10 @@ func pass_allowed(from: BallPlayer, to: BallPlayer, notify := true) -> bool:
 	if not one_on_one and to.role <= 2 and from.no_pivot_return:
 		if notify and from.is_user:
 			Events.toast.emit(Loc.t("match.deliver.two_man"))
+		return false
+	if not one_on_one and from.own_miss_rebound and (to.role <= 2 or in_side_area(to.global_position)):
+		if notify and from.is_user:
+			Events.toast.emit(Loc.t("match.rebound.pass_out"))
 		return false
 	# The pivot may not hand it straight back to the tutor who just fed him.
 	if not one_on_one and from.role <= 2 and from.tutor != null and to == from.tutor:
@@ -2823,40 +2866,14 @@ func baskin_ai_may_shoot(p: BallPlayer, hoop: Vector2) -> bool:
 		return false
 	return true
 
-## 3 SECONDS and 5 SECONDS, the two time infractions baskin actually calls
-## (Regola 8). The key rule only ever counts the ATTACKING side, only while the
-## ball is in play and held (a shot in the air stops the count), and never for
-## the pivots (roles 1-2 live in their side area, which is not the key).
+## Closely guarded five-second count; there is no three-second paint rule.
 func _time_infractions(delta: float) -> void:
 	if one_on_one or finished or not play_live or restarting or ft_active:
 		return
 	var h := ball_handler()
 	_key_warn_cd = maxf(0.0, _key_warn_cd - delta)
 	_guard_warn_cd = maxf(0.0, _guard_warn_cd - delta)
-	# --- 3 SECONDS in the key -------------------------------------------------
-	var live_hold: bool = h != null
-	for p in players:
-		if p.role <= 2 or p.team != possession:
-			continue
-		var key_x: float = COURT_W * 0.5 - FIBA_KEY_LEN
-		var hoop_x: float = signf(attack_hoop_for(p).x)
-		var in_key: bool = live_hold and absf(p.global_position.x) > key_x \
-			and signf(p.global_position.x) == hoop_x \
-			and absf(p.global_position.y) < FIBA_PAINT_W * 0.5
-		if not in_key:
-			_key_time.erase(p.get_instance_id())
-			continue
-		var t: float = float(_key_time.get(p.get_instance_id(), 0.0)) + delta
-		_key_time[p.get_instance_id()] = t
-		if t > 2.0 and t < 3.0 and _key_warn_cd <= 0.0:
-			_key_warn_cd = 1.0
-			# L'avviso vale per TUTTI (non solo l'utente): quando il fischio
-			# arriva, si capisce da chi e perche'.
-			Events.toast.emit(Loc.t("t.three_sec_warn") + "  ·  R" + str(p.role))
-		if t >= 3.0:
-			_key_time.clear()
-			_violation(p, "v_3sec")
-			return
+	# Baskin: no three-second key violation.
 	# --- 5 SECONDS, closely guarded ------------------------------------------
 	if h != null and h.role > 2:
 		var guarded := false
@@ -3313,7 +3330,20 @@ func _assign_man(team: int, now: int) -> void:
 	# starts by matching equal role numbers, and only the leftovers fall back
 	# to the general rule (the lower role may take a higher one).
 	if not one_on_one:
-		for dd in defenders.duplicate():
+		if is_instance_valid(user) and user.role == 5 and user.team != team and user_on_court and free_opp.has(user):
+			var guard: BallPlayer = null
+			var nearest := INF
+			for candidate in free_def:
+				if candidate.role == 5 and not candidate.entering and not candidate.leaving:
+					var dist: float = candidate.global_position.distance_to(user.global_position)
+					if dist < nearest:
+						guard = candidate
+						nearest = dist
+			if guard != null:
+				_man_marks[guard.get_instance_id()] = user.get_instance_id()
+				free_def.erase(guard)
+				free_opp.erase(user)
+		for dd in free_def.duplicate():
 			var dref0: BallPlayer = dd
 			var best_o0: BallPlayer = null
 			var bd0 := 1e18
@@ -4039,6 +4069,5 @@ func _pivot_decl_watch() -> void:
 		return
 	var h: BallPlayer = ball.holder
 	if h.role == 1 and h.is_user and h.has_ball and h.pivot_decl == "":
-		_decl_hold = true
-		play_live = false
-		pivot_declare.emit(h)
+		h.pivot_decl = "one"
+

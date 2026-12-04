@@ -210,6 +210,13 @@ func _act(delta: float) -> void:
 		if not pnr_hold and role != "screener":
 			_apply_spacing()
 		return
+	# Before a pivot shoots, four rebounders take legal places outside the arc.
+	var rebound_slot = court.side_rebound_slot(p)
+	if rebound_slot != null and not p.is_user:
+		var distance: Vector2 = Vector2(rebound_slot) - p.global_position
+		p.move_input = distance.normalized() if distance.length() > 16.0 else Vector2.ZERO
+		p.stance = distance.length() <= 70.0
+		return
 	# A DEFENDER never steps inside a small side area: that is the pivot's
 	# floor and the referee whistles anybody who camps there (rule 5). Keeping
 	# the AI out also lets a carrier deliver the ball, which is the whole
@@ -699,6 +706,12 @@ func _defend_off_ball(delta: float) -> void:
 			p.stance = true
 			return
 	var own_hoop: Vector2 = court.attack_hoop_for(mark)
+	if mark.is_user and mark.role == 5 and p.role == 5:
+		var tight: Vector2 = mark.global_position + (own_hoop - mark.global_position).normalized() * 58.0
+		var td := tight - p.global_position
+		p.move_input = td.normalized() if td.length() > 16.0 else Vector2.ZERO
+		p.stance = td.length() < 80.0
+		return
 	var ball_pos: Vector2 = court.ball.global_position
 	# deny line: one third toward the ball, two thirds on the man
 	var cutting: bool = mark.move_t > 0.0 or mark.velocity.length() > 140.0
@@ -845,7 +858,7 @@ func _pivot_attack(delta: float, hoop: Vector2) -> void:
 	p.stance = false
 	if not settled:
 		if settle_t <= 0.0:
-			settle_t = randf_range(1.15, 1.9)
+			settle_t = randf_range(2.4, 3.2)
 			if p.pivot_clock > 0.0 and p.pivot_clock < 4.5:
 				settle_t = minf(settle_t, 0.55)
 			p.fake_t = 0.30

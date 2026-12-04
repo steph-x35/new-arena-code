@@ -880,6 +880,9 @@ func _shoot_down() -> void:
 		else:
 			u.chase(h.global_position)
 		return
+	if u.own_miss_rebound:
+		Events.toast.emit(Loc.t("match.rebound.pass_out"))
+		return
 	# RETE ANTI TIRO-RIMBAMBITO: un tocco arrivato insieme alla ricezione (il
 	# tap della rimessa che finisce sul bottone TIRA) non parte piu' come
 	# tiro da meta' campo — mezzo secondo di grazia dalla presa.
