@@ -5,8 +5,9 @@ extends Node2D
 @onready var root: Control = $UI/Root
 
 const TITLE_FONT = preload("res://assets/TitleSans-Bold.ttf")
+const TEAM_ART = preload("res://assets/role-team.jpg")
 const CARD_W := 224.0
-const CARD_H := 396.0
+const CARD_H := 430.0
 
 var selected := 5
 
@@ -42,7 +43,7 @@ func _build() -> void:
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
-	row.position = Vector2(56.0 + dx, 150)
+	row.position = Vector2(56.0 + dx, 145)
 	root.add_child(row)
 	for r in [1, 2, 3, 4, 5]:
 		row.add_child(_card(r))
@@ -87,14 +88,23 @@ func _card(r: int) -> PanelContainer:
 	sb.content_margin_bottom = 10
 	pc.add_theme_stylebox_override("panel", sb)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 6)
+	vb.add_theme_constant_override("separation", 3)
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.add_child(vb)
+	# A single fictional team illustration for every role: no person is
+	# labelled as belonging to a particular real-world classification.
+	var art := TextureRect.new()
+	art.texture = TEAM_ART
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.custom_minimum_size = Vector2(0, 68)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(art)
 	var num := Label.new()
 	num.text = str(r)
 	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	num.add_theme_font_override("font", TITLE_FONT)
-	num.add_theme_font_size_override("font_size", 62)
+	num.add_theme_font_size_override("font_size", 42)
 	num.add_theme_color_override("font_color",
 		Color(1.0, 0.86, 0.45) if sel else Color(1, 1, 1, 0.55))
 	num.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -110,14 +120,14 @@ func _card(r: int) -> PanelContainer:
 	vb.add_child(nm)
 	var ds := Label.new()
 	ds.text = Loc.t("role.%d.d" % r)
-	ds.add_theme_font_size_override("font_size", 16)
+	ds.add_theme_font_size_override("font_size", 15)
 	ds.modulate = Color(1, 1, 1, 0.85)
 	ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ds.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(ds)
 	var hn := Label.new()
 	hn.text = Loc.t("role.%d.hint" % r)
-	hn.add_theme_font_size_override("font_size", 15)
+	hn.add_theme_font_size_override("font_size", 14)
 	hn.add_theme_color_override("font_color", Color(0.55, 0.85, 1.0))
 	hn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hn.mouse_filter = Control.MOUSE_FILTER_IGNORE

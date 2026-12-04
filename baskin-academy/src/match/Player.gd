@@ -69,6 +69,7 @@ var _drib_cache: Dictionary = {}      # offset del palleggio, uno per tick
 var _drib_at := -999.0
 var skid_t := 0.0                     # >0 mentre strisci in frenata
 var _brake_t := 0.0                   # durata della strisciata in corso
+var _move_start_height := 0.0
 var _move_hand_from := 1.0       # animation starts in the hand that actually held the ball
 var move_t := 0.0                     # >0 while a crossover/stepback animates
 var move_kind := ""                   # crossover / stepback / behind / hand_switch / hesi
@@ -827,6 +828,8 @@ func do_move(kind: String) -> bool:
 		return false
 	cooldown_move = 0.32
 	stamina = maxf(0.0, stamina - 6.0)
+	# Capture the real bounce height before changing hands: no vertical pop.
+	_move_start_height = float(_dribble_ball_offset_raw()["h"])
 	move_t = MOVE_DUR
 	move_kind = kind
 	_move_hand_from = hand_side
@@ -1020,6 +1023,7 @@ func _dribble_ball_offset_raw() -> Dictionary:
 	# che il giocatore tenesse la palla in mano.
 	var hh := bounce * hb * 0.40 * _dribble_scale + Court.BALL_R
 	if move_t > 0.0:
+		var bounce_height := hh
 		if move_kind in ["crossover", "behind", "hand_switch", "between"]:
 			# Logical possession changes hand immediately in do_move(), but the
 			# visual ball must travel FROM the old hand TO that new hand.
@@ -1064,6 +1068,12 @@ func _dribble_ball_offset_raw() -> Dictionary:
 				side = lerpf(side, -side, smoothstep(0.15, 0.85, f))
 				side *= (1.0 - 0.85 * low)   # il tragitto passa vicino a x=0
 				hh = lerpf(frm, hb * 0.22, low)     # fra le gambe, bassa
+		# Smoothly leave the previous bounce and rejoin the continuing cycle.
+		if move_kind in ["crossover", "behind", "hand_switch", "between"]:
+			var in_blend := smoothstep(0.0, 0.20, f)
+			var out_blend := smoothstep(0.80, 1.0, f)
+			hh = lerpf(_move_start_height, hh, in_blend)
+			hh = lerpf(hh, bounce_height, out_blend)
 	return {"x": side, "h": hh}
 
 ## An off-ball cut: a short burst in the direction you are pushing, used to

@@ -17,15 +17,19 @@ func _ready() -> void:
 		p.cooldown_move = 0.0
 		p.fake_locked = false
 		p._drib_cache.clear()
+		var before_h: float = p.dribble_ball_offset()["h"]
 		var before: float = p.dribble_ball_offset()["x"]
 		p.do_move(kind)
 		var start: float = p._dribble_ball_offset_raw()["x"]
 		check(kind + " starts at original hand", absf(start - before) < 0.1)
+		check(kind + " starts without a vertical pop", absf(float(p._dribble_ball_offset_raw()["h"]) - before_h) < 0.1)
 		p.move_t = 0.00001
+		var end_h: float = p._dribble_ball_offset_raw()["h"]
 		var end: float = p._dribble_ball_offset_raw()["x"]
 		p.move_t = 0.0
 		var after: float = p._dribble_ball_offset_raw()["x"]
 		check(kind + " ends at new hand without sideways snap", absf(end - after) < 0.1)
+		check(kind + " rejoins bounce without a vertical pop", absf(end_h - float(p._dribble_ball_offset_raw()["h"])) < 0.1)
 	p.anim_t = 123.0
 	p.move_t = 0.0
 	p._dribble_phase = 1.0

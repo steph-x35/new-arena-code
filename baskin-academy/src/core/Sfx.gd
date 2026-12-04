@@ -1,7 +1,7 @@
 extends Node
 ## Central audio: one-shot SFX pool, reactive crowd bed and looping music.
 ## Autoloaded as `Sfx`. Every sound in the game is procedural (assets/sfx),
-## so there are no licensing dependencies. Volumes follow the Settings sliders.
+## including user-selected trial clips; see assets/sfx/CREDITS.md before distribution.
 
 const SFX_DIR := "res://assets/sfx/"
 const POOL_SIZE := 18
@@ -17,12 +17,18 @@ const SFX_NAMES := [
 	"rain_loop", "crowd_whistle",
 	"voice_defense", "voice_ball", "voice_shoot", "voice_pass",
 	"voice_rebound", "voice_nice",
+	"trial_dribble1", "trial_dribble2", "trial_dribble3", "trial_dunk",
+	"trial_swish_old", "trial_swish_new", "trial_made_rim", "trial_backboard",
+	"trial_miss6", "trial_miss8", "trial_miss11", "trial_miss15", "trial_miss17", "trial_miss20",
 ]
 
 var _streams: Dictionary = {}
 var _pool: Array[AudioStreamPlayer] = []
 var _pool_i := 0
 var _bounce_i := 0
+var _trial_dribble_i := 0
+var _trial_swish_i := 0
+var _trial_miss_i := 0
 
 var crowd: AudioStreamPlayer
 var music: AudioStreamPlayer
@@ -162,10 +168,19 @@ func _play_impl(pool: Array, name: String, volume_db: float, pitch: float) -> vo
 ## Il palleggio suona SEMPRE identico: stesso campione, stessa altezza.
 ## (La rotazione bounce1/2/3 resta per i rimbalzi liberi a terra.)
 func dribble_thud() -> void:
-	# Three existing, licensed project sounds alternate on actual floor contact.
-	var n: String = "bounce%d" % (1 + (_bounce_i % 3))
-	_bounce_i += 1
-	play(n, -13.5, 1.0)
+	var n := "trial_dribble%d" % (1 + _trial_dribble_i % 3)
+	_trial_dribble_i += 1
+	play(n, -4.0)
+
+func court_swish() -> void:
+	var names := ["trial_swish_old", "trial_swish_new"]
+	play(names[_trial_swish_i % names.size()], -2.5)
+	_trial_swish_i += 1
+
+func court_rim_miss() -> void:
+	var names := ["trial_miss6", "trial_miss8", "trial_miss11", "trial_miss15", "trial_miss17", "trial_miss20"]
+	play(names[_trial_miss_i % names.size()], -5.0)
+	_trial_miss_i += 1
 
 func bounce(pitch := 1.0) -> void:
 	var n: String = "bounce%d" % (1 + (_bounce_i % 3))

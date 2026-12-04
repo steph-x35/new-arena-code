@@ -15,3 +15,10 @@
   in sviluppo; esclusive di questo progetto.
 
 - music_jazz2.wav — "Lonely in the Bar" (Mixkit, licenza gratuita anche commerciale, no attribuzione) — v2.1.7
+
+## Suoni selezionati da HCL — diritti non verificati
+
+I file `trial_*.wav` sono estratti forniti dall'utente dai gameplay NBA 2K22
+(Ninja3DGaming, https://youtu.be/azwnxDk8kXE) e NBA 2K23 (EmariGotGame,
+https://youtu.be/WETIwlpAOGQ). Verificare i diritti con i titolari prima di
+redistribuire una build che li contenga. Il taglio 9 B escluso non è incluso.

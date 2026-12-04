@@ -1453,7 +1453,7 @@ func check_ball_collisions(b: Ball) -> void:
 			b.vel.x = -b.vel.x * 0.55
 			b.vel.y *= 0.8
 			b.kill_analytic()
-			Sfx.play("backboard", -7.0)
+			Sfx.play("trial_backboard", -7.0)
 			Events.shake.emit(0.28)
 			_net_bump(_hidx, 0.35)
 			_rim_quake(_hidx, 0.30)
@@ -1484,7 +1484,10 @@ func check_ball_collisions(b: Ball) -> void:
 				b.global_position = hoop - rn * 9.0
 				b.vh = randf_range(500.0, 640.0)
 				b.vel = rn * randf_range(30.0, 60.0) + Vector2(randf_range(-35, 35), randf_range(-35, 35))
-				Sfx.play("rim", -0.5, randf_range(0.95, 1.08))
+				if b.made_flag:
+					Sfx.play("trial_made_rim", -3.5)
+				else:
+					Sfx.court_rim_miss()
 				Events.shake.emit(0.60)
 				_rim_fx("rattle", hoop, _rim_h)
 				_net_bump(_hidx, 0.9)
@@ -1500,7 +1503,7 @@ func check_ball_collisions(b: Ball) -> void:
 			b.kill_analytic()
 			b.vh = absf(b.vh) * Ball.REST_RIM
 			b.vel = b.vel.bounce(nrm) * 0.55
-			Sfx.play("rim", -3.5, randf_range(0.94, 1.06))
+			Sfx.court_rim_miss()
 			Events.shake.emit(0.32)
 			_net_bump(_hidx, 0.85)
 			_rim_quake(_hidx, 0.45)
@@ -1565,7 +1568,7 @@ func on_dunk_started(p: BallPlayer) -> void:
 	p.grab_rim()
 	# Rim-rattler: the impact carries the whole stack -- shake, rim clang and
 	# the loudest crowd pop in the game.
-	Sfx.play("dunk", 1.0)
+	Sfx.play("trial_dunk", -1.0)
 	Sfx.haptic(60)
 	Sfx.cheer(true)
 	Events.shake.emit(1.0)
@@ -1635,7 +1638,7 @@ func _score_basket(b: Ball) -> void:
 		b.dunk_drop = 1.0
 		b.global_position = hoop
 		b.h = RIM_HEIGHT + 8.0
-		Sfx.play("swish", -4.0)
+		Sfx.court_swish()
 		Sfx.cheer(false)
 		Events.popup.emit("+1", hoop, Color(0.7, 1.0, 0.75), false)
 		_net_bump(hoop_index_of(hoop), 1.0)
@@ -1658,7 +1661,7 @@ func _score_basket(b: Ball) -> void:
 	total_makes += 1
 	_add_score(shooter, pts)
 	bench_cheer[shooter.team] = 3.0        # la sua panchina si alza
-	Sfx.play("swish", -1.5 if b.swish_clean else -3.5)
+	Sfx.court_swish()
 	Sfx.cheer(beyond_arc)
 	Events.shake.emit(0.5 if beyond_arc else 0.32)
 	var pop_extra := ""
