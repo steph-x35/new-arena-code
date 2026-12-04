@@ -1,6 +1,6 @@
 extends Node
 
-const VERSION := "1.24.3"
+const VERSION := "1.24.4"
 ## Single source of truth for the persistent player profile + world clock.
 ## Autoloaded as `Game`.
 
