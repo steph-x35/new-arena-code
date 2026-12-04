@@ -47,7 +47,12 @@ func _ready() -> void:
 		p._update_dribble_cycle(1.0 / 60.0)
 		travel += fposmod(p._dribble_phase - old_phase, PI / 1.15)
 	var cycles: float = travel * 1.15 / PI
-	check("running dribble stays between 2.5 and 3.5 bounces per second", cycles > 2.5 and cycles < 3.5)
+	check("dribble matches HCL cadence", absf(cycles - 4.2 * 1.15 / PI) < 0.02)
+	var hb: float = 64.0 * p.height_f
+	var low_ball := Avatar.drib_hand_at(0.0, 0.0, hb, Vector2(0.3, Court.BALL_R / hb), Court.BALL_R, 1.0, true)
+	var high_ball := Avatar.drib_hand_at(0.0, 0.0, hb, Vector2(0.3, 0.55 + Court.BALL_R / hb), Court.BALL_R, 1.0, true)
+	check("hand detaches while ball reaches floor", -low_ball.y > Court.BALL_R * 2.0 + 8.0)
+	check("rebound meets hand at top", absf(high_ball.y + hb * 0.55 + Court.BALL_R * 2.0) < 0.1)
 	p.queue_free()
 	await get_tree().process_frame
 	print("DRIBBLE CONTINUITY: %d checks, %d failures" % [checks, fails])

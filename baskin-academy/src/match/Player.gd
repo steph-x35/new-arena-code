@@ -372,6 +372,7 @@ func _physics_process(delta: float) -> void:
 		_press_t = maxf(0.0, _press_t - delta)
 	catch_guard_t = maxf(0.0, catch_guard_t - delta)
 	if shot_charge >= 0.0 and (not has_ball or (court != null
+			and not (court.ft_active and court.free_throws_armed() and court.ft_shooter == self)
 			and (court.restarting or court.inbound_wait > 0.0))):
 		# La carica vive solo con la palla in mano A GIOCO VIVO. Se il
 		# possesso e' finito (palla persa, rimessa, tiro partito) o il gioco
@@ -974,16 +975,11 @@ func carry_ball_offset() -> Dictionary:
 ## il ritmo sale con la velocita'. Questi due numeri sono usati sia dal
 ## disegno del palmo (Avatar) sia dalla palla vera: una sola verita'.
 func _update_dribble_cycle(delta: float) -> void:
-	# Integrate the rate: multiplying the entire animation clock by a new
-	# speed/pressure factor made the ball jump to an unrelated bounce phase.
-	var speed := clampf(velocity.length() / 300.0, 0.0, 1.0)
-	var rate := lerpf(5.2, 8.2, speed)
-	var target_scale := 0.86 if velocity.length() > 250.0 else 1.0
-	if _press_t > 0.0:
-		rate *= 1.22
-		target_scale = 0.48
-	_dribble_phase = fposmod(_dribble_phase + delta * rate, PI / 1.15)
-	_dribble_scale = lerpf(_dribble_scale, target_scale, 1.0 - exp(-16.0 * delta))
+	# Same cadence and sine bounce used by HCL's free court. Keep the phase
+	# continuous when speed or defensive pressure changes.
+	_dribble_phase = fposmod(_dribble_phase + delta * 4.2, PI / 1.15)
+	var target_scale := 0.65 if _press_t > 0.0 else 1.0
+	_dribble_scale = lerpf(_dribble_scale, target_scale, 1.0 - exp(-8.0 * delta))
 
 func drib_hint() -> Vector2:
 	var hb: float = 64.0 * height_f
@@ -1013,21 +1009,21 @@ func _dribble_ball_offset_raw() -> Dictionary:
 		return {"x": hs * hb * 0.20, "h": fh}
 	# RIMBALZO VERO + SITUAZIONE: la palla scende fino al pavimento e risale
 	# (parabola), con l'altezza che dipende da quanto sei marcato e dalla corsa.
-	var bounce: float = Avatar.drib_frac(_dribble_phase)
+	var bounce: float = absf(sin(_dribble_phase * 1.15))
 	# La palla scende BESIDE THE FOOT, non a mezza larghezza di corpo di lato:
 	# da li' la mano ci arriva con il gomito piegato (prima stava cosi' larga
 	# che il braccio sembrava un bastone).
-	var side := hs * hb * 0.19
+	var side := hs * hb * 0.30
 	# Altezza VERA: il palleggio di controllo arriva alla vita (circa meta'
 	# del corpo), non al petto. Prima arrivava a 0.55 dell'altezza e sembrava
 	# che il giocatore tenesse la palla in mano.
-	var hh := bounce * hb * 0.40 * _dribble_scale + Court.BALL_R
+	var hh := bounce * hb * 0.55 * _dribble_scale + Court.BALL_R
 	if move_t > 0.0:
 		var bounce_height := hh
 		if move_kind in ["crossover", "behind", "hand_switch", "between"]:
 			# Logical possession changes hand immediately in do_move(), but the
 			# visual ball must travel FROM the old hand TO that new hand.
-			side = _move_hand_from * hb * 0.19
+			side = _move_hand_from * hb * 0.30
 		var f: float = 1.0 - move_t / MOVE_DUR     # 0..1 progress
 		var low: float = sin(f * PI)
 		# Da dove riparte la palla quando il move finisce: un incrocio o un

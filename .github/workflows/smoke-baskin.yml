@@ -57,6 +57,14 @@ jobs:
           if ! grep -q 'DRIBBLE CONTINUITY: .* 0 failures' /tmp/dribble.log || grep -qE 'SCRIPT ERROR|Parse Error' /tmp/dribble.log; then
             ERR=1
           fi
+          echo "=== ROLE 3 FREE THROW INPUT ===" | tee -a /tmp/smoke_all.log
+          if ! timeout 120 godot --headless res://tools/Role3FreeThrowProbe.tscn > /tmp/role3-ft.log 2>&1; then
+            ERR=1
+          fi
+          cat /tmp/role3-ft.log | tee -a /tmp/smoke_all.log
+          if ! grep -q 'ROLE3 FREE THROW OK=true' /tmp/role3-ft.log || grep -qE 'SCRIPT ERROR|Parse Error' /tmp/role3-ft.log; then
+            ERR=1
+          fi
           # LA MARATONA: una partita 5v5 COMPLETA (4 tempi, quiz, palle a
           # due) accelerata 3x headless. I test corti fermano tutto al
           # primo minuto: questa vede cosa succede dopo.

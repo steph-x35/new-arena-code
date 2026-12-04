@@ -198,13 +198,9 @@ func _ready() -> void:
 	randomize()
 	if Game.profile.has("next_match_mode") and String(Game.profile["next_match_mode"]) == "1v1":
 		one_on_one = true
-	# ONBOARDING: la PRIMA partita porta tre obiettivi didattici (consegna,
-	# canestro del pivot, canestro classico). Consumato subito: se si esce
-	# a meta', al prossimo match si riparte da capo.
-	onboarding = not one_on_one \
-		and bool(Game.profile.get("baskin_onboarding", false))
-	if onboarding:
-		Game.profile["baskin_onboarding"] = false
+	# No objective checklist: keep teaching tips independent of match goals.
+	onboarding = false
+	Game.profile["baskin_onboarding"] = false
 	if one_on_one:
 		team_size = 1
 		# Both players attack the SAME rim in a half-court game.

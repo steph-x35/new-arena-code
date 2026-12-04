@@ -123,9 +123,8 @@ func _ready() -> void:
 	add_child(nf)
 	# Hold play for the countdown: nobody moves until "GO!".
 	court.play_live = false
-	if court.onboarding:
-		# PRIMA PARTITA: prima i consigli (al tocco), POI il 3-2-1.
-		_setup_onboarding()
+	if not bool(Game.profile.get("baskin_onboarded", false)):
+		# Optional first-match explanations, without objectives or progression.
 		_tip_step = 0
 		_show_tip()
 		tip_left = 0.0
@@ -850,6 +849,13 @@ func _button(txt: String, pos: Vector2, sz: Vector2, on_down: Callable, on_up: C
 func _shoot_down() -> void:
 	var u := court.user
 	if u == null: return
+	# A free throw is a separate dead-ball state: never run live-play
+	# inbound, catch cooldown, dunk or behind-the-hoop checks here.
+	if court.ft_active:
+		if court.free_throws_armed() and court.ft_shooter == u and u.has_ball:
+			u.shot_charge = 0.0
+			u.shot_ideal = 0.5
+		return
 	if court._inbound_preparing or court.inbound_wait > 0.0:
 		if u == court._inbounder:
 			court._finish_inbound(null)

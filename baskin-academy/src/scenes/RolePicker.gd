@@ -5,7 +5,11 @@ extends Node2D
 @onready var root: Control = $UI/Root
 
 const TITLE_FONT = preload("res://assets/TitleSans-Bold.ttf")
-const TEAM_ART = preload("res://assets/role-team.jpg")
+const ROLE_ART = [
+	preload("res://assets/role-1.jpg"), preload("res://assets/role-2.jpg"),
+	preload("res://assets/role-3.jpg"), preload("res://assets/role-4.jpg"),
+	preload("res://assets/role-5.jpg"),
+]
 const CARD_W := 224.0
 const CARD_H := 430.0
 
@@ -91,10 +95,9 @@ func _card(r: int) -> PanelContainer:
 	vb.add_theme_constant_override("separation", 3)
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.add_child(vb)
-	# A single fictional team illustration for every role: no person is
-	# labelled as belonging to a particular real-world classification.
+	# Fictional educational artwork, never a real athlete's classification.
 	var art := TextureRect.new()
-	art.texture = TEAM_ART
+	art.texture = ROLE_ART[r - 1]
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.custom_minimum_size = Vector2(0, 68)

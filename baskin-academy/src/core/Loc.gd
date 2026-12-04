@@ -587,7 +587,7 @@ const STR := {
 	"onboard.t1":      ["The stick on the left moves your player. Your team-mates play their own roles.", "Lo stick a sinistra muove il tuo giocatore. I compagni giocano i loro ruoli."],
 	"onboard.t2":      ["TIRA shoots · TRICK fakes. Every role has its own rules: the card on the whistle explains them.", "TIRA tira · TRICK finta. Ogni ruolo ha le sue regole: la card al fischio le spiega."],
 	"onboard.t3":      ["REGOLE (top left) is always one tap away: the whole rulebook, in your language.", "REGOLE (in alto a sinistra) e' sempre a un tocco: tutto il regolamento, nella tua lingua."],
-	"onboard.t4":      ["Three goals: deliver to the pivot · let the pivot score · score yourself at a classic basket. Ready?", "Tre obiettivi: consegna al pivot · fallo segnare · segna tu a un canestro classico. Pronto?"],
+	"onboard.t4":      ["Play together, explore the roles and learn at your own pace. Ready?", "Gioca in squadra, scopri i ruoli e impara con i tuoi tempi. Pronto?"],
 	"onboard.o0":      ["① Deliver the ball to the pivot", "① Consegna la palla al pivot"],
 	"onboard.o1":      ["② Let the pivot score", "② Fa' segnare il pivot"],
 	"onboard.o2":      ["③ Score at a CLASSIC basket", "③ Segna a un canestro CLASSICO"],

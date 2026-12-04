@@ -111,14 +111,14 @@ static func drib_crouch() -> float:
 static func drib_hand_at(base_x: float, floor_y: float, h: float, off: Vector2,
 		br: float, hd: float, ball_r_known: bool) -> Vector2:
 	var br0: float = br if ball_r_known else h * 0.105
-	# Quota PIU' BASSA che il braccio raggiunge (y cresce verso il pavimento,
-	# quindi il limite e' un MIN: piu' in basso di cosi' il braccio si stira).
-	var hand_lo: float = floor_y - h * drib_hand_min()
 	if off != Vector2.ZERO:
-		return Vector2(base_x + off.x * h,
-			minf(floor_y - off.y * h - br0 * 1.35, hand_lo))
-	# senza il dato della partita (anteprime, altri contesti): stesso ritmo
-	return Vector2(base_x + hd * h * 0.19, hand_lo)
+		# Like HCL: palm stays around hip height while the ball falls; it
+		# only follows the last part of the rebound to meet its top.
+		var ball_height := off.y * h
+		var bounce := clampf((ball_height - br0) / maxf(h * 0.55, 0.001), 0.0, 1.0)
+		var hand_height := lerpf(h * 0.46, maxf(h * 0.46, ball_height + br0), pow(bounce, 6.0))
+		return Vector2(base_x + off.x * h, floor_y - hand_height)
+	return Vector2(base_x + hd * h * 0.30, floor_y - h * 0.46)
 
 ## Numeri della posizione difensiva, in frazioni dell'altezza del corpo: la
 ## STESSA fonte per il disegno e per i test (cosi' non si testano fantasmi).
