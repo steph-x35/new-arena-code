@@ -1099,7 +1099,7 @@ func behind_hoop(p: BallPlayer) -> bool:
 		return p.global_position.x > hoop.x + 8.0
 	return p.global_position.x < hoop.x - 8.0
 
-func attempt_shot(shooter: BallPlayer, timing_err: float) -> void:
+func attempt_shot(shooter: BallPlayer, timing_err: float, layup := false) -> void:
 	if not shooter.has_ball or not play_live: return
 	if behind_hoop(shooter):
 		Events.toast.emit("No shot from behind the hoop")
@@ -1140,7 +1140,9 @@ func attempt_shot(shooter: BallPlayer, timing_err: float) -> void:
 	var going_away: bool = shooter.velocity.dot(hoop_dir.normalized()) < -60.0
 	var back_to: bool = signf(float(shooter.facing)) != signf(hoop_dir.x) \
 		and absf(hoop_dir.x) > 1.0   # spalle al canestro
-	if going_away and dist_ft < 8.0 and not shooter.posting:
+	if layup:
+		Events.popup.emit("LAYUP", shooter.global_position, Color(0.75, 0.9, 1.0), false)
+	elif going_away and dist_ft < 8.0 and not shooter.posting:
 		contest *= 0.55
 		timing_err *= 1.20
 		Events.popup.emit("REVERSE", shooter.global_position, Color(0.8, 0.9, 1.0), true)
@@ -1210,6 +1212,7 @@ func attempt_shot(shooter: BallPlayer, timing_err: float) -> void:
 		if shooter.is_user: box["fga"] += 1
 		return
 
+	var release_offset: Dictionary = shooter.carry_ball_offset() if layup else {"active": false}
 	shooter.has_ball = false
 	shooter.stamina -= lerpf(2.0, 7.0, clampf(dist_ft / 26.0, 0.0, 1.0))
 
@@ -1250,7 +1253,13 @@ func attempt_shot(shooter: BallPlayer, timing_err: float) -> void:
 	ball.shot_hoop = hoop
 	ball.shot_is_side = is_side_hoop(hoop)
 	ball.shot_value = bpts
-	ball.shoot(shooter.global_position + Vector2(0, -50), aim, 480.0, flight, res["made"], shooter, rim_height_of(hoop, shooter.role))
+	if layup:
+		aim = hoop + Vector2(signf(hoop.x) * 50.0, 0.0)
+		flight = 0.55
+	var shot_from: Vector2 = shooter.global_position + Vector2(float(release_offset.get("x", 0.0)), 0.0) if layup else shooter.global_position + Vector2(0, -50)
+	var shot_height: float = float(release_offset.get("h", 67.0)) if layup else 67.0
+	ball.shoot(shot_from, aim, 520.0 if layup else 480.0, flight, res["made"], shooter, rim_height_of(hoop, shooter.role) + (25.0 if layup else 0.0), shot_height)
+	ball.layup_bank = layup
 	ball.last_touch_team = shooter.team
 
 	# Bullet-time / Slow-mo (da Hoop City): al buzzer o su un tiro clutch
@@ -1446,6 +1455,11 @@ func check_ball_collisions(b: Ball) -> void:
 		if (hoop.x < 0 and b.global_position.x < board_x and b.vel.x < 0) \
 		or (hoop.x > 0 and b.global_position.x > board_x and b.vel.x > 0):
 			b.global_position.x = board_x
+			if b.layup_bank:
+				Sfx.play("trial_backboard", -7.0)
+				var target: Vector2 = hoop + Vector2(randf_range(-4.0, 4.0), randf_range(-6.0, 6.0)) if b.made_flag else hoop + Vector2(-signf(hoop.x) * randf_range(48.0, 65.0), randf_range(-35.0, 35.0))
+				b.bank_toward(target, 0.30)
+				return
 			b.vel.x = -b.vel.x * 0.55
 			b.vel.y *= 0.8
 			b.kill_analytic()
@@ -2068,7 +2082,7 @@ func do_pass(from: BallPlayer, to: BallPlayer) -> void:
 	_inbound_feed = false
 	last_passer = from
 	last_pass_time = Time.get_ticks_msec() / 1000.0
-	var speed: float = lerpf(500.0, 820.0, from.ratings["pass"] / 99.0)
+	var speed: float = lerpf(700.0, 1120.0, from.ratings["pass"] / 99.0)
 	if feed: speed = maxf(speed, 1100.0)
 	var gap: float = from.global_position.distance_to(to.global_position)
 	# Da vicino, dentro l'area laterale, non e' un passaggio lanciato ma una
@@ -2081,7 +2095,10 @@ func do_pass(from: BallPlayer, to: BallPlayer) -> void:
 	# re-aiming there every frame while it flies (Ball._physics_process), so a
 	# man on the run is met where he actually is, and the pass is taken in the
 	# hands instead of chased -- fluid, direct, magnetic.
-	ball.pass_to(from.ball_anchor(), to.ball_anchor(), speed, from, to)
+	if to.role <= 2 and gap < 190.0:
+		ball.pass_to(from.ball_anchor(), to.ball_anchor(), speed, from, to)
+	else:
+		ball.pass_to(from.global_position, to.global_position, speed, from, to)
 	ball.pass_target = to
 	# interception check along the lane — rare, only a hand right on the line
 	for d in players:

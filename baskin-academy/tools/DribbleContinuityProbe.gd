@@ -10,26 +10,18 @@ func _ready() -> void:
 	p.visible = false
 	p.process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(p)
-	for kind in ["crossover", "behind", "hand_switch", "between"]:
-		p.has_ball = true
-		p.hand_side = 1.0
-		p.move_t = 0.0
-		p.cooldown_move = 0.0
-		p.fake_locked = false
-		p._drib_cache.clear()
-		var before_h: float = p.dribble_ball_offset()["h"]
-		var before: float = p.dribble_ball_offset()["x"]
-		p.do_move(kind)
-		var start: float = p._dribble_ball_offset_raw()["x"]
-		check(kind + " starts at original hand", absf(start - before) < 0.1)
-		check(kind + " starts without a vertical pop", absf(float(p._dribble_ball_offset_raw()["h"]) - before_h) < 0.1)
-		p.move_t = 0.00001
-		var end_h: float = p._dribble_ball_offset_raw()["h"]
-		var end: float = p._dribble_ball_offset_raw()["x"]
-		p.move_t = 0.0
-		var after: float = p._dribble_ball_offset_raw()["x"]
-		check(kind + " ends at new hand without sideways snap", absf(end - after) < 0.1)
-		check(kind + " rejoins bounce without a vertical pop", absf(end_h - float(p._dribble_ball_offset_raw()["h"])) < 0.1)
+	# Compare the actual ball trajectory against the HCL formula at each phase.
+	p.has_ball = true
+	p.hand_side = -1.0
+	for kind in ["crossover", "behind", "hand_switch", "between", "spin", "euro", "dropstep"]:
+		p.move_kind = kind
+		p.move_duration = 0.45
+		for fraction in [0.0, 0.25, 0.5, 0.75, 0.999]:
+			p.move_t = p.move_duration * (1.0 - fraction)
+			var off: Dictionary = p._dribble_ball_offset_raw()
+			var expected_x: float = lerpf(-p.hand_side, p.hand_side, smoothstep(0.0, 1.0, fraction)) * 64.0 * p.height_f * 0.34
+			var expected_h: float = Court.BALL_R + absf(cos(fraction * PI)) * 64.0 * p.height_f * 0.48
+			check(kind + " HCL ball path", absf(float(off["x"]) - expected_x) < 0.01 and absf(float(off["h"]) - expected_h) < 0.01)
 	p.anim_t = 123.0
 	p.move_t = 0.0
 	p._dribble_phase = 1.0

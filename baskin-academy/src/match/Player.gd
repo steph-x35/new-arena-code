@@ -75,7 +75,8 @@ var move_t := 0.0                     # >0 while a crossover/stepback animates
 var move_kind := ""                   # crossover / stepback / behind / hand_switch / hesi
 var hand_side := 1.0                  # which hand the ball is in (flips on a move)
 const FOLLOW_U := 0.34              # durata del follow-through del tiro
-const MOVE_DUR := 0.45                # seconds a dribble move plays out on screen
+var move_duration := 0.65
+const MOVE_DUR := 0.65                # seconds a dribble move plays out on screen
 
 # --- vertical game: jump / block / dunk -----------------------------------
 ## `air` is height ABOVE the floor in pixels; the sprite is offset by it so a
@@ -95,6 +96,7 @@ var shot_anim := 0.0           # follow-through timer after a released shot
 var posting := false              # POST UP: spalle al canestro, gioca col dorso
 var fade_t := 0.0                 # animazione FADEAWAY: schienata indietro
 var euro_t := 0.0                 # EUROSTEP a due tempi: 1 laterale, 2 verso il ferro
+var layup_t := 0.0
 var euro_finish := false          # al secondo tempo: chiude a schiacciata o layup
 var stepback_t := 0.0             # finestra STEPBACK (tiro creando spazio)
 var combo_pullup := false         # combo TRICK->TIRA entro mezzo secondo
@@ -226,6 +228,7 @@ func _physics_process(delta: float) -> void:
 	if court == null or not court.play_live:
 		fake_locked = false   # fine possessione: il lock dei passi svanisce
 	move_t = maxf(0.0, move_t - delta)
+	layup_t = maxf(0.0, layup_t - delta)
 	_update_stamina(delta)
 
 	_update_air(delta)
@@ -602,6 +605,26 @@ func do_jump(for_block := false, lunge := 230.0) -> void:
 					if absf(to.x) > 1.0:
 						facing = signf(to.x)
 
+func do_layup() -> void:
+	if court == null or not court.play_live or not has_ball or jumping or hanging or layup_t > 0.0:
+		return
+	if not court.one_on_one and role != 5:
+		return
+	if court.is_side_hoop(court.attack_hoop_for(self)):
+		return
+	layup_t = 0.85
+	move_t = 0.0
+	jumping = true
+	air_v = jump_height() * 0.68
+	var toward: Vector2 = (court.attack_hoop_for(self) - global_position).normalized()
+	if absf(toward.x) > 0.1:
+		facing = signf(toward.x)
+	velocity = toward * 165.0
+	await get_tree().create_timer(0.38).timeout
+	if not is_inside_tree() or court == null or not court.play_live or not has_ball or layup_t <= 0.0:
+		return
+	court.attempt_shot(self, 0.08, true)
+
 func do_dunk(forced_style := "") -> void:
 	if not can_dunk() or jumping or hanging:
 		return
@@ -831,7 +854,8 @@ func do_move(kind: String) -> bool:
 	stamina = maxf(0.0, stamina - 6.0)
 	# Capture the real bounce height before changing hands: no vertical pop.
 	_move_start_height = float(_dribble_ball_offset_raw()["h"])
-	move_t = MOVE_DUR
+	move_duration = 0.80 if kind == "spin" else (0.45 if is_user else MOVE_DUR)
+	move_t = move_duration
 	move_kind = kind
 	_move_hand_from = hand_side
 	_drib_cache.clear()
@@ -948,6 +972,8 @@ func carry_ball_offset() -> Dictionary:
 	## like the player jumping alone and the ball being switched off.
 	## Positions come from the very same DunkStyle sample the body is drawn
 	## from, so the ball cannot drift off the palm.
+	if layup_t > 0.0 and has_ball:
+		return {"active": true, "x": facing * _body_h() * 0.38, "h": air + _body_h() * 0.95}
 	# TIRO: la palla sta nella "tasca" del tiratore e sale con il braccio fino
 	# al rilascio. Prima restava a palleggiare all'anca mentre il corpo era in
 	# posa di tiro: era il difetto che faceva sembrare finto ogni tiro.
@@ -997,80 +1023,20 @@ func dribble_ball_offset() -> Dictionary:
 	return _drib_cache
 
 func _dribble_ball_offset_raw() -> Dictionary:
-	# UNA SOLA FONTE: questo offset e' anche quello che il disegno del palmo
-	# usa (vedi drib_hint -> Avatar "ball_off"), quindi mano e palla non
-	# possono piu' andare fuori tempo.
+	# Identico al campetto: altezza del pallone e passaggio tra le mani.
 	var hs: float = hand_side if absf(hand_side) > 0.1 else 1.0
 	var hb: float = 64.0 * height_f
-	# FINTA: palla TENUTA in mano davanti al petto, come nel court libero —
-	# niente palleggio durante la finta.
 	if fake_t > 0.0 or fake_locked:
-		var fh: float = air + hb * (0.42 if fake_t > 0.12 else 0.55)
-		return {"x": hs * hb * 0.20, "h": fh}
-	# RIMBALZO VERO + SITUAZIONE: la palla scende fino al pavimento e risale
-	# (parabola), con l'altezza che dipende da quanto sei marcato e dalla corsa.
-	var bounce: float = absf(sin(_dribble_phase * 1.15))
-	# La palla scende BESIDE THE FOOT, non a mezza larghezza di corpo di lato:
-	# da li' la mano ci arriva con il gomito piegato (prima stava cosi' larga
-	# che il braccio sembrava un bastone).
-	var side := hs * hb * 0.30
-	# Altezza VERA: il palleggio di controllo arriva alla vita (circa meta'
-	# del corpo), non al petto. Prima arrivava a 0.55 dell'altezza e sembrava
-	# che il giocatore tenesse la palla in mano.
-	var hh := bounce * hb * 0.55 * _dribble_scale + Court.BALL_R
-	if move_t > 0.0:
-		var bounce_height := hh
-		if move_kind in ["crossover", "behind", "hand_switch", "between"]:
-			# Logical possession changes hand immediately in do_move(), but the
-			# visual ball must travel FROM the old hand TO that new hand.
-			side = _move_hand_from * hb * 0.30
-		var f: float = 1.0 - move_t / MOVE_DUR     # 0..1 progress
-		var low: float = sin(f * PI)
-		# Da dove riparte la palla quando il move finisce: un incrocio o un
-		# dietro-schiena partono da palla BASSA (altrimenti si vedrebbe un
-		# salto quando il palleggio normale riprende).
-		var frm: float = hb * 0.20
-		match move_kind:
-			"crossover":
-				# INCROCIO BASSO: la palla passa sotto il ginocchio, con un
-				# filo di overshoot sulla mano nuova, esattamente come un
-				# incrocio vero (alto si ruba).
-				side = lerpf(side, -side, smoothstep(0.0, 1.0, f)) * (1.0 + 0.18 * low)
-				hh = lerpf(frm, hb * 0.28, low)     # sotto il ginocchio
-			"behind":
-				side = lerpf(side, -side, smoothstep(0.0, 1.0, f))
-				hh = lerpf(frm, hb * 0.26, low)
-			"hand_switch":
-				# Passaggio da una mano all'altra: si fa davanti al corpo,
-				# all'altezza della vita, non a mezz'aria.
-				side = lerpf(side, -side, smoothstep(0.0, 1.0, f)) * (1.0 + 0.12 * low)
-				hh = lerpf(frm, hb * 0.32, low)
-			"stepback":
-				# Il passo indietro si fa con la palla RACCOLTA in mano (il
-				# palleggio si ferma sul piede perno), poi riparte bassa.
-				side *= 0.7
-				hh = lerpf(hb * 0.44, hb * 0.20, clampf((f - 0.45) / 0.55, 0.0, 1.0))
-			"hesi":
-				# ESITAZIONE: un istante con la palla in mano (la pausa che
-				# congela il difensore), poi via bassa e veloce.
-				hh = lerpf(hb * 0.44, Court.BALL_R + 8.0, clampf(f / 0.55, 0.0, 1.0))
-			"spin":
-				# la palla AVVOLGE il corpo: giro completo attorno al giocatore
-				side = hs * sin(f * TAU) * hb * 0.46
-				hh = 24.0 + low * 22.0
-			"between":
-				# sotto la gamba: la palla scende quasi a terra al centro
-				# del corpo e risale sull'altra mano.
-				side = lerpf(side, -side, smoothstep(0.15, 0.85, f))
-				side *= (1.0 - 0.85 * low)   # il tragitto passa vicino a x=0
-				hh = lerpf(frm, hb * 0.22, low)     # fra le gambe, bassa
-		# Smoothly leave the previous bounce and rejoin the continuing cycle.
-		if move_kind in ["crossover", "behind", "hand_switch", "between"]:
-			var in_blend := smoothstep(0.0, 0.20, f)
-			var out_blend := smoothstep(0.80, 1.0, f)
-			hh = lerpf(_move_start_height, hh, in_blend)
-			hh = lerpf(hh, bounce_height, out_blend)
+		return {"x": hs * hb * 0.20, "h": air + hb * (0.42 if fake_t > 0.12 else 0.55)}
+	var side: float = hs * hb * 0.30
+	var hh: float = absf(sin(_dribble_phase * 1.15)) * hb * 0.55 + Court.BALL_R
+	if move_t > 0.0 and move_kind in ["crossover", "hand_switch", "behind", "between", "spin", "euro", "dropstep"]:
+		var f: float = 1.0 - move_t / move_duration
+		side = lerpf(-hs, hs, smoothstep(0.0, 1.0, f)) * hb * 0.34
+		# Down to the parquet halfway through, then back to the other hand.
+		hh = Court.BALL_R + absf(cos(f * PI)) * hb * 0.48
 	return {"x": side, "h": hh}
+
 
 ## An off-ball cut: a short burst in the direction you are pushing, used to
 ## lose your marker and get open. This is what TRICK does when you have no
@@ -1193,7 +1159,10 @@ func _draw() -> void:
 	var slam: Dictionary = {}
 	var rim_drop_v := 0.0
 	var sp: Dictionary = shot_pose_vals()
-	if fake_t > 0.0:
+	if layup_t > 0.0:
+		kind = Avatar.LAYUP
+		amount = 1.0
+	elif fake_t > 0.0:
 		kind = Avatar.SHOOT
 		amount = float(sp["arm"])
 	elif shot_anim > 0.0:
@@ -1258,8 +1227,11 @@ func _draw() -> void:
 	var trick := ""
 	if move_t > 0.0 and has_ball and not (hanging or dunking):
 		kind = Avatar.DRIBBLE
-		phase = anim_t * 1.9
+		phase = _dribble_phase
+		amount = move_t / move_duration
 		trick = move_kind
+	elif kind == Avatar.DRIBBLE:
+		phase = _dribble_phase
 	if wheelchair and kind == Avatar.RUN:
 		kind = Avatar.DRIBBLE if has_ball else Avatar.IDLE   # seated: no run cycle
 
@@ -1297,8 +1269,6 @@ func _draw() -> void:
 	# numeri), quindi la mano sta sulla palla anche durante i move.
 	if has_ball and not (hanging or dunking):
 		po["ball_off"] = drib_hint()
-		if absf(po["ball_off"].x) > 0.02:
-			po["hand"] = signf(po["ball_off"].x)
 	# Inclinazione del corpo: in accelerazione si va "in avanti", in frenata
 	# indietro. E' una frazione dell'altezza disegnata.
 	po["lean_f"] = lean_frac()

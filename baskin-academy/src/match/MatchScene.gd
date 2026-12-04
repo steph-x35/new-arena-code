@@ -893,6 +893,11 @@ func _shoot_down() -> void:
 		# Close enough to throw it down: skip the meter entirely.
 		u.do_dunk()
 		return
+	# HCL layup on a classic hoop; keep role 3 and role 4 restrictions.
+	var drive: Vector2 = court.attack_hoop_for(u) - u.global_position
+	if (court.one_on_one or u.role == 5) and not u.posting and not court.behind_hoop(u) 	and not court.is_side_hoop(court.attack_hoop_for(u)) and court.px_to_ft(drive.length()) < 8.0:
+		u.do_layup()
+		return
 	# At the free-throw line the routine is always the same: charge the meter
 	# toward the fixed ideal and release.
 	if court.behind_hoop(u):

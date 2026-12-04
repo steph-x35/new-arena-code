@@ -12,6 +12,7 @@ class_name Avatar
 const IDLE := "idle"
 const RUN := "run"
 const DRIBBLE := "dribble"
+const LAYUP := "layup"
 const SHOOT := "shoot"
 const DUNK := "dunk"
 const DEFEND := "defend"
@@ -615,7 +616,10 @@ static func draw_body(c: CanvasItem, base: Vector2, h: float, facing: float,
 	var ball_pos := Vector2.ZERO
 	var has_ball_pos := false
 	for sx in [-1.0, 1.0]:
-		var strong: bool = signf(sx) == signf(hd)
+		var hand_now: float = hd
+		if kind == DRIBBLE and trick in ["crossover", "hand_switch", "behind", "between", "spin", "euro", "dropstep"] and amt > 0.5:
+			hand_now = -hd
+		var strong: bool = signf(sx) == signf(hand_now)
 		var sh_p := Vector2(base.x + sx * sh_w * 0.92 + lean + twist, sh_y + h * 0.04)
 		var elbow: Vector2
 		var hand: Vector2
@@ -649,15 +653,22 @@ static func draw_body(c: CanvasItem, base: Vector2, h: float, facing: float,
 			# Reach with the character's own strong-side arm.
 			hand = Vector2(base.x + sx * h * 0.55 + lean, hip_y - h * 0.18)
 			elbow = Vector2(lerpf(sh_p.x, hand.x, 0.45), lerpf(sh_p.y, hand.y, 0.40))
+		elif kind == LAYUP and strong:
+			hand = Vector2(base.x + sdir * h * 0.38, floor_y - h * 0.95)
+			elbow = sh_p.lerp(hand, 0.55) + Vector2(-sdir * h * 0.04, h * 0.03)
 		elif kind == DRIBBLE and strong:
-			# LA MANO STA SOPRA LA PALLA, sempre: stessa x della palla, palmo
-			# appoggiato sul pallone. Quando la palla e' a terra la mano NON la
-			# segue fino in fondo (sarebbe un braccio steso): si ferma dove
-			# arriva il braccio e la palla rimbalza SOTTO di lei.
-			var br0: float = h * 0.105 if ball_r < 0.0 else ball_r
-			var off: Vector2 = p.get("ball_off", Vector2.ZERO)
-			hand = drib_hand_at(base.x, floor_y, h, off, br0, hd, ball_r >= 0.0)
-			elbow = drib_elbow_at(sh_p, hand, h, sx)
+			# Identical to the HCL avatar: hand pushes then the ball separates.
+			var bounce: float = absf(sin(ph * 1.15))
+			var br_hand: float = h * 0.105 if ball_r < 0.0 else ball_r
+			var reach_height: float = h * 0.55 + 2.0 * br_hand
+			var hand_x: float = h * 0.30
+			if trick in ["crossover", "hand_switch", "behind", "between", "spin", "euro", "dropstep"]:
+				bounce = absf(cos((1.0 - amt) * PI))
+				reach_height = h * 0.48 + 2.0 * br_hand
+				hand_x = h * 0.34
+			var hand_height: float = lerpf(h * 0.46, reach_height, pow(bounce, 6.0))
+			hand = Vector2(base.x + hand_now * hand_x, floor_y - hand_height)
+			elbow = Vector2(lerpf(sh_p.x, hand.x, 0.42) + sx * h * 0.05, lerpf(sh_p.y, hand.y, 0.40))
 		elif arms_out > 0.01 and strong:
 			# POSIZIONE DIFENSIVA: braccio di lato, palmo aperto verso
 			# l'attaccante, gomito morbido.
