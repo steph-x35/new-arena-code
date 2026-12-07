@@ -1,5 +1,5 @@
 name: HCL private preview
-# 2.50.2 outdoor coach and city prologue
+# 2.50.2 outdoor coach, city and improved outdoor framing
 on:
   push:
     paths:

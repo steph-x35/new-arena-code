@@ -145,9 +145,9 @@ func _show_cinematic() -> void:
 	if cinematic_camera != null and cinematic_camera.is_valid(): cinematic_camera.kill()
 	cinematic_camera = create_tween().set_parallel(true)
 	var camera: Camera2D = $Camera2D
-	var focus: Vector2 = _screen((coach_pos + player_pos) * 0.5 if chapter == 0 else player_pos)
+	var focus: Vector2 = _screen((Vector2(-275, 120) + player_pos) * 0.5 if chapter == 0 else player_pos)
 	cinematic_camera.tween_property(camera, "position", focus + Vector2(0, -60), 2.0).set_trans(Tween.TRANS_SINE)
-	cinematic_camera.tween_property(camera, "zoom", Vector2.ONE * 1.16, 2.0).set_trans(Tween.TRANS_SINE)
+	cinematic_camera.tween_property(camera, "zoom", Vector2.ONE * 1.48, 2.0).set_trans(Tween.TRANS_SINE)
 	next_button.text = _tr("CONTINUE ›", "CONTINUA ›")
 	message.size.x = 370
 	_show_city(chapter == 0 and cinematic_page == 1)

@@ -893,7 +893,9 @@ func _process(delta: float) -> void:
 		var hang_on: bool = dunk_phase != ""
 		hang_cam = move_toward(hang_cam, 1.0 if hang_on else 0.0,
 			delta * (5.0 if hang_on else 4.0))
-		var cam_y := -40.0
+		# Raise the outdoor framing to show the neighbourhood behind the fence,
+		# keeping the full court visible and the foreground below the action.
+		var cam_y := -100.0 if outdoor else -40.0
 		var zoom_k := 1.0
 		if hang_cam > 0.001:
 			var rim_p: Vector2 = CourtStage.m_project(RIM, Court.COURT_H)
