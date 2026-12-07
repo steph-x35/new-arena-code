@@ -10,9 +10,9 @@ func _ready() -> void:
 	z_index = -20
 	_build_skyline()
 	for i in range(-4, 4):
-		var signal := preload("res://src/city/TrafficSignal.gd").new()
-		signal.position = Vector2(i * StreetTraffic.CROSSING_INTERVAL - 65.0, 332.0)
-		add_child(signal)
+		var traffic_light := preload("res://src/city/TrafficSignal.gd").new()
+		traffic_light.position = Vector2(i * StreetTraffic.CROSSING_INTERVAL - 65.0, 332.0)
+		add_child(traffic_light)
 	# HALLOWEEN: i pipistrelli volano a parte, in un layer che si ridisegna
 	# da solo 12 volte al secondo. La citta' intera si ridisegna di rado
 	# (costa centinaia di comandi): se le ali battessero dentro _draw
