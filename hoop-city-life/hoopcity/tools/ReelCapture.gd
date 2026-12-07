@@ -4,8 +4,14 @@ func shot(filename: String) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var image := get_viewport().get_texture().get_image()
-	image.resize(800, 450, Image.INTERPOLATE_LANCZOS)
-	image.save_jpg("/tmp/" + filename + ".jpg", 0.80)
+	image.resize(640, 360, Image.INTERPOLATE_LANCZOS)
+	var quality := 0.76
+	var bytes := image.save_jpg_to_buffer(quality)
+	while bytes.size() > 20000 and quality > 0.18:
+		quality -= 0.07
+		bytes = image.save_jpg_to_buffer(quality)
+	var file := FileAccess.open("/tmp/" + filename + ".jpg", FileAccess.WRITE)
+	file.store_buffer(bytes)
 
 func _ready() -> void:
 	Game.profile = Game.default_profile()

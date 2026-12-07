@@ -24,11 +24,36 @@ jobs:
           timeout 120 xvfb-run -a godot --path . --rendering-method gl_compatibility res://tools/ReelCapture.tscn > /tmp/capture.log 2>&1
           cat /tmp/capture.log
           if grep -qE 'SCRIPT ERROR|Parse Error' /tmp/import.log /tmp/capture.log; then exit 1; fi
+      - name: Transfer coach frame
+        run: |
           python3 - <<'PY'
           import base64
           from pathlib import Path
-          for name in ('coach', 'city', '3d'):
-              data = base64.b64encode(Path('/tmp/reel-' + name + '.jpg').read_bytes()).decode()
-              for i in range(0, len(data), 2800):
-                  print('::notice::REELSHOT_' + name.upper() + '_' + str(i) + ' ' + data[i:i+2800])
+          name = "coach"
+          data = base64.b64encode(Path('/tmp/reel-' + name + '.jpg').read_bytes()).decode()
+          assert len(data) <= 28000, len(data)
+          for i in range(0, len(data), 2800):
+              print('::notice::REELSHOT_' + name.upper() + '_' + str(i) + ' ' + data[i:i+2800])
+          PY
+      - name: Transfer city frame
+        run: |
+          python3 - <<'PY'
+          import base64
+          from pathlib import Path
+          name = "city"
+          data = base64.b64encode(Path('/tmp/reel-' + name + '.jpg').read_bytes()).decode()
+          assert len(data) <= 28000, len(data)
+          for i in range(0, len(data), 2800):
+              print('::notice::REELSHOT_' + name.upper() + '_' + str(i) + ' ' + data[i:i+2800])
+          PY
+      - name: Transfer 3d frame
+        run: |
+          python3 - <<'PY'
+          import base64
+          from pathlib import Path
+          name = "3d"
+          data = base64.b64encode(Path('/tmp/reel-' + name + '.jpg').read_bytes()).decode()
+          assert len(data) <= 28000, len(data)
+          for i in range(0, len(data), 2800):
+              print('::notice::REELSHOT_' + name.upper() + '_' + str(i) + ' ' + data[i:i+2800])
           PY
