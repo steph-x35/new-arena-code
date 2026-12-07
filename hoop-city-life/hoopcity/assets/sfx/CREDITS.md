@@ -35,3 +35,11 @@ I file `trial_*.wav` sono estratti forniti via Drive dai gameplay NBA 2K22
 (Ninja3DGaming, https://youtu.be/azwnxDk8kXE) e NBA 2K23 (EmariGotGame,
 https://youtu.be/WETIwlpAOGQ). Solo prova locale: verificare i diritti con
 i titolari prima di distribuire una build o pubblicare questi suoni.
+
+## Atmosfera urbana
+
+- **nyc_street.wav** — “New York Street Ambience.wav”, lazymonk,
+  [Freesound #214319](https://freesound.org/people/lazymonk/sounds/214319/),
+  CC0 1.0. Anteprima MP3 di 32 s da
+  [ST-iPhonie](https://github.com/hey8v0/ST-iPhonie/blob/main/sounds/214319.mp3),
+  convertita in mono 22,05 kHz con crossfade di 1 s per il loop.

@@ -139,6 +139,8 @@ func setup(source: Node2D, outdoor: bool) -> void:
 		var rim_z: float = -side * (Court.COURT_W * 0.5 - Court.FIBA_HOOP_INSET) * SCALE
 		_three_point_line(world, rim_z, end_z, side, white)
 		_make_hoop(world, side)
+	if outdoor:
+		_add_asphalt_cracks(world)
 	camera = Camera3D.new()
 	camera.fov = 85.0
 	camera.near = 0.05
@@ -830,6 +832,34 @@ func _ball_material() -> StandardMaterial3D:
 	mat.roughness = 0.82
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	return mat
+
+## A single lightweight mesh, drawn above asphalt and paint but below the
+## white court markings. Coordinates are shared with the 2D outdoor court.
+func _add_asphalt_cracks(parent: Node3D) -> void:
+	var vertices := PackedVector3Array()
+	for line in CourtStage.asphalt_cracks(Court.COURT_W, Court.COURT_H):
+		for i in range(1, line.size()):
+			var a: Vector2 = line[i - 1]
+			var b: Vector2 = line[i]
+			var start := Vector3(a.y * SCALE, 0.050, -a.x * SCALE)
+			var end := Vector3(b.y * SCALE, 0.050, -b.x * SCALE)
+			var perpendicular := Vector3(-(end.z - start.z), 0, end.x - start.x).normalized() * 0.009
+			vertices.append_array(PackedVector3Array([start - perpendicular, end - perpendicular, end + perpendicular, start - perpendicular, end + perpendicular, start + perpendicular]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.12, 0.15, 0.16, 0.54)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh.surface_set_material(0, material)
+	var instance := MeshInstance3D.new()
+	instance.name = "OutdoorAsphaltCracks"
+	instance.mesh = mesh
+	parent.add_child(instance)
 
 func _floor_material(outdoor: bool) -> StandardMaterial3D:
 	# Small deterministic repeating texture, generated once; no large image assets.

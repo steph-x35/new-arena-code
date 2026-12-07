@@ -15,6 +15,8 @@ var city_layer: CanvasLayer
 var city_tween: Tween
 var tutorial_done := false
 var shot_pause := 0.0
+var pickup_time := 0.0
+var pickup_origin := Vector2.ZERO
 var coach_pos := Vector2(-610, 120)
 var coach_step := 0.0
 var coach_arrived := false
@@ -26,6 +28,12 @@ func _ready() -> void:
 	super._ready()
 	npcs.clear()
 	player_pos = Vector2(-200, 120)
+	# During the conversation the actual ball rests on the floor beside the player.
+	ball_pos = player_pos + Vector2(27, 0)
+	ball_h = BALL_R
+	ball_live = true
+	solo_loose = true
+	_pick_ok = false
 	coach_look = Avatar.colours(false, Color(0.18, 0.38, 0.48))
 	coach_look["skin"] = Color(0.62, 0.42, 0.29)
 	coach_look["hair"] = Color(0.20, 0.18, 0.16)
@@ -155,7 +163,7 @@ func _show_cinematic() -> void:
 		message.text = _tr("Nice work! Your story starts here. The city is waiting.", "Bel lavoro! La tua storia comincia qui. La città ti aspetta.")
 		next_button.text = _tr("TO THE CITY ›", "IN CITTÀ ›")
 	elif cinematic_page == 0:
-		message.text = _tr("Hey, rookie! I'm Coach. Welcome to your new court.", "Ehi, recluta! Sono il Coach. Benvenuto al tuo nuovo campetto.")
+		message.text = _tr("Hey, hello! Welcome to Hoop City Life. This is your new court.", "Ehi, ciao! Benvenuto in Hoop City Life. Questo è il tuo nuovo campetto.")
 	elif cinematic_page == 1:
 		message.text = _tr("Beyond this court, the whole city is yours to explore.", "Oltre questo campo c'è una città intera da esplorare.")
 	else:
@@ -169,13 +177,13 @@ func _next_cinematic() -> void:
 		_show_cinematic()
 	else:
 		_show_city(false)
-		chapter = 1
+		chapter = 7
+		pickup_time = 0.0
+		pickup_origin = ball_pos
 		if cinematic_camera != null and cinematic_camera.is_valid(): cinematic_camera.kill()
 		next_button.visible = false
 		message.size.x = 535
-		joystick.visible = true
-		joystick.set_process_input(true)
-		message.text = _tr("Use the left joystick or WASD / arrows. Reach the glowing circle!", "Usa il joystick a sinistra o WASD / frecce. Raggiungi il cerchio luminoso!")
+		message.text = _tr("Pick up the ball. Let's get moving!", "Raccogliamo la palla, poi iniziamo a muoverci!")
 
 func _process(delta: float) -> void:
 	if chapter == 0:
@@ -189,6 +197,23 @@ func _process(delta: float) -> void:
 	if chapter == 5:
 		queue_redraw()
 		return
+	if chapter == 7:
+		pickup_time += delta
+		var bend: float = clampf(pickup_time / 0.35, 0.0, 1.0)
+		var lift: float = smoothstep(0.0, 1.0, clampf((pickup_time - 0.28) / 0.52, 0.0, 1.0))
+		tutorial_pickup_bend = bend * (1.0 - lift)
+		ball_pos = pickup_origin.lerp(player_pos + Vector2(20 * (-1.0 if hand_left else 1.0), 0), lift)
+		ball_h = lerpf(BALL_R, 46.0, lift)
+		if pickup_time >= 0.85:
+			ball_live = false
+			solo_loose = false
+			tutorial_pickup_bend = 0.0
+			chapter = 1
+			joystick.visible = true
+			joystick.set_process_input(true)
+			message.text = _tr("Use the left joystick or WASD / arrows. Reach the glowing circle!", "Usa il joystick a sinistra o WASD / frecce. Raggiungi il cerchio luminoso!")
+		queue_redraw()
+		return
 	super._process(delta)
 	if chapter == 1 and player_pos.distance_to(target) < 42.0:
 		chapter = 2
@@ -196,6 +221,7 @@ func _process(delta: float) -> void:
 		message.text = _tr("Great footwork! Now head to the shooting spot.", "Ottimo movimento! Ora raggiungi il punto di tiro.")
 	elif chapter == 2 and player_pos.distance_to(target) < 42.0:
 		chapter = 3
+		_raise_dialogue(true)
 		btn_shoot.visible = true
 		lbl_mid.visible = true
 		message.text = _tr("Hold SHOOT or SPACE, then release in the green for perfect timing!", "Tieni premuto TIRA o SPAZIO e rilascia sul verde: è un rilascio perfetto!")
@@ -211,6 +237,7 @@ func _process(delta: float) -> void:
 			message.text = _tr("Now tap TRICK or X. Move the joystick to change the move!", "Ora premi TRICK o X. Muovi il joystick per cambiare mossa!")
 	elif chapter == 4 and trick_t > 0.0:
 		chapter = 5
+		_raise_dialogue(false)
 		btn_crossover.visible = false
 		btn_shoot.visible = false
 		joystick.visible = false
@@ -218,6 +245,11 @@ func _process(delta: float) -> void:
 		next_button.visible = true
 		_show_cinematic()
 	queue_redraw()
+
+func _raise_dialogue(above_controls: bool) -> void:
+	# Clear both action buttons: they occupy the bottom-right corner.
+	dialogue.offset_top = -390 if above_controls else -157
+	dialogue.offset_bottom = -252 if above_controls else -19
 
 func _shoot_down() -> void:
 	if chapter == 3: super._shoot_down()

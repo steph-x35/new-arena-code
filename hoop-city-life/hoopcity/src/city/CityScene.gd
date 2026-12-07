@@ -26,6 +26,8 @@ var joystick: VirtualJoystick
 const SPEED := 260.0
 
 func _ready() -> void:
+	Sfx.stop_music()
+	Sfx.start_traffic()
 	_build_world()
 	_build_hud()
 	set_process(true)
@@ -52,6 +54,7 @@ func _celebrate_title() -> void:
 
 func _exit_tree() -> void:
 	Sfx.stop_rain()
+	Sfx.stop_traffic()
 
 func _build_world() -> void:
 	tint = CanvasModulate.new()

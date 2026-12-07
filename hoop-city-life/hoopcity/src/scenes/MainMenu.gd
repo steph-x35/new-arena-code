@@ -59,7 +59,7 @@ func _ready() -> void:
 	# Sfondo OMOGENEO: il verde del parco non deve filtrare nelle bande del
 	# menu (su schermi alti il clear color si vedeva in basso).
 	RenderingServer.set_default_clear_color(Art.INK)
-	Sfx.play_life()
+	Sfx.stop_music()
 	logo_tex = load("res://assets/logo_t.png") as Texture2D
 	# FINESTRA NOVITA' (v2.40.0): una volta sola per ogni versione. Esce poco
 	# dopo che il menu e' pronto, spiega cosa e' cambiato e non rivede piu'

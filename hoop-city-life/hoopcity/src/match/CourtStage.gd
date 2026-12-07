@@ -452,6 +452,37 @@ static func _full_street_backdrop(c: CanvasItem, w: float, h: float,
 	c.draw_polyline(fence_dn, fence_col, 1.5)
 	c.draw_polyline(fence_up, fence_col, 1.5)
 
+## Deterministic asphalt cracks in court coordinates, shared by 2D and 3D.
+static func asphalt_cracks(w: float, h: float) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 104729
+	# Consume the surface-patch choices used by the 2D renderer first.
+	for patch in 11:
+		rng.randf_range(-w * 0.46, w * 0.46)
+		rng.randf_range(-h * 0.44, h * 0.44)
+		rng.randf_range(20, 54)
+		rng.randf_range(7, 18)
+	var paths: Array = []
+	for crack in 24:
+		var pt := Vector2(rng.randf_range(-w * 0.42, w * 0.42), rng.randf_range(-h * 0.40, h * 0.40))
+		var dir := Vector2(rng.randf_range(0.5, 1.0) * (-1.0 if crack % 2 == 0 else 1.0), rng.randf_range(-0.5, 0.5)).normalized()
+		var line := PackedVector2Array([pt])
+		var branch_line := PackedVector2Array()
+		for segment in rng.randi_range(3, 7):
+			var next: Vector2 = pt + dir.rotated(rng.randf_range(-0.65, 0.65)) * rng.randf_range(12, 28)
+			next.x = clampf(next.x, -w * 0.49, w * 0.49)
+			next.y = clampf(next.y, -h * 0.49, h * 0.49)
+			if segment == 2:
+				var branch: Vector2 = pt + dir.rotated(0.8) * rng.randf_range(9, 20)
+				branch.x = clampf(branch.x, -w * 0.49, w * 0.49)
+				branch.y = clampf(branch.y, -h * 0.49, h * 0.49)
+				branch_line = PackedVector2Array([pt, branch])
+			line.append(next)
+			pt = next
+		paths.append(line)
+		if not branch_line.is_empty(): paths.append(branch_line)
+	return paths
+
 ## ============================================================ PARQUET
 ## Il colore del parquet indoor, scelto nelle Impostazioni. Quattro scelte e
 ## basta: classico, nero, blu notte, rovere scuro. Un solo posto che le

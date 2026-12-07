@@ -157,6 +157,7 @@ var court_art: Node2D
 var outdoor := true
 var pregame_warmup := false
 var tutorial_outdoor := false
+var tutorial_pickup_bend := 0.0
 var night_tint: CanvasModulate
 var first_person
 var first_person_on := false
@@ -170,6 +171,7 @@ func _exit_tree() -> void:
 	if not outdoor:
 		Sfx.stop_gym_echo()
 	Sfx.stop_amb()
+	Sfx.stop_traffic()
 	Sfx.stop_music()   # la ritmica vive SOLO dentro il court indoor
 
 func _ready() -> void:
@@ -190,7 +192,7 @@ func _ready() -> void:
 	# la MUSICA RITMICA dell'utente (3'12" in loop), richiesta esplicita:
 	# mai in citta', mai nell'outdoor, mai nei match.
 	if outdoor:
-		Sfx.start_amb()
+		Sfx.start_traffic()
 	else:
 		if not pregame_warmup: Sfx.play_music("music_rhythm")
 	court_art.modulate = Color.WHITE
@@ -2548,14 +2550,23 @@ func _draw_player() -> void:
 		draw_set_transform_matrix(Transform2D())
 	else:
 		var xf := Transform2D()
-		if posting:
+		if tutorial_pickup_bend > 0.0:
+			# Bend the whole body toward the ball, preserving limb proportions.
+			xf = Transform2D(0.0, Vector2.ONE, 0.0, screen) \
+				* Transform2D(0.14 * facing * tutorial_pickup_bend, Vector2(1.0, 1.0 - 0.22 * tutorial_pickup_bend)) \
+				* Transform2D(0.0, Vector2.ONE, 0.0, -screen)
+		elif posting:
 			# POST: leggero accorciamento (gambe piegate) e piccola
 			# inclinazione avanti (schiena un po' curva sul pallone).
 			xf = Transform2D(0.0, Vector2.ONE, 0.0, screen) \
 				* Transform2D(0.09 * facing, Vector2(1.0, 0.93)) \
 				* Transform2D(0.0, Vector2.ONE, 0.0, -screen)
+		if tutorial_pickup_bend > 0.0:
+			draw_set_transform_matrix(xf)
 		Avatar.draw_body(self, screen, h, facing, po, player_colours, hold_ball,
 			false, true, BALL_R, xf)
+		if tutorial_pickup_bend > 0.0:
+			draw_set_transform_matrix(Transform2D())
 	# HEAT CHECK: stesse lingue di fuoco del match (helper condiviso).
 	if hot and not bool(Settings.get_v("lowgfx", false)):
 		Avatar.draw_flames(self, screen + Vector2(0.0, -h * 1.16), Time.get_ticks_msec() / 1000.0)

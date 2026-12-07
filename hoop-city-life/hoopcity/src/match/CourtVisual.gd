@@ -544,21 +544,12 @@ func _draw_asphalt_wear() -> void:
 		var pos := Vector2(rng.randf_range(-W * 0.46, W * 0.46), rng.randf_range(-H * 0.44, H * 0.44))
 		var size := Vector2(rng.randf_range(20, 54), rng.randf_range(7, 18))
 		_pfill(Rect2(pos, size), Color(0.33, 0.35, 0.38, 0.10))
-	for crack in 24:
-		var pt := Vector2(rng.randf_range(-W * 0.42, W * 0.42), rng.randf_range(-H * 0.40, H * 0.40))
-		var dir := Vector2(rng.randf_range(0.5, 1.0) * (-1.0 if crack % 2 == 0 else 1.0), rng.randf_range(-0.5, 0.5)).normalized()
-		for segment in rng.randi_range(3, 7):
-			var next: Vector2 = pt + dir.rotated(rng.randf_range(-0.65, 0.65)) * rng.randf_range(12, 28)
-			next.x = clampf(next.x, -W * 0.49, W * 0.49)
-			next.y = clampf(next.y, -H * 0.49, H * 0.49)
+	for line in CourtStage.asphalt_cracks(W, H):
+		for segment in range(1, line.size()):
+			var pt: Vector2 = line[segment - 1]
+			var next: Vector2 = line[segment]
 			_pline(pt + Vector2(0, 1.3), next + Vector2(0, 1.3), Color(0.72, 0.73, 0.70, 0.16), 1.2)
-			_pline(pt, next, Color(0.13, 0.16, 0.17, 0.46), 1.4 if segment < 3 else 0.9)
-			if segment == 2:
-				var branch: Vector2 = pt + dir.rotated(0.8) * rng.randf_range(9, 20)
-				branch.x = clampf(branch.x, -W * 0.49, W * 0.49)
-				branch.y = clampf(branch.y, -H * 0.49, H * 0.49)
-				_pline(pt, branch, Color(0.13, 0.16, 0.17, 0.34), 0.8)
-			pt = next
+			_pline(pt, next, Color(0.13, 0.16, 0.17, 0.46), 1.4 if segment <= 3 else 0.9)
 
 # ------------------------------------------------------------------ markings
 func _draw_lines() -> void:

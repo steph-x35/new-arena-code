@@ -15,7 +15,7 @@ const SFX_NAMES := [
 	"backboard", "beep", "block", "body", "bounce1", "bounce2", "bounce3",
 	"buzzer", "crossover", "crowd_amb",
 	"defeat", "dunk", "go", "music_loop", "rim", "outdoor_rim_miss",
-	"shot_release", "squeak1", "squeak2", "squeak3", "steal", "swish", "traffic_loop", "ui_tap",
+	"shot_release", "squeak1", "squeak2", "squeak3", "steal", "swish", "traffic_loop", "nyc_street", "ui_tap",
 	"victory", "whistle", "whistle_short", "music_jazz", "music_lounge", "music_jazz2", "court_amb", "music_rhythm",
 	"rain_loop", "crowd_whistle", "crowd_cheer", "crowd_cheer2", "crowd_ooh",
 	"voice_defense", "voice_ball", "voice_shoot", "voice_pass",
@@ -108,7 +108,7 @@ func _ready() -> void:
 	_streams["buzzer"] = USER_HORN
 	# Garanzia di LOOP a runtime, qualunque sia lo stato dell'import: questi
 	# suoni devono girare all'infinito (pioggia, lounge, jazz, folla).
-	for n in ["traffic_loop", "rain_loop", "music_lounge", "music_jazz", "music_jazz2", "crowd_amb", "court_amb", "music_rhythm"]:
+	for n in ["traffic_loop", "nyc_street", "rain_loop", "music_lounge", "music_jazz", "music_jazz2", "crowd_amb", "court_amb", "music_rhythm"]:
 		var s: AudioStreamWAV = _streams.get(n)
 		if s != null and s.loop_mode != AudioStreamWAV.LOOP_FORWARD:
 			s.loop_mode = AudioStreamWAV.LOOP_FORWARD
@@ -378,11 +378,16 @@ func _process(delta: float) -> void:
 				_hype = minf(_hype + randf_range(0.06, 0.20), 1.0)
 
 # ----------------------------------------------------------------- ambient
-## City street bed: RIMOSSO dal mix su richiesta — la citta' suona solo
-## jazz (+ pioggia quando piove). La funzione resta come no-op per non
-## toccare tutti i call site.
+## NYC street ambience: traffic and distant conversations, on the SFX bus.
 func start_traffic() -> void:
-	pass
+	var s: AudioStreamWAV = _streams.get("nyc_street")
+	if s == null:
+		return
+	if ambient.stream == s and ambient.playing:
+		return
+	ambient.stream = s
+	ambient.volume_db = -15.0
+	ambient.play()
 
 ## Pioggia leggera: solo quando il meteo e' "rain", molto sotto ogni musica.
 func start_rain() -> void:
