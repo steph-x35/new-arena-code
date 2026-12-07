@@ -9,6 +9,10 @@ var _skyline: Array = []
 func _ready() -> void:
 	z_index = -20
 	_build_skyline()
+	for i in range(-4, 4):
+		var signal := preload("res://src/city/TrafficSignal.gd").new()
+		signal.position = Vector2(i * StreetTraffic.CROSSING_INTERVAL - 65.0, 332.0)
+		add_child(signal)
 	# HALLOWEEN: i pipistrelli volano a parte, in un layer che si ridisegna
 	# da solo 12 volte al secondo. La citta' intera si ridisegna di rado
 	# (costa centinaia di comandi): se le ali battessero dentro _draw
@@ -153,9 +157,9 @@ func _draw_road_details() -> void:
 		draw_line(Vector2(x, 200), Vector2(x + 8, 335), Color(0.25, 0.25, 0.25, 0.17), 1)
 	for i in range(-5, 6):
 		var x := i * 900.0
-		for stripe in 7:
-			draw_rect(Rect2(x - 38 + stripe * 12, 355, 7, 46), light)
-			draw_rect(Rect2(x - 38 + stripe * 12, 499, 7, 48), light)
+		# Bars run parallel to the vehicles; the complete crossing spans the road.
+		for stripe in 11:
+			draw_rect(Rect2(x - 42, 348 + stripe * 19, 84, 9), light)
 		draw_circle(Vector2(x + 210, 475), 13, dark)
 		draw_arc(Vector2(x + 210, 475), 10, 0, TAU, 16, Color(0.58, 0.59, 0.57, 0.35), 1.5)
 		draw_rect(Rect2(x - 170, 346, 28, 5), dark)

@@ -36,7 +36,7 @@ var intro_music_before := 0.0
 var _news_shown := false       # la finestra NOVITA' esce una volta sola
 
 func _ready() -> void:
-	Sfx.stop_music()
+	Sfx.play_life()
 	intro_music_before = Sfx.music.volume_db
 	Sfx.music.volume_db = minf(intro_music_before + 3.0, 0.0)
 	var layer := CanvasLayer.new()

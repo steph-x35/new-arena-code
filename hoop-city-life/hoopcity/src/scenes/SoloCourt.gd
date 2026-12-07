@@ -1032,7 +1032,7 @@ func _process(delta: float) -> void:
 	if not ball_live and dunk_phase == "" and shot_anim <= 0.0 and not charging:
 		# The sound crosses the same floor-contact phase as the 2D ball.
 		if floori(old_dribble_phase * 1.15 / PI) != floori(dribble_t * 1.15 / PI):
-			Sfx.trial_dribble(not outdoor)
+			Sfx.dribble_thud(not outdoor)
 	if shot_anim > 0.0:
 		shot_anim += delta
 		if shot_anim > 0.9:

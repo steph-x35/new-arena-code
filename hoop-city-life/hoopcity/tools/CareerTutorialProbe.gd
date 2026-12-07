@@ -14,10 +14,10 @@ func _ready() -> void:
 	check("ball rests on floor during welcome", tutorial.ball_live and tutorial.solo_loose and tutorial.ball_h == tutorial.BALL_R and not tutorial.joystick.visible)
 	check("original court ambience layered with street", Sfx.amb != null and Sfx.amb.playing and Sfx.amb.stream == Sfx._streams.get("court_amb"))
 	check("all three dribble samples loaded", Sfx._streams.has("trial_dribble1") and Sfx._streams.has("trial_dribble2") and Sfx._streams.has("trial_dribble3"))
-	Sfx.trial_dribble(false)
-	check("outdoor dribble is played at audible level", Sfx._pool.back().playing and Sfx._pool.back().volume_db == 7.0)
-	Sfx.trial_dribble(true)
-	check("indoor dribble uses gym bus", Sfx._gym_pool.back().playing and Sfx._gym_pool.back().bus == Sfx.GYM_BUS and Sfx._gym_pool.back().volume_db == 7.0)
+	Sfx.dribble_thud(false)
+	check("outdoor uses original dribble", Sfx._pool.back().playing and Sfx._pool.back().stream == Sfx._streams.get("bounce1"))
+	Sfx.dribble_thud(true)
+	check("indoor uses original dribble with gym echo", Sfx._gym_pool.back().playing and Sfx._gym_pool.back().stream == Sfx._streams.get("bounce1") and Sfx._gym_pool.back().bus == Sfx.GYM_BUS)
 	check("city ambience starts without jazz", Sfx.ambient.playing and Sfx.ambient.stream == Sfx._streams.get("nyc_street") and not Sfx.music.playing)
 	check("tutorial takes place outside", tutorial.outdoor and tutorial.court_art.env == "street")
 	check("coach approaches the player", not tutorial.coach_arrived and not tutorial.continue_hint.visible)
@@ -26,7 +26,9 @@ func _ready() -> void:
 	await get_tree().create_timer(0.2).timeout
 	var tap := InputEventScreenTouch.new()
 	tap.pressed = true
-	tutorial._unhandled_input(tap)
+	tap.position = Vector2(700, 350)
+	Input.parse_input_event(tap)
+	await get_tree().process_frame
 	check("city shot uses the game city", tutorial.cinematic_page == 1 and tutorial.city_camera != null and tutorial.city_layer.visible and tutorial.city_view.render_target_update_mode == SubViewport.UPDATE_ALWAYS)
 	await get_tree().create_timer(0.2).timeout
 	tutorial._next_cinematic()
@@ -62,5 +64,18 @@ func _ready() -> void:
 	check("shared asphalt cracks are stable", paths.size() > 24 and paths == CourtStage.asphalt_cracks(Court.COURT_W, Court.COURT_H))
 	tutorial._ensure_first_person()
 	check("outdoor 3D has one crack mesh", tutorial.first_person.viewport.find_child("OutdoorAsphaltCracks", true, false) is MeshInstance3D)
+	var pedestrian = preload("res://src/city/Pedestrian.gd").new()
+	pedestrian.setup(0.0, 1.0)
+	pedestrian.crossing_state = 1
+	pedestrian.position.y = 325.0
+	pedestrian._crossing_step(0.1, false)
+	check("pedestrian waits for safe light", pedestrian.crossing_state == 1)
+	pedestrian._crossing_step(0.1, true)
+	pedestrian._crossing_step(3.0, false)
+	check("pedestrian crosses both lanes", pedestrian.crossing_state == 3 and pedestrian.position.y == 580.0)
+	pedestrian._crossing_step(3.0, true)
+	pedestrian._crossing_step(3.0, false)
+	check("pedestrian returns to sidewalk", pedestrian.crossing_state == 0 and pedestrian.position.y == 310.0)
+	pedestrian.free()
 	print("CAREER TUTORIAL OK=", fails == 0)
 	get_tree().quit(0 if fails == 0 else 1)

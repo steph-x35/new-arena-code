@@ -63,11 +63,10 @@ func _process(delta: float) -> void:
 			blocked = true
 			break
 	# traffic light every 900px: red for part of the cycle
-	var phase := fmod(Time.get_ticks_msec() / 1000.0, 12.0)
-	var light_red := phase < 4.0
-	var next_light: float = (floor(position.x / 900.0) + (1 if dir > 0 else 0)) * 900.0
+	var light_red := StreetTraffic.cars_stop()
+	var next_light: float = (floor(position.x / StreetTraffic.CROSSING_INTERVAL) + (1 if dir > 0 else 0)) * StreetTraffic.CROSSING_INTERVAL
 	var dist_light: float = (next_light - position.x) * dir
-	if light_red and dist_light > 0 and dist_light < 120:
+	if light_red and dist_light > 0 and dist_light < 160:
 		blocked = true
 
 	speed = lerpf(speed, 0.0 if blocked else base_speed, 4.0 * delta)

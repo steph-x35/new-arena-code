@@ -274,10 +274,9 @@ func _shoot_up() -> void:
 func _do_trick() -> void:
 	if chapter == 4: super._do_trick()
 
-func _input(_event: InputEvent) -> void:
-	pass # No double-tap spin or extras before the trick lesson.
-
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
+	# Input must be captured BEFORE the underlying full-screen HUD Controls;
+	# _unhandled_input never receives touches consumed by those controls.
 	if not ((chapter == 0 and coach_arrived) or chapter == 5):
 		return
 	var tapped: bool = event is InputEventScreenTouch and event.pressed
@@ -285,14 +284,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		tapped = true
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER, KEY_SPACE]:
 		tapped = true
-	if tapped:
-		get_viewport().set_input_as_handled()
-		var now := Time.get_ticks_msec()
-		# Ignore the emulated mouse click paired with a screen touch.
-		if now - last_advance_ms < 180:
-			return
-		last_advance_ms = now
-		_next_cinematic()
+	if not tapped:
+		return
+	# Skip remains an ordinary button and must receive its own GUI event.
+	if (event is InputEventScreenTouch or event is InputEventMouseButton) and skip_button.get_global_rect().has_point(event.position):
+		return
+	get_viewport().set_input_as_handled()
+	var now := Time.get_ticks_msec()
+	if now - last_advance_ms < 180:
+		return # Ignore emulated mouse/touch duplicate.
+	last_advance_ms = now
+	_next_cinematic()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		super._unhandled_input(event)
 
 func _leave() -> void:
 	_finish_tutorial()

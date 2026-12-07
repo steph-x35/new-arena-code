@@ -15,6 +15,10 @@ var cols := {}
 var h_scale := 1.0
 var night := 0.0
 var t := 0.0
+var crossing_state := 0 # walking, waiting, crossing out, far-side pause, crossing back
+var crossing_x := 0.0
+var crossing_cooldown := 0.0
+var far_pause := 0.0
 var _last_x := 0.0                  # repaint only when he has really moved
 
 const PAVEMENT_TOP := 252.0
@@ -52,7 +56,17 @@ func set_night(v: float) -> void:
 
 func _process(delta: float) -> void:
 	t += delta * (6.0 + speed * 0.02)
-	position.x += dir * speed * delta
+	crossing_cooldown = maxf(0.0, crossing_cooldown - delta)
+	if crossing_state == 0:
+		var previous_x := position.x
+		position.x += dir * speed * delta
+		var crossing := roundf(position.x / StreetTraffic.CROSSING_INTERVAL) * StreetTraffic.CROSSING_INTERVAL
+		if crossing_cooldown <= 0.0 and crossing >= -900.0 and crossing <= 1800.0 and (crossing - previous_x) * (crossing - position.x) <= 0.0:
+			crossing_x = crossing
+			position.x = crossing
+			crossing_state = 1
+	else:
+		_crossing_step(delta, StreetTraffic.may_start_crossing() and _crossing_is_clear())
 	if position.x > 2460.0:
 		position.x = 2460.0
 		dir = -1.0
@@ -70,6 +84,38 @@ func _process(delta: float) -> void:
 	# avatar is the same cost as the player's, and nine of them re-drawing at
 	# 60 fps was the other half of the street stutter.
 	queue_redraw()
+
+## A pedestrian can enter only during the early red phase and after cars
+## already inside the crossing have cleared. The return uses a later red.
+func _crossing_is_clear() -> bool:
+	var parent := get_parent()
+	if parent == null:
+		return true
+	for car in parent.get_children():
+		if car.get_script() == preload("res://src/city/Car.gd") and absf(car.position.x - crossing_x) < 90.0:
+			return false
+	return true
+
+func _crossing_step(delta: float, allowed: bool) -> void:
+	match crossing_state:
+		1:
+			position.y = move_toward(position.y, 325.0, speed * delta)
+			if position.y >= 325.0 and allowed:
+				crossing_state = 2
+		2:
+			position.y = move_toward(position.y, 580.0, 95.0 * delta)
+			if position.y >= 580.0:
+				crossing_state = 3
+				far_pause = 2.0
+		3:
+			far_pause -= delta
+			if far_pause <= 0.0 and allowed:
+				crossing_state = 4
+		4:
+			position.y = move_toward(position.y, 310.0, 95.0 * delta)
+			if position.y <= 310.0:
+				crossing_state = 0
+				crossing_cooldown = 12.0
 
 func _draw() -> void:
 	var h := 62.0 * h_scale
