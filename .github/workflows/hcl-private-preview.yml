@@ -1,5 +1,5 @@
 name: HCL private preview
-# 2.50.4 coach, ball pickup, NYC ambience and 3D cracks
+# 2.50.4 layered court ambience, audible dribble, top dialogue and NYC streets
 on:
   push:
     paths:
