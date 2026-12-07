@@ -20,6 +20,9 @@ jobs:
       - name: Import and exercise prologue
         working-directory: hoop-city-life/hoopcity
         run: |
+          # Godot's first pass scans sources before MP3 imports exist; the
+          # second pass must be clean once the import cache has been created.
+          godot --headless --import > /tmp/import-first.log 2>&1 || true
           godot --headless --import > /tmp/import.log 2>&1 || true
           timeout 120 godot --headless --path . res://tools/CareerTutorialProbe.tscn > /tmp/probe.log 2>&1 || true
           cat /tmp/probe.log

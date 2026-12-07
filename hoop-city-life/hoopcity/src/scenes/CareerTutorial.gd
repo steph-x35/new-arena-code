@@ -11,6 +11,7 @@ var top_bar: ColorRect
 var bottom_bar: ColorRect
 var tutorial_root: Control
 var original_building := "park"
+var cinematic_camera: Tween
 var tutorial_done := false
 var shot_pause := 0.0
 
@@ -84,6 +85,14 @@ func _tr(en: String, it: String) -> String:
 	return it if Loc.lang == "it" else en
 
 func _show_cinematic() -> void:
+	# Slow camera moves give each line its own shot before control is handed over.
+	if cinematic_camera != null and cinematic_camera.is_valid():
+		cinematic_camera.kill()
+	cinematic_camera = create_tween().set_parallel(true)
+	var camera: Camera2D = $Camera2D
+	var focus: Vector2 = _screen(player_pos if cinematic_page == 0 or chapter == 5 else RIM)
+	cinematic_camera.tween_property(camera, "position", focus + Vector2(0, -55), 2.0).set_trans(Tween.TRANS_SINE)
+	cinematic_camera.tween_property(camera, "zoom", Vector2.ONE * 1.22, 2.0).set_trans(Tween.TRANS_SINE)
 	next_button.text = _tr("CONTINUE", "CONTINUA")
 	if chapter == 5:
 		message.text = _tr("Your story starts here. The city is waiting.", "La tua storia comincia qui. La città ti aspetta.")
@@ -101,6 +110,8 @@ func _next_cinematic() -> void:
 		_show_cinematic()
 	else:
 		chapter = 1
+		if cinematic_camera != null and cinematic_camera.is_valid():
+			cinematic_camera.kill()
 		next_button.visible = false
 		bottom_bar.visible = false
 		joystick.visible = true
@@ -119,6 +130,7 @@ func _process(delta: float) -> void:
 	elif chapter == 2 and player_pos.distance_to(target) < 42.0:
 		chapter = 3
 		btn_shoot.visible = true
+		lbl_mid.visible = true
 		message.text = _tr("SHOOT · Hold SPACE or SHOOT and release in the green for perfect timing.", "TIRO · Tieni premuto TIRA o SPAZIO e rilascia sul verde: è un rilascio perfetto.")
 	elif chapter == 6:
 		shot_pause -= delta
