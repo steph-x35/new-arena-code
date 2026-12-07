@@ -67,7 +67,11 @@ jobs:
         working-directory: hoop-city-life/hoopcity
         run: |
           set -euo pipefail
+          godot --headless --import > /tmp/hcl-import-first.log 2>&1 || true
           godot --headless --import > /tmp/hcl-import.log 2>&1 || true
+          timeout 120 xvfb-run -a stdbuf -oL -eL godot --path . --rendering-method gl_compatibility res://tools/CareerTutorialProbe.tscn > /tmp/hcl-tutorial.log 2>&1 || true
+          grep -q 'CAREER TUTORIAL OK=true' /tmp/hcl-tutorial.log || { tail -100 /tmp/hcl-tutorial.log; exit 1; }
+          if grep -qE 'SCRIPT ERROR|Parse Error' /tmp/hcl-import.log /tmp/hcl-tutorial.log; then tail -100 /tmp/hcl-import.log /tmp/hcl-tutorial.log; exit 1; fi
           timeout 120 xvfb-run -a stdbuf -oL -eL godot --path . --rendering-method gl_compatibility res://tools/FirstPersonProbe.tscn > /tmp/hcl-probe.log 2>&1 || true
           grep -q 'FIRST PERSON PROBE OK' /tmp/hcl-probe.log || { tail -100 /tmp/hcl-probe.log; exit 1; }
           if grep -qE 'SCRIPT ERROR|Parse Error' /tmp/hcl-probe.log; then tail -100 /tmp/hcl-probe.log; exit 1; fi
@@ -76,20 +80,20 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build
-          godot --headless --export-release Android build/HoopCity-v2.50.0.apk > /tmp/android.log 2>&1 || { cat /tmp/android.log; exit 1; }
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/HoopCity-v2.50.0.apk
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging build/HoopCity-v2.50.0.apk | grep "package: name='com.example.hoopcity' versionCode='181'"
+          godot --headless --export-release Android build/HoopCity-v2.50.6.apk > /tmp/android.log 2>&1 || { cat /tmp/android.log; exit 1; }
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/HoopCity-v2.50.6.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging build/HoopCity-v2.50.6.apk | grep "package: name='com.example.hoopcity' versionCode='187'"
           godot --headless --export-release Windows build/HCL.exe > /tmp/windows.log 2>&1 || { cat /tmp/windows.log; exit 1; }
-          test -s build/HoopCity-v2.50.0.apk && test -s build/HCL.exe
+          test -s build/HoopCity-v2.50.6.apk && test -s build/HCL.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: HCL-2.50.0
+          name: HCL-2.50.6
           path: |
-            hoop-city-life/hoopcity/build/HoopCity-v2.50.0.apk
+            hoop-city-life/hoopcity/build/HoopCity-v2.50.6.apk
             hoop-city-life/hoopcity/build/HCL.exe
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release create v2.50.0 hoop-city-life/hoopcity/build/HoopCity-v2.50.0.apk hoop-city-life/hoopcity/build/HCL.exe --target "$GITHUB_SHA" --title 'Hoop City Life 2.50.0' --notes 'Hoop City Life per Android e Windows: prima persona, attrezzatura di allenamento e nuovi suoni.' --latest
+          gh release create v2.50.6 hoop-city-life/hoopcity/build/HoopCity-v2.50.6.apk hoop-city-life/hoopcity/build/HCL.exe --target "$GITHUB_SHA" --title 'Hoop City Life 2.50.6' --notes 'Hoop City Life per Android e Windows: nuova introduzione nel campetto, citta con attraversamenti e semafori, audio e miglioramenti ai campi.' --latest
