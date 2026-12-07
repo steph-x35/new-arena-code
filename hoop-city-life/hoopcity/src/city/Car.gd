@@ -14,7 +14,8 @@ func setup(x: float, d: int) -> void:
 	position = Vector2(x, LANE_A if d > 0 else LANE_B)
 	base_speed = randf_range(150, 300)
 	speed = base_speed
-	col = Color.from_hsv(randf(), 0.6, 0.85)
+	var palette := [Color(0.76, 0.64, 0.24), Color(0.34, 0.42, 0.49), Color(0.69, 0.70, 0.69), Color(0.22, 0.25, 0.29), Color(0.56, 0.30, 0.27)]
+	col = palette[randi() % palette.size()]
 	z_index = 5
 
 func set_night(v: float) -> void:
@@ -78,15 +79,25 @@ func _process(delta: float) -> void:
 	# just burned time.
 
 func _draw() -> void:
-	var w := 78.0
-	var h := 28.0
-	draw_rect(Rect2(-w / 2, -h, w, h), col.lerp(col.darkened(0.5), night))
-	draw_rect(Rect2(-w * 0.22, -h - 16, w * 0.5, 16), col.darkened(0.25))
-	draw_circle(Vector2(-w * 0.28, 0), 8, Color(0.1, 0.1, 0.12))
-	draw_circle(Vector2(w * 0.28, 0), 8, Color(0.1, 0.1, 0.12))
+	# Layered side silhouette: rounded-looking body, sloping cabin, windows,
+	# wheel hubs and bumpers, while keeping the game's illustrated palette.
+	var body := col.lerp(col.darkened(0.5), night)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(dir, 1))
+	draw_colored_polygon(PackedVector2Array([Vector2(-41,-7), Vector2(-39,-22), Vector2(-32,-27), Vector2(-20,-29), Vector2(-12,-42), Vector2(12,-43), Vector2(24,-29), Vector2(37,-25), Vector2(42,-17), Vector2(41,-7)]), body.darkened(0.18))
+	draw_colored_polygon(PackedVector2Array([Vector2(-39,-12), Vector2(-37,-23), Vector2(-30,-27), Vector2(29,-27), Vector2(38,-23), Vector2(40,-12)]), body)
+	draw_colored_polygon(PackedVector2Array([Vector2(-17,-29), Vector2(-10,-40), Vector2(0,-40), Vector2(0,-29)]), Color(0.24,0.35,0.39))
+	draw_colored_polygon(PackedVector2Array([Vector2(3,-40), Vector2(11,-40), Vector2(21,-29), Vector2(3,-29)]), Color(0.32,0.44,0.47))
+	draw_line(Vector2(-12,-38), Vector2(-5,-38), Color(0.83,0.91,0.91,0.45), 1.5)
+	draw_line(Vector2(1,-28), Vector2(1,-11), body.darkened(0.35), 1)
+	draw_line(Vector2(5,-24), Vector2(11,-24), Color(0.85,0.85,0.82,0.65), 1.5)
+	for x in [-25.0, 25.0]:
+		draw_circle(Vector2(x,-7), 9, Color(0.08,0.09,0.10))
+		draw_circle(Vector2(x,-7), 4.5, Color(0.53,0.56,0.56))
+		draw_circle(Vector2(x,-7), 2, Color(0.27,0.29,0.30))
+	draw_rect(Rect2(35,-21,5,5), Color(1.0,0.91,0.70))
+	draw_rect(Rect2(-40,-21,4,6), Color(0.72,0.20,0.16))
+	draw_line(Vector2(-40,-10), Vector2(-34,-10), Color(0.7,0.7,0.66), 2)
+	draw_line(Vector2(35,-10), Vector2(42,-10), Color(0.7,0.7,0.66), 2)
 	if night > 0.2:
-		var fx := dir * w * 0.5
-		draw_circle(Vector2(fx, -h * 0.55), 5, Color(1, 0.95, 0.7))
-		var beam := PackedVector2Array([
-			Vector2(fx, -h * 0.55), Vector2(fx + dir * 150, -h * 0.9), Vector2(fx + dir * 150, h * 0.4)])
-		draw_colored_polygon(beam, Color(1, 0.95, 0.7, 0.13 * night))
+		draw_colored_polygon(PackedVector2Array([Vector2(40,-19), Vector2(160,-28), Vector2(160,8)]), Color(1,0.95,0.7,0.13 * night))
+	draw_set_transform(Vector2.ZERO)

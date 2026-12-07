@@ -87,6 +87,8 @@ func _draw() -> void:
 	for i in range(-70, 72):
 		draw_rect(Rect2(i * 100, 445, 55, 6), Color(0.9, 0.85, 0.4, 0.7))
 
+	_draw_road_details()
+
 	# The far side of the street. You can never cross the road, so these are
 	# pure scenery -- they exist so the opposite pavement is not an empty band
 	# of grey. Same drawing vocabulary as the real shops, just smaller, dimmer
@@ -137,6 +139,28 @@ func _draw() -> void:
 				Color(1.0, 0.92, 0.65, 0.10 * glow))
 	# Rain/snow in FRONT of the street so the drops are visible.
 	_draw_weather()
+
+
+## New York-inspired curb, sidewalk joints, crosswalks and utility covers.
+## Static detail shares the existing cached city redraw; no per-frame work.
+func _draw_road_details() -> void:
+	var dark := Color(0.12, 0.13, 0.14, 0.38)
+	var light := Color(0.85, 0.84, 0.76, 0.65 * (1.0 - night * 0.45))
+	draw_line(Vector2(-3800, 338), Vector2(4200, 338), Color(0.78, 0.77, 0.72, 0.7), 4)
+	draw_line(Vector2(-3800, 345), Vector2(4200, 345), dark, 2)
+	for i in range(-47, 53):
+		var x := i * 80.0
+		draw_line(Vector2(x, 200), Vector2(x + 8, 335), Color(0.25, 0.25, 0.25, 0.17), 1)
+	for i in range(-5, 6):
+		var x := i * 900.0
+		for stripe in 7:
+			draw_rect(Rect2(x - 38 + stripe * 12, 355, 7, 46), light)
+			draw_rect(Rect2(x - 38 + stripe * 12, 499, 7, 48), light)
+		draw_circle(Vector2(x + 210, 475), 13, dark)
+		draw_arc(Vector2(x + 210, 475), 10, 0, TAU, 16, Color(0.58, 0.59, 0.57, 0.35), 1.5)
+		draw_rect(Rect2(x - 170, 346, 28, 5), dark)
+		for bar in 5:
+			draw_line(Vector2(x - 167 + bar * 5, 346), Vector2(x - 167 + bar * 5, 351), Color(0.64, 0.63, 0.58, 0.5), 1)
 
 
 ## ZUCCHE E RAGNATELE. Le zucche stanno SUL MARCIAPIEDE (y ~190), davanti

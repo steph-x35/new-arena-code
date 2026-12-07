@@ -192,6 +192,7 @@ func _ready() -> void:
 	# la MUSICA RITMICA dell'utente (3'12" in loop), richiesta esplicita:
 	# mai in citta', mai nell'outdoor, mai nei match.
 	if outdoor:
+		Sfx.start_amb()
 		Sfx.start_traffic()
 	else:
 		if not pregame_warmup: Sfx.play_music("music_rhythm")

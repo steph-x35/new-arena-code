@@ -4,7 +4,9 @@ var chapter := 0 # cinematic, move, shooting spot, shoot, trick, outro, flight
 var cinematic_page := 0
 var target := Vector2(80, 120)
 var message: Label
-var next_button: Button
+var continue_hint: Label
+var hint_time := 0.0
+var last_advance_ms := -1000
 var skip_button: Button
 var dialogue: Panel
 var tutorial_root: Control
@@ -87,11 +89,11 @@ func _build_dialogue() -> void:
 	tutorial_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(tutorial_root)
 	dialogue = Panel.new()
-	dialogue.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	dialogue.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	dialogue.offset_left = -345
 	dialogue.offset_right = 345
-	dialogue.offset_top = -157
-	dialogue.offset_bottom = -19
+	dialogue.offset_top = 14
+	dialogue.offset_bottom = 152
 	dialogue.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bubble := StyleBoxFlat.new()
 	bubble.bg_color = Color(0.98, 0.95, 0.87, 0.97)
@@ -116,20 +118,21 @@ func _build_dialogue() -> void:
 	dialogue.add_child(name_label)
 	message = Label.new()
 	message.position = Vector2(122, 37)
-	message.size = Vector2(535, 85)
+	message.size = Vector2(535, 67)
 	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	message.add_theme_font_size_override("font_size", 20)
 	message.add_theme_color_override("font_color", Color(0.16, 0.14, 0.14))
 	message.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dialogue.add_child(message)
-	next_button = Button.new()
-	next_button.position = Vector2(510, 92)
-	next_button.size = Vector2(155, 35)
-	next_button.add_theme_font_size_override("font_size", 17)
-	next_button.pressed.connect(_next_cinematic)
-	next_button.disabled = true
-	dialogue.add_child(next_button)
+	continue_hint = Label.new()
+	continue_hint.position = Vector2(400, 109)
+	continue_hint.size = Vector2(250, 22)
+	continue_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	continue_hint.add_theme_font_size_override("font_size", 13)
+	continue_hint.add_theme_color_override("font_color", Color(0.43, 0.32, 0.27))
+	continue_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dialogue.add_child(continue_hint)
 	skip_button = Button.new()
 	skip_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	skip_button.position = Vector2(-170, 18)
@@ -156,12 +159,13 @@ func _show_cinematic() -> void:
 	var focus: Vector2 = _screen((Vector2(-275, 120) + player_pos) * 0.5 if chapter == 0 else player_pos)
 	cinematic_camera.tween_property(camera, "position", focus + Vector2(0, -60), 2.0).set_trans(Tween.TRANS_SINE)
 	cinematic_camera.tween_property(camera, "zoom", Vector2.ONE * 1.48, 2.0).set_trans(Tween.TRANS_SINE)
-	next_button.text = _tr("CONTINUE ›", "CONTINUA ›")
-	message.size.x = 370
+	continue_hint.text = _tr("Tap anywhere to continue", "Tocca ovunque per continuare")
+	continue_hint.visible = chapter == 5 or coach_arrived
+	hint_time = 0.0
+	message.size.x = 535
 	_show_city(chapter == 0 and cinematic_page == 1)
 	if chapter == 5:
 		message.text = _tr("Nice work! Your story starts here. The city is waiting.", "Bel lavoro! La tua storia comincia qui. La città ti aspetta.")
-		next_button.text = _tr("TO THE CITY ›", "IN CITTÀ ›")
 	elif cinematic_page == 0:
 		message.text = _tr("Hey, hello! Welcome to Hoop City Life. This is your new court.", "Ehi, ciao! Benvenuto in Hoop City Life. Questo è il tuo nuovo campetto.")
 	elif cinematic_page == 1:
@@ -181,17 +185,21 @@ func _next_cinematic() -> void:
 		pickup_time = 0.0
 		pickup_origin = ball_pos
 		if cinematic_camera != null and cinematic_camera.is_valid(): cinematic_camera.kill()
-		next_button.visible = false
+		continue_hint.visible = false
 		message.size.x = 535
 		message.text = _tr("Pick up the ball. Let's get moving!", "Raccogliamo la palla, poi iniziamo a muoverci!")
 
 func _process(delta: float) -> void:
+	if continue_hint.visible:
+		hint_time += delta
+		continue_hint.visible_characters = mini(continue_hint.text.length(), int(hint_time * 32.0))
+		continue_hint.modulate.a = 0.72 + 0.28 * sin(hint_time * 2.2)
 	if chapter == 0:
 		if not coach_arrived:
 			coach_pos = coach_pos.move_toward(Vector2(-275, 120), 130.0 * delta)
 			coach_step += delta * 7.0
 			coach_arrived = coach_pos.distance_to(Vector2(-275, 120)) < 1.0
-			next_button.disabled = not coach_arrived
+			continue_hint.visible = coach_arrived
 		queue_redraw()
 		return
 	if chapter == 5:
@@ -221,7 +229,6 @@ func _process(delta: float) -> void:
 		message.text = _tr("Great footwork! Now head to the shooting spot.", "Ottimo movimento! Ora raggiungi il punto di tiro.")
 	elif chapter == 2 and player_pos.distance_to(target) < 42.0:
 		chapter = 3
-		_raise_dialogue(true)
 		btn_shoot.visible = true
 		lbl_mid.visible = true
 		message.text = _tr("Hold SHOOT or SPACE, then release in the green for perfect timing!", "Tieni premuto TIRA o SPAZIO e rilascia sul verde: è un rilascio perfetto!")
@@ -243,19 +250,13 @@ func _process(delta: float) -> void:
 		ball_live = true
 		solo_loose = true
 		trick_t = 0.0
-		_raise_dialogue(false)
 		btn_crossover.visible = false
 		btn_shoot.visible = false
 		joystick.visible = false
 		joystick.set_process_input(false)
-		next_button.visible = true
+		continue_hint.visible = true
 		_show_cinematic()
 	queue_redraw()
-
-func _raise_dialogue(above_controls: bool) -> void:
-	# Clear both action buttons: they occupy the bottom-right corner.
-	dialogue.offset_top = -390 if above_controls else -157
-	dialogue.offset_bottom = -252 if above_controls else -19
 
 func _shoot_down() -> void:
 	if chapter == 3: super._shoot_down()
@@ -275,6 +276,23 @@ func _do_trick() -> void:
 
 func _input(_event: InputEvent) -> void:
 	pass # No double-tap spin or extras before the trick lesson.
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not ((chapter == 0 and coach_arrived) or chapter == 5):
+		return
+	var tapped := event is InputEventScreenTouch and event.pressed
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		tapped = true
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER, KEY_SPACE]:
+		tapped = true
+	if tapped:
+		get_viewport().set_input_as_handled()
+		var now := Time.get_ticks_msec()
+		# Ignore the emulated mouse click paired with a screen touch.
+		if now - last_advance_ms < 180:
+			return
+		last_advance_ms = now
+		_next_cinematic()
 
 func _leave() -> void:
 	_finish_tutorial()

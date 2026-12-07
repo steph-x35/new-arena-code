@@ -226,9 +226,9 @@ func trial_dribble(gym_echo := false) -> void:
 	_trial_dribble_i += 1
 	if gym_echo:
 		_ensure_gym_echo()
-		_play_impl(_gym_pool, name, -4.0, 1.0)
+		_play_impl(_gym_pool, name, 7.0, 1.0)
 	else:
-		play(name, -4.0)
+		play(name, 7.0)
 
 func trial_swish() -> void:
 	var names := ["trial_swish_old", "trial_swish_new"]
@@ -386,7 +386,7 @@ func start_traffic() -> void:
 	if ambient.stream == s and ambient.playing:
 		return
 	ambient.stream = s
-	ambient.volume_db = -15.0
+	ambient.volume_db = -20.0
 	ambient.play()
 
 ## Pioggia leggera: solo quando il meteo e' "rain", molto sotto ogni musica.
