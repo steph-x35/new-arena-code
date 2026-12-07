@@ -280,7 +280,7 @@ func _input(_event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not ((chapter == 0 and coach_arrived) or chapter == 5):
 		return
-	var tapped := event is InputEventScreenTouch and event.pressed
+	var tapped: bool = event is InputEventScreenTouch and event.pressed
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		tapped = true
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER, KEY_SPACE]:

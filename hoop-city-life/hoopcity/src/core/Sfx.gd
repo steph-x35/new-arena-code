@@ -119,6 +119,10 @@ func _ready() -> void:
 	apply_settings()
 
 func apply_settings() -> void:
+	# Settings can load before this autoload has created its audio buses.
+	# _ready applies them again as soon as all four buses exist.
+	if AudioServer.get_bus_index("SFX") < 0 or AudioServer.get_bus_index("Music") < 0 or AudioServer.get_bus_index("Voice") < 0 or AudioServer.get_bus_index("Crowd") < 0:
+		return
 	var sfx_v: float = float(Settings.get_v("sfx", 1.0))
 	var mus_v: float = float(Settings.get_v("music", 0.7))
 	var voice_v: float = float(Settings.get_v("voice", 1.0))
