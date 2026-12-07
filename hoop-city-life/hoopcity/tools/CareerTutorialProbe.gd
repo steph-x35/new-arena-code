@@ -4,6 +4,12 @@ func check(label: String, ok: bool) -> void:
 	print(("OK " if ok else "FAIL ") + label)
 	if not ok: fails += 1
 
+func snapshot(label: String) -> void:
+	await RenderingServer.frame_post_draw
+	var image: Image = get_viewport().get_texture().get_image()
+	image.resize(480, 270)
+	print("::notice::HCL_SHOT_" + label + " " + Marshalls.raw_to_base64(image.save_jpg_to_buffer(0.52)))
+
 func _ready() -> void:
 	Game.profile = Game.default_profile()
 	Game.profile["intro_tutorial_pending"] = true
@@ -15,8 +21,12 @@ func _ready() -> void:
 	check("coach approaches the player", not tutorial.coach_arrived and tutorial.next_button.disabled)
 	tutorial._process(3.0)
 	check("coach arrives and can speak", tutorial.coach_arrived and not tutorial.next_button.disabled)
+	await get_tree().create_timer(0.8).timeout
+	await snapshot("COURT")
 	tutorial._next_cinematic()
 	check("city shot uses the game city", tutorial.cinematic_page == 1 and tutorial.city_camera != null and tutorial.city_layer.visible and tutorial.city_view.render_target_update_mode == SubViewport.UPDATE_ALWAYS)
+	await get_tree().create_timer(0.8).timeout
+	await snapshot("CITY")
 	tutorial._next_cinematic()
 	check("returns to coach and court", tutorial.cinematic_page == 2 and not tutorial.city_layer.visible)
 	tutorial._next_cinematic()
