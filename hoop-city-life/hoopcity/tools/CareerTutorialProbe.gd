@@ -7,8 +7,10 @@ func check(label: String, ok: bool) -> void:
 func snapshot(label: String) -> void:
 	await RenderingServer.frame_post_draw
 	var image: Image = get_viewport().get_texture().get_image()
-	image.resize(480, 270)
-	print("::notice::HCL_SHOT_" + label + " " + Marshalls.raw_to_base64(image.save_jpg_to_buffer(0.52)))
+	image.resize(320, 180)
+	var encoded := Marshalls.raw_to_base64(image.save_jpg_to_buffer(0.34))
+	for offset in range(0, encoded.length(), 2800):
+		print("::notice::HCL_SHOT_" + label + "_" + str(offset) + " " + encoded.substr(offset, 2800))
 
 func _ready() -> void:
 	Game.profile = Game.default_profile()
