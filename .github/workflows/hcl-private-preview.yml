@@ -1,5 +1,5 @@
 name: HCL private preview
-# 2.50.3 outdoor coach, city and improved outdoor framing
+# 2.50.3 coach, ball pickup, NYC ambience and 3D cracks
 on:
   push:
     paths:

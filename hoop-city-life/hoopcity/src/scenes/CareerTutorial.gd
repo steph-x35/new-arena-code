@@ -237,6 +237,12 @@ func _process(delta: float) -> void:
 			message.text = _tr("Now tap TRICK or X. Move the joystick to change the move!", "Ora premi TRICK o X. Muovi il joystick per cambiare mossa!")
 	elif chapter == 4 and trick_t > 0.0:
 		chapter = 5
+		# Talking to the coach again: the ball rests on the floor, not in hand.
+		ball_pos = player_pos + Vector2(27, 0)
+		ball_h = BALL_R
+		ball_live = true
+		solo_loose = true
+		trick_t = 0.0
 		_raise_dialogue(false)
 		btn_crossover.visible = false
 		btn_shoot.visible = false

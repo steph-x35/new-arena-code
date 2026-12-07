@@ -46,6 +46,7 @@ func _ready() -> void:
 	tutorial._do_trick()
 	tutorial._process(0.01)
 	check("trick completes prologue", tutorial.chapter == 5)
+	check("ball is on floor during farewell", tutorial.ball_live and tutorial.solo_loose and tutorial.ball_h == tutorial.BALL_R)
 	check("coach speech bubble stays at bottom", tutorial.dialogue.anchor_top == 1.0 and tutorial.message.get_parent() == tutorial.dialogue)
 	check("street has no indoor parquet reflection", tutorial.floor_reflection != null and not tutorial.floor_reflection.visible)
 	var paths: Array = CourtStage.asphalt_cracks(Court.COURT_W, Court.COURT_H)
