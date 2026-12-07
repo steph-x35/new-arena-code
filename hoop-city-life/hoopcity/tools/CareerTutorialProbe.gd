@@ -16,7 +16,7 @@ func _ready() -> void:
 	tutorial._process(3.0)
 	check("coach arrives and can speak", tutorial.coach_arrived and not tutorial.next_button.disabled)
 	tutorial._next_cinematic()
-	check("city shot uses the game city", tutorial.cinematic_page == 1 and tutorial.city_layer.visible and tutorial.city_view.render_target_update_mode == SubViewport.UPDATE_ALWAYS)
+	check("city shot uses the game city", tutorial.cinematic_page == 1 and tutorial.city_camera != null and tutorial.city_layer.visible and tutorial.city_view.render_target_update_mode == SubViewport.UPDATE_ALWAYS)
 	tutorial._next_cinematic()
 	check("returns to coach and court", tutorial.cinematic_page == 2 and not tutorial.city_layer.visible)
 	tutorial._next_cinematic()

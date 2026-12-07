@@ -57,7 +57,7 @@ func _build_city_shot() -> void:
 	city_layer.add_child(container)
 	city_view = SubViewport.new()
 	city_view.size = Vector2i(get_viewport_rect().size)
-	city_view.own_world_2d = true
+	city_view.world_2d = World2D.new()
 	city_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	container.add_child(city_view)
 	var city = preload("res://src/city/CityVisual.gd").new()
