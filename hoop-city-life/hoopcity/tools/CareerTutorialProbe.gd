@@ -11,7 +11,14 @@ func _ready() -> void:
 	add_child(tutorial)
 	await get_tree().process_frame
 	check("opening hides controls", tutorial.chapter == 0 and not tutorial.btn_shoot.visible and not tutorial.btn_crossover.visible and not tutorial.joystick.visible)
+	check("tutorial takes place outside", tutorial.outdoor and tutorial.court_art.env == "street")
+	check("coach approaches the player", not tutorial.coach_arrived and tutorial.next_button.disabled)
+	tutorial._process(3.0)
+	check("coach arrives and can speak", tutorial.coach_arrived and not tutorial.next_button.disabled)
 	tutorial._next_cinematic()
+	check("city shot uses the game city", tutorial.cinematic_page == 1 and tutorial.city_layer.visible and tutorial.city_view.render_target_update_mode == SubViewport.UPDATE_ALWAYS)
+	tutorial._next_cinematic()
+	check("returns to coach and court", tutorial.cinematic_page == 2 and not tutorial.city_layer.visible)
 	tutorial._next_cinematic()
 	check("movement first", tutorial.chapter == 1 and tutorial.joystick.visible and not tutorial.btn_shoot.visible)
 	tutorial.player_pos = tutorial.target
@@ -29,6 +36,7 @@ func _ready() -> void:
 	tutorial._do_trick()
 	tutorial._process(0.01)
 	check("trick completes prologue", tutorial.chapter == 5)
-	check("floor reflection exists", tutorial.floor_reflection != null and tutorial.floor_reflection.visible)
+	check("coach speech bubble stays at bottom", tutorial.dialogue.anchor_top == 1.0 and tutorial.message.get_parent() == tutorial.dialogue)
+	check("street has no indoor parquet reflection", tutorial.floor_reflection != null and not tutorial.floor_reflection.visible)
 	print("CAREER TUTORIAL OK=", fails == 0)
 	get_tree().quit(0 if fails == 0 else 1)

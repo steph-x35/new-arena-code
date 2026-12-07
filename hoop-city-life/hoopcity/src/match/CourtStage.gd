@@ -357,6 +357,34 @@ static func _full_street_backdrop(c: CanvasItem, w: float, h: float,
 						Color(1.0, 0.86, 0.52, 0.55 * night))
 		bx += 175.0
 		i += 1
+	# Nearer neighbourhood behind the fence: alternating brick homes and
+	# apartment blocks with side faces, windows and recessed ground floors.
+	# The older muted skyline remains behind them for atmospheric depth.
+	var home_x := -xf - 60.0
+	var block := 0
+	while home_x < xf:
+		var width: float = 180.0 + float(block % 3) * 25.0
+		var height: float = 180.0 + float((block * 83) % 145)
+		var roof: float = far_y - 125.0 - height
+		var wall: Color = [Color(0.51, 0.34, 0.30), Color(0.46, 0.47, 0.48), Color(0.59, 0.51, 0.43)][block % 3]
+		wall = wall.lerp(Color(0.11, 0.12, 0.17), night * 0.75)
+		c.draw_colored_polygon(PackedVector2Array([Vector2(home_x + width, roof), Vector2(home_x + width + 22, roof - 14), Vector2(home_x + width + 22, far_y - 140), Vector2(home_x + width, far_y - 125)]), wall.darkened(0.26))
+		c.draw_rect(Rect2(home_x, roof, width, height), wall)
+		c.draw_rect(Rect2(home_x - 3, roof - 6, width + 6, 7), wall.darkened(0.28))
+		for row in int((height - 45.0) / 43.0):
+			for column in int((width - 20.0) / 40.0):
+				var wp := Vector2(home_x + 15.0 + column * 40.0, roof + 18.0 + row * 43.0)
+				c.draw_rect(Rect2(wp, Vector2(24, 30)), Color(0.12, 0.15, 0.19).lerp(Color(0.05, 0.06, 0.10), night))
+				if night > 0.1 and (row * 3 + column + block) % 4 == 0 and not cheap:
+					c.draw_rect(Rect2(wp + Vector2(3, 3), Vector2(18, 24)), Color(0.95, 0.75, 0.43, 0.5 * night))
+				c.draw_line(wp + Vector2(12, 2), wp + Vector2(12, 28), Color(0.70, 0.68, 0.61, 0.55), 1.5)
+				c.draw_line(wp + Vector2(-2, 31), wp + Vector2(26, 31), wall.lightened(0.24), 2.0)
+		# Sidewalk storefront / doorway at the foot of the block.
+		c.draw_rect(Rect2(home_x + 8, far_y - 154, width - 16, 29), wall.darkened(0.38))
+		c.draw_rect(Rect2(home_x + 17, far_y - 149, width * 0.42, 22), Color(0.15, 0.24, 0.26).lerp(Color(0.06, 0.08, 0.11), night))
+		c.draw_rect(Rect2(home_x + width - 42, far_y - 150, 23, 25), Color(0.18, 0.19, 0.20))
+		home_x += width + 25.0
+		block += 1
 	# trees behind the fence — foliage follows season (dry + drop in autumn)
 	var fol: float = WeatherArt.foliage()
 	var leaf: Color = WeatherArt.leaf_color().lerp(Color(0.04, 0.08, 0.07), night)

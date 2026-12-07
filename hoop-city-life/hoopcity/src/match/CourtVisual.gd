@@ -513,25 +513,52 @@ func _draw_floor() -> void:
 		_pfill(Rect2(minf(bx, ftx), -Court.FIBA_PAINT_W * 0.5,
 			Court.FIBA_KEY_LEN, Court.FIBA_PAINT_W),
 			paint if wood else Color(0.20, 0.42, 0.38, 0.75))
-	# Parquet: alternating plank blocks with seams, matching the tone of the
-	# perspective court so the venue reads as the same building.
-	var plank := 26.0
-	var rows: int = int(H / plank) + 1
-	for i in range(rows):
-		var y: float = -H * 0.5 + i * plank
-		if i % 2 == 0:
-			_pfill(Rect2(-W * 0.5, y, W, plank), plank_col)
-		_pline(Vector2(-W * 0.5, y), Vector2(W * 0.5, y), seam, 1.5)
-	var cols: int = int(W / 150.0) + 1
-	for i in range(cols):
-		var x: float = -W * 0.5 + i * 150.0
-		_pline(Vector2(x, -H * 0.5), Vector2(x, H * 0.5), seam2, 1.5)
-	for s in [-1.0, 1.0]:
-		var bx: float = s * W * 0.5
-		var ftx: float = bx - s * Court.FIBA_KEY_LEN
-		_pfill(Rect2(minf(bx, ftx), -Court.FIBA_PAINT_W * 0.5, Court.FIBA_KEY_LEN,
-			Court.FIBA_PAINT_W), paint2)
+	if wood:
+		# Wooden boards only indoors: a street court is painted asphalt.
+		var plank := 26.0
+		var rows: int = int(H / plank) + 1
+		for i in range(rows):
+			var y: float = -H * 0.5 + i * plank
+			if i % 2 == 0:
+				_pfill(Rect2(-W * 0.5, y, W, plank), plank_col)
+			_pline(Vector2(-W * 0.5, y), Vector2(W * 0.5, y), seam, 1.5)
+		var cols: int = int(W / 150.0) + 1
+		for i in range(cols):
+			var x: float = -W * 0.5 + i * 150.0
+			_pline(Vector2(x, -H * 0.5), Vector2(x, H * 0.5), seam2, 1.5)
+		for side in [-1.0, 1.0]:
+			var bx: float = side * W * 0.5
+			var ftx: float = bx - side * Court.FIBA_KEY_LEN
+			_pfill(Rect2(minf(bx, ftx), -Court.FIBA_PAINT_W * 0.5, Court.FIBA_KEY_LEN,
+				Court.FIBA_PAINT_W), paint2)
+	else:
+		_draw_asphalt_wear()
 	_prect(Rect2(-W * 0.5 - 60, -H * 0.5 - 40, W + 120, H + 80), frame, 34.0)
+
+## Static, seeded surface wear: irregular branching hairline cracks and small
+## repaired patches, all clipped to court-space before perspective projection.
+func _draw_asphalt_wear() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 104729
+	for patch in 11:
+		var pos := Vector2(rng.randf_range(-W * 0.46, W * 0.46), rng.randf_range(-H * 0.44, H * 0.44))
+		var size := Vector2(rng.randf_range(20, 54), rng.randf_range(7, 18))
+		_pfill(Rect2(pos, size), Color(0.33, 0.35, 0.38, 0.10))
+	for crack in 24:
+		var pt := Vector2(rng.randf_range(-W * 0.42, W * 0.42), rng.randf_range(-H * 0.40, H * 0.40))
+		var dir := Vector2(rng.randf_range(0.5, 1.0) * (-1.0 if crack % 2 == 0 else 1.0), rng.randf_range(-0.5, 0.5)).normalized()
+		for segment in rng.randi_range(3, 7):
+			var next: Vector2 = pt + dir.rotated(rng.randf_range(-0.65, 0.65)) * rng.randf_range(12, 28)
+			next.x = clampf(next.x, -W * 0.49, W * 0.49)
+			next.y = clampf(next.y, -H * 0.49, H * 0.49)
+			_pline(pt + Vector2(0, 1.3), next + Vector2(0, 1.3), Color(0.72, 0.73, 0.70, 0.16), 1.2)
+			_pline(pt, next, Color(0.13, 0.16, 0.17, 0.46), 1.4 if segment < 3 else 0.9)
+			if segment == 2:
+				var branch: Vector2 = pt + dir.rotated(0.8) * rng.randf_range(9, 20)
+				branch.x = clampf(branch.x, -W * 0.49, W * 0.49)
+				branch.y = clampf(branch.y, -H * 0.49, H * 0.49)
+				_pline(pt, branch, Color(0.13, 0.16, 0.17, 0.34), 0.8)
+			pt = next
 
 # ------------------------------------------------------------------ markings
 func _draw_lines() -> void:

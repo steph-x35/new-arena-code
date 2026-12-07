@@ -156,6 +156,7 @@ var hud_layer: CanvasLayer
 var court_art: Node2D
 var outdoor := true
 var pregame_warmup := false
+var tutorial_outdoor := false
 var night_tint: CanvasModulate
 var first_person
 var first_person_on := false
@@ -173,7 +174,7 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	Sfx.stop_music()   # solo/1v1 courts: squeaks, swish and bounces only
-	outdoor = not pregame_warmup and String(Game.profile.get("last_building", "park")) != "court"
+	outdoor = tutorial_outdoor or (not pregame_warmup and String(Game.profile.get("last_building", "park")) != "court")
 	hand_left = Game.shooting_hand() < 0.0
 	hc_best = int(Game.profile.get("hc_best", 0))
 	stat_dunks = int(Game.profile.get("stat_dunks", 0))
@@ -933,7 +934,7 @@ func _process(delta: float) -> void:
 			c = c.lerp(Color(0.72, 0.70, 0.62), 0.55)
 			night_tint.color = night_tint.color.lerp(c, 2.0 * delta)
 
-	if outdoor and not session_over:
+	if outdoor and not pregame_warmup and not session_over:
 		session_left -= delta
 		if session_left <= 0.0:
 			session_left = 0.0
