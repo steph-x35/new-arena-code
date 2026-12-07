@@ -15,6 +15,7 @@ var cols := {}
 var h_scale := 1.0
 var night := 0.0
 var t := 0.0
+var is_walking := false
 var crossing_state := 0 # walking, waiting, crossing out, far-side walk, crossing back, wait
 var crossing_x := 0.0
 var crossing_cooldown := 0.0
@@ -55,7 +56,23 @@ func set_night(v: float) -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
-	t += delta * (6.0 + speed * 0.02)
+	var may_cross := false
+	if crossing_state in [1, 5] and StreetTraffic.may_start_crossing():
+		may_cross = _crossing_is_clear()
+	_advance(delta, may_cross)
+	# Cull work off screen: no repaint while the pedestrian is far from the
+	# camera, which keeps a dozen walkers from costing anything most frames.
+	var cam := get_viewport().get_camera_2d()
+	if cam != null and absf(global_position.x - cam.global_position.x) > 1500.0:
+		visible = false
+		return
+	visible = true
+	queue_redraw()
+
+## Move first, then choose the pose from actual movement. Waiting pedestrians
+## have a motionless idle pose and do not advance their walk animation.
+func _advance(delta: float, may_cross: bool) -> void:
+	var previous_position := position
 	crossing_cooldown = maxf(0.0, crossing_cooldown - delta)
 	if crossing_state == 0:
 		var previous_x := position.x
@@ -66,24 +83,16 @@ func _process(delta: float) -> void:
 			position.x = crossing
 			crossing_state = 1
 	else:
-		_crossing_step(delta, StreetTraffic.may_start_crossing() and _crossing_is_clear())
+		_crossing_step(delta, may_cross)
 	if position.x > 2460.0:
 		position.x = 2460.0
 		dir = -1.0
 	if position.x < -1680.0:
 		position.x = -1680.0
 		dir = 1.0
-	# Cull work off screen: no repaint while the pedestrian is far from the
-	# camera, which keeps a dozen walkers from costing anything most frames.
-	var cam := get_viewport().get_camera_2d()
-	if cam != null and absf(global_position.x - cam.global_position.x) > 1500.0:
-		visible = false
-		return
-	visible = true
-	# Repaint only when he has actually walked a couple of pixels: the shared
-	# avatar is the same cost as the player's, and nine of them re-drawing at
-	# 60 fps was the other half of the street stutter.
-	queue_redraw()
+	is_walking = position.distance_squared_to(previous_position) > 0.000001
+	if is_walking:
+		t += delta * (6.0 + speed * 0.02)
 
 ## A pedestrian can enter only during the early red phase and after cars
 ## already inside the crossing have cleared. The return uses a later red.
@@ -139,4 +148,4 @@ func _draw() -> void:
 		else:
 			c[k] = cols[k]
 	Avatar.draw_body(self, Vector2.ZERO, h, dir,
-		Avatar.pose(Avatar.RUN, t), c, false, true, false)
+		Avatar.pose(Avatar.RUN if is_walking else Avatar.IDLE, t if is_walking else 0.0), c, false, true, false)

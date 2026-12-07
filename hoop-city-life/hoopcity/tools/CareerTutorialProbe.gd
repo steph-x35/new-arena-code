@@ -68,8 +68,16 @@ func _ready() -> void:
 	pedestrian.setup(0.0, 1.0)
 	pedestrian.crossing_state = 1
 	pedestrian.position.y = 325.0
-	pedestrian._crossing_step(0.1, false)
-	check("pedestrian waits for safe light", pedestrian.crossing_state == 1)
+	var wait_pos: Vector2 = pedestrian.position
+	var wait_phase: float = pedestrian.t
+	for i in 30:
+		pedestrian._advance(0.1, false)
+	check("pedestrian remains still at red light", pedestrian.crossing_state == 1 and pedestrian.position == wait_pos and not pedestrian.is_walking and pedestrian.t == wait_phase)
+	pedestrian._advance(0.1, true)
+	pedestrian._advance(0.1, true)
+	check("walking animation resumes after light", pedestrian.crossing_state == 2 and pedestrian.is_walking and pedestrian.t > wait_phase)
+	pedestrian.crossing_state = 1
+	pedestrian.position.y = 325.0
 	pedestrian._crossing_step(0.1, true)
 	pedestrian._crossing_step(3.0, false)
 	check("pedestrian crosses both lanes", pedestrian.crossing_state == 3 and pedestrian.position.y == 580.0)
@@ -78,9 +86,15 @@ func _ready() -> void:
 	check("pedestrian walks on far sidewalk instead of disappearing", pedestrian.crossing_state == 3 and pedestrian.position.x > far_start and pedestrian.position.y == 580.0)
 	pedestrian._crossing_step(30.0, false)
 	check("pedestrian reaches next crossing", pedestrian.crossing_state == 5 and pedestrian.position.x == 900.0)
+	var far_wait_pos: Vector2 = pedestrian.position
+	var far_wait_phase: float = pedestrian.t
+	pedestrian._advance(1.0, false)
+	check("far-side pedestrian also waits motionless", pedestrian.crossing_state == 5 and pedestrian.position == far_wait_pos and not pedestrian.is_walking and pedestrian.t == far_wait_phase)
 	pedestrian._crossing_step(0.1, true)
 	pedestrian._crossing_step(3.0, false)
 	check("pedestrian returns to sidewalk", pedestrian.crossing_state == 0 and pedestrian.position.y == 310.0)
 	pedestrian.free()
+	var city_script = preload("res://src/city/CityScene.gd")
+	check("city camera restores building framing", city_script.CITY_ZOOM == Vector2(0.88, 0.88) and city_script.city_camera_target(Vector2(300, 250)) == Vector2(300, 40))
 	print("CAREER TUTORIAL OK=", fails == 0)
 	get_tree().quit(0 if fails == 0 else 1)

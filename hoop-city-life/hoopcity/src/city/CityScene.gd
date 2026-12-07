@@ -24,6 +24,10 @@ var _walk_accum := 0.0
 var joystick: VirtualJoystick
 
 const SPEED := 260.0
+const CITY_ZOOM := Vector2(0.88, 0.88)
+
+static func city_camera_target(player_position: Vector2) -> Vector2:
+	return player_position + Vector2(0.0, -210.0)
 
 func _ready() -> void:
 	Sfx.stop_music()
@@ -107,7 +111,7 @@ func _build_world() -> void:
 	# what made the street view judder once you got walking.
 	var cam := Camera2D.new()
 	# Raised so the frame is the street + shop roofs, not empty tarmac below.
-	cam.zoom = Vector2(0.82, 0.82)
+	cam.zoom = CITY_ZOOM
 	add_child(cam)
 	cam.make_current()
 
@@ -215,9 +219,7 @@ func _process(delta: float) -> void:
 	# Follow the player with the sibling camera (no smoothing, so no jitter).
 	var cam := get_viewport().get_camera_2d()
 	if cam != null:
-		# Keep the opposite sidewalk in frame, including when the player is
-		# near the top edge, so crossing pedestrians exit naturally on foot.
-		cam.position = Vector2(player.position.x, maxf(player.position.y - 100.0, 170.0))
+		cam.position = city_camera_target(player.position)
 	# Time advances with DISTANCE walked, not with frames: the old code called
 	# Game.advance_time() every single frame while moving (the %30 gate still
 	# ran advance_time(0) on the other 29), and each call walked the profile,
