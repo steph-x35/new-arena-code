@@ -180,7 +180,7 @@ func _ready() -> void:
 	if SaveSystem.has_save():
 		UIKit.big_button(v, Loc.t("menu.continue"), func():
 			SaveSystem.load_game()
-			SceneRouter.goto("res://src/scenes/CityScene.tscn"), "", _btn_w)
+			SceneRouter.goto("res://src/scenes/CareerTutorial.tscn" if bool(Game.profile.get("intro_tutorial_pending", false)) else "res://src/scenes/CityScene.tscn"), "", _btn_w)
 	UIKit.big_button(v, Loc.t("menu.new"), func():
 		SceneRouter.goto("res://src/scenes/CharacterCreator.tscn"), "", _btn_w)
 	UIKit.big_button(v, Loc.t("menu.quick"), func():

@@ -649,7 +649,7 @@ func _step_free_throws(delta: float) -> void:
 			ft_state = "npc_ready"
 			detail.text = "%s tira · aspetta il tuo turno" % shooter.display_name
 	if ft_state == "charging":
-		ft_charge += delta
+		ft_charge += delta * 1.12
 		user.shot_charge = ft_charge
 		meter.visible = true
 		meter.charge = ft_charge

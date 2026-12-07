@@ -237,5 +237,6 @@ func _confirm_start() -> void:
 	# through the city.
 	Game.profile["money"] = 200
 	Game.add_social_post(Season.handle(), "Signed %s. Welcome to the city." % Game.profile["name"], 120)
+	Game.profile["intro_tutorial_pending"] = true
 	SaveSystem.save_game()
-	SceneRouter.goto("res://src/scenes/CityScene.tscn")
+	SceneRouter.goto("res://src/scenes/CareerTutorial.tscn")

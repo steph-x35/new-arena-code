@@ -114,11 +114,15 @@ const DUNK_RANGE_FT := 6.0
 
 var court: Node2D
 
+var floor_reflection: Node2D
+
 const BASE_SPEED := 300.0   # matches the solo court's walk pace
 const BASE_ACCEL := 2100.0
 
 func _ready() -> void:
 	court = get_parent()
+	floor_reflection = preload("res://src/ui/FloorReflection.gd").new()
+	add_child(floor_reflection)
 	z_index = 10
 	add_to_group("players")
 	add_to_group("team_%d" % team)
@@ -318,7 +322,7 @@ func _physics_process(delta: float) -> void:
 		possession_time = 0.0
 		posting = false   # senza palla non esiste post up
 	if shot_charge >= 0.0:
-		shot_charge += delta
+		shot_charge += delta * 1.12
 		# SAFETY: if the finger's release event was lost (multi-touch on Android
 		# drops it often), never let the charge hang forever. Auto-fire as a very
 		# late shot instead of soft-locking the player with a stuck meter.
@@ -1176,6 +1180,12 @@ func _draw() -> void:
 	embedded_dribble = has_ball and kind == Avatar.DRIBBLE and fake_t <= 0.0 and not fake_locked
 	if was_embedded != embedded_dribble and court != null and court.ball != null and court.ball.holder == self:
 		court.ball.queue_redraw()
+	# Indoor parquet reflection follows the actual animated pose, anchored at
+	# floor level. Disable it for the street and low-graphics mode.
+	if floor_reflection != null:
+		floor_reflection.visible = not bool(Settings.get_v("lowgfx", false)) and court != null and not court.friendly_1v1
+		if floor_reflection.visible:
+			floor_reflection.update_reflection(proj - position + Vector2(0, air_draw * dscale * 0.25), h, facing, po, cols, dscale)
 	Avatar.draw_body(self, feet, h, facing, po, cols, embedded_dribble, false, is_user,
 		Court.BALL_R, Transform2D(0.0, Vector2(1.0 - squash * 0.5, 1.0 + squash) * dscale, 0.0, proj - position))
 	# HEAT CHECK: lingue di fuoco sopra la testa (stesse del court solo)

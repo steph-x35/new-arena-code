@@ -18,6 +18,7 @@ const BALL_R := Court.BALL_R
 const DUNK_FT := 6.0   # si parte dalla semicirconferenza sotto canestro
 const CAM_ZOOM := 1.04
 
+var floor_reflection: Node2D
 var joystick: VirtualJoystick
 var player_pos := Vector2(280.0, 0.0)      # court space, ~26 ft out
 var facing := 1.0
@@ -211,6 +212,8 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(
 		Color(0.30, 0.44, 0.23) if outdoor else Color(0.10, 0.11, 0.14))
 	_build_hud()
+	floor_reflection = preload("res://src/ui/FloorReflection.gd").new()
+	add_child(floor_reflection)
 	_spawn_npcs()
 	# The indoor equipment lives in one shared world from the start, even if
 	# the player never opens first person. Rendering alone is disabled in 2D.
@@ -1052,7 +1055,7 @@ func _process(delta: float) -> void:
 			Game.advance_time(1)
 
 	if charging:
-		charge += delta
+		charge += delta * 1.12
 		if charge > 2.2:
 			_shoot_up()
 
@@ -2529,6 +2532,10 @@ func _draw_player() -> void:
 		player_colours["shorts"] = Game.team_colour(0).darkened(0.35)
 		player_colours["kit"] = true
 		player_colours["num"] = str(int(Game.profile.get("jersey", 7)))
+	if floor_reflection != null:
+		floor_reflection.visible = not outdoor and not first_person_on and not bool(Settings.get_v("lowgfx", false))
+		if floor_reflection.visible:
+			floor_reflection.update_reflection(feet + Vector2(0, lift * 0.25), h, facing, po, player_colours)
 	if hang_body and dunk_phase == "hang":
 		# Corpo DRETTO di fronte, braccia standard, oscillazione piccola
 		# attorno alle mani sul labbro del ferro (lato giocatore).
