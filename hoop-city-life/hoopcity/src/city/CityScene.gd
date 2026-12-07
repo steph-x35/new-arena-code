@@ -107,7 +107,7 @@ func _build_world() -> void:
 	# what made the street view judder once you got walking.
 	var cam := Camera2D.new()
 	# Raised so the frame is the street + shop roofs, not empty tarmac below.
-	cam.zoom = Vector2(0.88, 0.88)
+	cam.zoom = Vector2(0.82, 0.82)
 	add_child(cam)
 	cam.make_current()
 
@@ -215,7 +215,9 @@ func _process(delta: float) -> void:
 	# Follow the player with the sibling camera (no smoothing, so no jitter).
 	var cam := get_viewport().get_camera_2d()
 	if cam != null:
-		cam.position = player.position + Vector2(0.0, -210.0)
+		# Keep the opposite sidewalk in frame, including when the player is
+		# near the top edge, so crossing pedestrians exit naturally on foot.
+		cam.position = Vector2(player.position.x, maxf(player.position.y - 100.0, 170.0))
 	# Time advances with DISTANCE walked, not with frames: the old code called
 	# Game.advance_time() every single frame while moving (the %30 gate still
 	# ran advance_time(0) on the other 29), and each call walked the profile,

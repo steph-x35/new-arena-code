@@ -87,6 +87,12 @@ func _draw() -> void:
 	# sidewalk + road
 	draw_rect(Rect2(-3800, 140, 8000, 60), Color(0.62, 0.62, 0.6).lerp(Color(0.2, 0.21, 0.26), night))
 	draw_rect(Rect2(-3800, 340, 8000, 220), Color(0.24, 0.24, 0.27).lerp(Color(0.09, 0.09, 0.12), night))
+	# Opposite sidewalk: crossing pedestrians continue walking instead of
+	# ending on the edge of the road or disappearing behind the viewport.
+	draw_rect(Rect2(-3800, 560, 8000, 140), Color(0.56, 0.56, 0.54).lerp(Color(0.19, 0.20, 0.24), night))
+	draw_line(Vector2(-3800, 560), Vector2(4200, 560), Color(0.75, 0.74, 0.69, 0.7), 4)
+	for i in range(-47, 53):
+		draw_line(Vector2(i * 80, 562), Vector2(i * 80 + 8, 700), Color(0.25, 0.25, 0.25, 0.17), 1)
 	draw_rect(Rect2(-3800, 200, 8000, 140), Color(0.58, 0.58, 0.57).lerp(Color(0.18, 0.19, 0.24), night))
 	for i in range(-70, 72):
 		draw_rect(Rect2(i * 100, 445, 55, 6), Color(0.9, 0.85, 0.4, 0.7))

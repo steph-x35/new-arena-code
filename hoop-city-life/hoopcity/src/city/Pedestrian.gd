@@ -15,10 +15,10 @@ var cols := {}
 var h_scale := 1.0
 var night := 0.0
 var t := 0.0
-var crossing_state := 0 # walking, waiting, crossing out, far-side pause, crossing back
+var crossing_state := 0 # walking, waiting, crossing out, far-side walk, crossing back, wait
 var crossing_x := 0.0
 var crossing_cooldown := 0.0
-var far_pause := 0.0
+var far_target_x := 0.0
 var _last_x := 0.0                  # repaint only when he has really moved
 
 const PAVEMENT_TOP := 252.0
@@ -105,11 +105,19 @@ func _crossing_step(delta: float, allowed: bool) -> void:
 		2:
 			position.y = move_toward(position.y, 580.0, 95.0 * delta)
 			if position.y >= 580.0:
+				# Continue along the opposite sidewalk, naturally leaving the
+				# camera view instead of vanishing or instantly turning around.
+				if (crossing_x >= 1800.0 and dir > 0.0) or (crossing_x <= -900.0 and dir < 0.0):
+					dir = -dir
+				far_target_x = crossing_x + dir * StreetTraffic.CROSSING_INTERVAL
 				crossing_state = 3
-				far_pause = 2.0
 		3:
-			far_pause -= delta
-			if far_pause <= 0.0 and allowed:
+			position.x = move_toward(position.x, far_target_x, speed * delta)
+			if is_equal_approx(position.x, far_target_x):
+				crossing_x = far_target_x
+				crossing_state = 5
+		5:
+			if allowed:
 				crossing_state = 4
 		4:
 			position.y = move_toward(position.y, 310.0, 95.0 * delta)

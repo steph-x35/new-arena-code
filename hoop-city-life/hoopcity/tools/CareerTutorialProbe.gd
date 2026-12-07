@@ -73,7 +73,12 @@ func _ready() -> void:
 	pedestrian._crossing_step(0.1, true)
 	pedestrian._crossing_step(3.0, false)
 	check("pedestrian crosses both lanes", pedestrian.crossing_state == 3 and pedestrian.position.y == 580.0)
-	pedestrian._crossing_step(3.0, true)
+	var far_start: float = pedestrian.position.x
+	pedestrian._crossing_step(1.0, false)
+	check("pedestrian walks on far sidewalk instead of disappearing", pedestrian.crossing_state == 3 and pedestrian.position.x > far_start and pedestrian.position.y == 580.0)
+	pedestrian._crossing_step(30.0, false)
+	check("pedestrian reaches next crossing", pedestrian.crossing_state == 5 and pedestrian.position.x == 900.0)
+	pedestrian._crossing_step(0.1, true)
 	pedestrian._crossing_step(3.0, false)
 	check("pedestrian returns to sidewalk", pedestrian.crossing_state == 0 and pedestrian.position.y == 310.0)
 	pedestrian.free()
