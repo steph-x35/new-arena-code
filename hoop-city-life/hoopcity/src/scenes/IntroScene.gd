@@ -33,9 +33,11 @@ const FLOOR_Y := 250.0
 const HOOP := Vector2(340.0, -120.0)
 const T_SWISH := 3.05
 var intro_music_before := 0.0
+var _ignore_opening_input_until := 0
 var _news_shown := false       # la finestra NOVITA' esce una volta sola
 
 func _ready() -> void:
+	_ignore_opening_input_until = Time.get_ticks_msec() + 350
 	Sfx.play_life()
 	intro_music_before = Sfx.music.volume_db
 	Sfx.music.volume_db = minf(intro_music_before + 3.0, 0.0)
@@ -195,6 +197,8 @@ func _layout() -> void:
 	buttons.position = Vector2((s.x - width) * 0.5, maxf(s.y * 0.10 + 140.0, s.y - height - 75.0))
 
 func _unhandled_input(event: InputEvent) -> void:
+	if Time.get_ticks_msec() < _ignore_opening_input_until:
+		return
 	var tap: bool = (event is InputEventScreenTouch and event.pressed) \
 		or (event is InputEventMouseButton and event.pressed) \
 		or (event is InputEventKey and event.pressed)

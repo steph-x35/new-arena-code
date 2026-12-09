@@ -104,6 +104,7 @@ func _ready() -> void:
 	pedestrian._crossing_step(3.0, false)
 	check("pedestrian returns to sidewalk", pedestrian.crossing_state == 0 and pedestrian.position.y == 310.0)
 	pedestrian.free()
+	check("2D is the default on new settings", not bool(Settings.get_v("court_default_3d", false)))
 	var solo = load("res://src/scenes/SoloCourt.tscn").instantiate()
 	Settings.data["court_default_3d"] = true
 	Game.profile["last_building"] = "park"
@@ -113,6 +114,26 @@ func _ready() -> void:
 	solo._toggle_first_person()
 	check("2D remains available", not solo.first_person_on and solo.court_art.visible)
 	solo.queue_free()
+	var builder = preload("res://src/ui/AttributeBuilder.gd").new()
+	add_child(builder)
+	Game.profile = Game.default_profile()
+	Game.ensure_attribute_builder()
+	Game.profile["attr_points"] = 50
+	builder.build(2, false)
+	check("creator shows ten-segment controls", builder.segments.size() == Game.ATTRS.size() and builder.sliders.is_empty())
+	var base: int = Game.attr("close")
+	builder._change("close", 1)
+	check("segment controls spend real attribute points", Game.attr("close") > base and int(Game.profile["attr_points"]) < 50)
+	Game.profile["beard_style"] = 2
+	Game.profile["eye_color"] = 2
+	var appearance: Dictionary = Avatar.colours(true)
+	check("face choices reach in-game avatar", appearance["beard_style"] == 2 and appearance["eye_color"] == 2)
+	var face = preload("res://src/ui/FacePreview.gd").new()
+	add_child(face)
+	face.size = Vector2(330, 300)
+	await get_tree().process_frame
+	face.queue_free()
+	builder.queue_free()
 	var city_script = preload("res://src/city/CityScene.gd")
 	check("city camera restores building framing", city_script.CITY_ZOOM == Vector2(0.88, 0.88) and city_script.city_camera_target(Vector2(300, 250)) == Vector2(300, 40))
 	print("CAREER TUTORIAL OK=", fails == 0)

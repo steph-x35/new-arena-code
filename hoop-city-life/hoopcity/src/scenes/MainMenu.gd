@@ -207,6 +207,9 @@ func _ready() -> void:
 	UIKit.big_button(v, Loc.t("menu.settings"), func():
 		SceneRouter.goto("res://src/scenes/SettingsScene.tscn"), "", _btn_w)
 	UIKit.big_button(v, Loc.t("menu.quit"), func(): get_tree().quit(), "", _btn_w)
+	if SceneRouter.protect_menu_return:
+		SceneRouter.protect_menu_return = false
+		_protect_buttons_after_return(v)
 	var ver := Label.new()
 	ver.text = "v%s" % Game.VERSION
 	ver.add_theme_font_size_override("font_size", 16)
@@ -219,6 +222,17 @@ func _ready() -> void:
 	var _mv: Viewport = get_viewport()
 	if _mv != null and not _mv.size_changed.is_connected(mv_rel):
 		_mv.size_changed.connect(mv_rel)
+
+func _protect_buttons_after_return(container: Node) -> void:
+	# Do not let a lingering touch from the Back button activate Quick Game.
+	var buttons: Array[BaseButton] = []
+	for child in container.get_children():
+		if child is BaseButton and not child.disabled:
+			buttons.append(child)
+			child.disabled = true
+	await get_tree().create_timer(0.45).timeout
+	for button in buttons:
+		if is_instance_valid(button): button.disabled = false
 
 func mv_rel() -> void:
 	## Ritira hero e colonna bottoni quando le dimensioni reali cambiano

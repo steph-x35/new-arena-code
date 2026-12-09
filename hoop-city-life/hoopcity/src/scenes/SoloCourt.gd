@@ -223,7 +223,7 @@ func _ready() -> void:
 	# the player never opens first person. Rendering alone is disabled in 2D.
 	if not outdoor and not pregame_warmup:
 		_ensure_first_person()
-	if not pregame_warmup and bool(Settings.get_v("court_default_3d", true)):
+	if not pregame_warmup and bool(Settings.get_v("court_default_3d", false)):
 		_toggle_first_person()
 	set_process(true)
 	queue_redraw()

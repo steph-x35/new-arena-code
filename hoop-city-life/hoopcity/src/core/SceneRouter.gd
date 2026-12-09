@@ -7,6 +7,7 @@ var pregame_return_path := "res://src/scenes/ArenaLobby.tscn"
 var friendly_1v1 := false
 var friendly_look: Dictionary = {}
 var friendly_name := ""
+var protect_menu_return := false
 
 const COURT_SCENES := ["MatchScene", "PregameWarmup", "DrillScene", "GymScene", "SoloCourt", "TeamCourt", "DuelScene", "CareerTutorial"]
 var _audio_route_epoch := 0

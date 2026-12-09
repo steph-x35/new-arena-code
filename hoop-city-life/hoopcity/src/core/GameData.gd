@@ -1,6 +1,6 @@
 extends Node
 
-const VERSION := "2.50.8"
+const VERSION := "2.50.9"
 
 ## Difficoltà scelta nelle impostazioni: 0 Facile, 1 Normale, 2 Duro, 3 Incubo.
 ## Moltiplica la skill dell'AI e alza il suo MINIMO: con "Duro" anche i
@@ -62,6 +62,10 @@ func default_profile() -> Dictionary:
 		"skin": 2,
 		"hair": 0,
 		"face": 0,
+		"beard_style": 0,
+		"eye_style": 0,
+		"eye_color": 0,
+		"brow_style": 0,
 		"jersey": 7,
 		"team": "Riverside Ravens",
 		"home_floor2": false,      # the second floor, bought for 1000 coins

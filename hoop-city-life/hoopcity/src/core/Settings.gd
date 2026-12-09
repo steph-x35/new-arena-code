@@ -13,7 +13,7 @@ var data := {
 	"left_handed_ui": false,
 	"show_shot_meter": true,
 	"shot_meter_style": "vertical",
-	"court_default_3d": true,
+	"court_default_3d": false,
 	"show_player_names": true,
 	"vibration": true,
 }

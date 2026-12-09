@@ -76,7 +76,11 @@ static func colours(is_user := true, team_col := Color(0.16, 0.45, 0.85)) -> Dic
 		"shorts": _wear("shorts", Color(0.20, 0.22, 0.30)),
 		"shoes": _wear("shoes", Color(0.90, 0.90, 0.92)),
 		"num": str(int(_game().profile.get("jersey", 7))),
-		"kit": kit_on, "trim": Color(0.95, 0.95, 0.97)}
+		"kit": kit_on, "trim": Color(0.95, 0.95, 0.97),
+		"beard_style": int(_game().profile.get("beard_style", 0)),
+		"eye_style": int(_game().profile.get("eye_style", 0)),
+		"eye_color": int(_game().profile.get("eye_color", 0)),
+		"brow_style": int(_game().profile.get("brow_style", 0))}
 
 static func _wear(slot: String, fallback: Color) -> Color:
 	var outfit: Dictionary = _game().profile.get("outfit", {})
@@ -621,15 +625,31 @@ static func draw_body(c: CanvasItem, base: Vector2, h: float, facing: float,
 			else:
 				c.draw_arc(head_c, head_r, PI, TAU, 16, hair, head_r * 0.62)
 	if face_visible(back, head_r):
-		var eye_r: float = maxf(head_r * 0.11, 1.0)
+		var eye_style: int = clampi(int(cols.get("eye_style", 0)), 0, 2)
+		var eye_r: float = maxf(head_r * [0.11, 0.14, 0.08][eye_style], 1.0)
 		var eye_dy: float = head_r * 0.06
-		var eye_col := Color(0.10, 0.09, 0.12)
+		var eye_colors := [Color(0.10, 0.09, 0.12), Color(0.24, 0.42, 0.64), Color(0.26, 0.48, 0.30), Color(0.43, 0.26, 0.16)]
+		var eye_col: Color = eye_colors[clampi(int(cols.get("eye_color", 0)), 0, 3)]
 		if turn > 0.5:
 			# profile: a single eye on the leading side of the head
 			c.draw_circle(head_c + Vector2(sdir * head_r * 0.38, eye_dy), eye_r, eye_col)
 		else:
 			for sx in [-1.0, 1.0]:
 				c.draw_circle(head_c + Vector2(sx * head_r * 0.32, eye_dy), eye_r, eye_col)
+		var brow_style: int = clampi(int(cols.get("brow_style", 0)), 0, 2)
+		if brow_style > 0:
+			var offsets := [sdir * 0.38] if turn > 0.5 else [-0.32, 0.32]
+			for sx in offsets:
+				var brow := head_c + Vector2(float(sx) * head_r, -head_r * 0.18)
+				c.draw_line(brow + Vector2(-head_r * 0.14, 0), brow + Vector2(head_r * 0.14, -head_r * 0.04), hair, maxf(1.0, head_r * (0.07 if brow_style == 1 else 0.12)))
+		var beard: int = clampi(int(cols.get("beard_style", 0)), 0, 3)
+		if beard > 0:
+			if beard == 1:
+				c.draw_line(head_c + Vector2(-head_r * 0.20, head_r * 0.37), head_c + Vector2(head_r * 0.20, head_r * 0.37), hair, maxf(1.0, head_r * 0.10))
+			elif beard == 2:
+				c.draw_arc(head_c + Vector2(0, head_r * 0.28), head_r * 0.55, 0.15, PI - 0.15, 14, hair, maxf(1.0, head_r * 0.18))
+			else:
+				c.draw_arc(head_c + Vector2(0, head_r * 0.17), head_r * 0.72, 0.10, PI - 0.10, 14, hair, maxf(1.0, head_r * 0.30))
 		# nose -- a little wedge that points the way he is facing
 		var nose_y: float = head_y + head_r * 0.20
 		if turn > 0.5:

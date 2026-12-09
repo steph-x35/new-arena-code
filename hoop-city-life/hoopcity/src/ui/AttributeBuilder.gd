@@ -17,6 +17,7 @@ var effects := {}
 var glow_styles := {}
 var glow_colors := {}
 var save_on_change := false
+var segments := {}
 
 func build(columns := 1, persist := false) -> void:
 	Game.ensure_attribute_builder()
@@ -27,7 +28,7 @@ func build(columns := 1, persist := false) -> void:
 	summary.add_theme_color_override("font_color", Color(1.0, 0.84, 0.45))
 	add_child(summary)
 	var hint := Label.new()
-	hint.text = "Trascina o usa +/−. Alcune abilità collegate crescono insieme."
+	hint.text = "Usa +/−. I 10 quadratini mostrano la valutazione; ogni punto ha un costo." if not persist else "Trascina o usa +/−. Alcune abilità collegate crescono insieme."
 	hint.add_theme_font_size_override("font_size", 15)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(hint)
@@ -62,6 +63,18 @@ func build(columns := 1, persist := false) -> void:
 			minus.custom_minimum_size = Vector2(38, 38)
 			minus.pressed.connect(func(): _change(a, -1))
 			row.add_child(minus)
+			if not persist:
+				var blocks = preload("res://src/ui/AttributeSegments.gd").new()
+				blocks.colour = col
+				blocks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				row.add_child(blocks)
+				segments[a] = blocks
+				var add := Button.new()
+				add.text = "+"
+				add.custom_minimum_size = Vector2(38, 38)
+				add.pressed.connect(func(): _change(a, 1))
+				row.add_child(add)
+				continue
 			var slider := HSlider.new()
 			slider.min_value = 1
 			slider.max_value = 99
@@ -123,8 +136,11 @@ func _sync() -> void:
 	syncing = true
 	summary.text = "PUNTI DISPONIBILI  %d" % int(Game.profile.get("attr_points", 0))
 	for a in Game.ATTRS:
-		if not sliders.has(a): continue
-		(sliders[a] as HSlider).set_value_no_signal(Game.attr(a))
+		if not values.has(a): continue
+		if sliders.has(a): (sliders[a] as HSlider).set_value_no_signal(Game.attr(a))
+		if segments.has(a):
+			segments[a].rating = Game.attr(a)
+			segments[a].queue_redraw()
 		(values[a] as Label).text = "%s  %d" % [Game.ATTR_LABELS[a], Game.attr(a)]
 	syncing = false
 
@@ -133,12 +149,13 @@ func _flash_value(a: String) -> void:
 	if effects.has(a) and is_instance_valid(effects[a]):
 		(effects[a] as Tween).kill()
 	label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.32))
-	var fill: StyleBoxFlat = glow_styles[a]
-	var col: Color = glow_colors[a]
-	fill.shadow_color = Color(col.r, col.g, col.b, 0.85)
 	var tween := create_tween().set_parallel(true)
 	effects[a] = tween
-	tween.tween_property(fill, "shadow_color", Color(col.r, col.g, col.b, 0.0), 0.75)
+	if glow_styles.has(a):
+		var fill: StyleBoxFlat = glow_styles[a]
+		var col: Color = glow_colors[a]
+		fill.shadow_color = Color(col.r, col.g, col.b, 0.85)
+		tween.tween_property(fill, "shadow_color", Color(col.r, col.g, col.b, 0.0), 0.75)
 	tween.tween_method(func(c: Color):
 		if is_instance_valid(label): label.add_theme_color_override("font_color", c),
 		Color(1.0, 0.84, 0.32), Color.WHITE, 0.65)

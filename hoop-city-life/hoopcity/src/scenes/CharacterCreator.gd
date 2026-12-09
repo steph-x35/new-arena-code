@@ -69,6 +69,13 @@ func _ready() -> void:
 		b.pressed.connect(cfg[1])
 		looks.add_child(b)
 
+	var face_button := Button.new()
+	face_button.text = "PERSONALIZZA VISO" if Loc.lang == "it" else "CUSTOMIZE FACE"
+	face_button.custom_minimum_size = Vector2(610, 56)
+	face_button.add_theme_font_size_override("font_size", 20)
+	face_button.pressed.connect(_edit_face)
+	v.add_child(face_button)
+
 	# START CAREER is the one mandatory action on this screen, so it is pinned
 	# to the bottom edge OUTSIDE the scroll area: a player must never have to
 	# discover a scroll gesture to get into the game.
@@ -210,6 +217,43 @@ func _refresh() -> void:
 	info.text = "\n".join(lines)
 	if preview: preview.queue_redraw()
 
+func _edit_face() -> void:
+	var panel: GamePanel = GamePanel.new().build("VISO / FACE", Vector2(980, 640))
+	$UI.add_child(panel)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 24)
+	panel.body.add_child(row)
+	var face = preload("res://src/ui/FacePreview.gd").new()
+	row.add_child(face)
+	var controls := VBoxContainer.new()
+	controls.add_theme_constant_override("separation", 6)
+	controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(controls)
+	var options := [
+		["Pelle / Skin", "skin", 5],
+		["Capelli / Hair", "hair_style", 8],
+		["Colore capelli / Hair color", "hair", Game.HAIR_COLORS.size()],
+		["Barba / Beard", "beard_style", 4],
+		["Forma occhi / Eyes", "eye_style", 3],
+		["Colore occhi / Eye color", "eye_color", 4],
+		["Sopracciglia / Brows", "brow_style", 3],
+	]
+	for option in options:
+		var key: String = option[1]
+		var maximum: int = option[2]
+		var label: String = option[0]
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(480, 48)
+		b.add_theme_font_size_override("font_size", 18)
+		b.text = "%s  ‹  %d / %d  ›" % [label, int(Game.profile.get(key, 0)) + 1, maximum]
+		b.pressed.connect(func():
+			Game.profile[key] = (int(Game.profile.get(key, 0)) + 1) % maximum
+			b.text = "%s  ‹  %d / %d  ›" % [label, int(Game.profile[key]) + 1, maximum]
+			face.queue_redraw()
+			_refresh())
+		controls.add_child(b)
+	panel.add_button("FATTO / DONE", func(): panel.close(), true)
+
 func _start() -> void:
 	Game.profile["name"] = name_edit.text.strip_edges() if name_edit.text.strip_edges() != "" else "Alex Reyes"
 	var panel: GamePanel = GamePanel.new().build("SCHEDA GIOCATORE", Vector2(1020, 660))
@@ -217,7 +261,7 @@ func _start() -> void:
 	panel.add_text("%s  ·  %s  ·  %d cm  ·  %d kg" % [Game.profile["name"], Game.profile["position"], Game.profile["height_cm"], Game.profile["weight_kg"]], 24, Color(1.0, 0.69, 0.35))
 	Game.ensure_attribute_builder()
 	if not builder_started:
-		Game.profile["attr_points"] = int(Game.profile.get("attr_points", 0)) + 95
+		Game.profile["attr_points"] = int(Game.profile.get("attr_points", 0)) + 50
 		builder_started = true
 	panel.add_text("Scegli la tua specialità: le valutazioni alte costano più punti.", 18)
 	var editor = preload("res://src/ui/AttributeBuilder.gd").new()

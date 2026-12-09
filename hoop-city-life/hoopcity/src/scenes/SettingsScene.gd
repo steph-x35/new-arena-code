@@ -135,7 +135,9 @@ func _ready() -> void:
 	back.text = Loc.t("common.back")
 	back.custom_minimum_size = Vector2(240, 70)
 	back.add_theme_font_size_override("font_size", 24)
-	back.pressed.connect(func(): SceneRouter.goto("res://src/scenes/IntroScene.tscn"))
+	back.pressed.connect(func():
+		SceneRouter.protect_menu_return = true
+		SceneRouter.goto("res://src/scenes/MainMenu.tscn"))
 	v.add_child(back)
 	_refresh()
 
