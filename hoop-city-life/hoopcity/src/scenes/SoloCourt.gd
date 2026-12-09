@@ -221,9 +221,9 @@ func _ready() -> void:
 	_spawn_npcs()
 	# The indoor equipment lives in one shared world from the start, even if
 	# the player never opens first person. Rendering alone is disabled in 2D.
-	if not outdoor and not pregame_warmup:
+	if not outdoor and not pregame_warmup and not OS.has_feature("iphone_beta"):
 		_ensure_first_person()
-	if not pregame_warmup and bool(Settings.get_v("court_default_3d", false)):
+	if not pregame_warmup and not OS.has_feature("iphone_beta") and bool(Settings.get_v("court_default_3d", false)):
 		_toggle_first_person()
 	set_process(true)
 	queue_redraw()

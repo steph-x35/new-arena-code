@@ -277,7 +277,9 @@ func _static_bounds() -> Rect2:
 ## throwaway SubViewport, then a CPU readback). Falls back to vector drawing
 ## where readback is impossible (headless dummy renderer).
 func request_rebake() -> void:
-	if env == "street":
+	if env == "street" or OS.has_feature("iphone_beta"):
+		# iOS WebKit can lose WebGL when allocating offscreen viewports.
+		# The existing vector fallback draws the same court without a bake.
 		_static_tex = null
 		if static_layer != null:
 			static_layer.queue_redraw()

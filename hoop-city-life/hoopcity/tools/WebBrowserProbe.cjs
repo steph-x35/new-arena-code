@@ -8,7 +8,8 @@ const fs = require('fs');
     let browser;
     try {
       browser = await type.launch({ headless: false, ...(name === 'chromium' ? { args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } : {}) });
-      const context = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true });
+      const context = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true,
+        ...(name === 'webkit' ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' } : {}) });
       const page = await context.newPage();
       const logs = [];
       page.on('pageerror', e => logs.push('PAGEERROR ' + e.message));
@@ -29,7 +30,10 @@ const fs = require('fs');
       }
       if (colors.size < 8) throw new Error(`Game screen appears blank (${colors.size} colors)`);
       if (logs.some(x => /SCRIPT ERROR|Parse Error|PAGEERROR|WebGL context lost/i.test(x))) throw new Error(logs.join('\n'));
-      console.log(`${name}: PASS, canvas ${Math.round(box.width)}x${Math.round(box.height)}, ${colors.size} sampled colors`);
+      if (name === 'webkit' && await page.evaluate(() => window.devicePixelRatio) !== 1) throw new Error('iPhone pixel-ratio cap not active');
+      await page.evaluate(() => document.querySelector('canvas').dispatchEvent(new Event('webglcontextlost', { cancelable: true })));
+      if (!(await page.locator('#iphone-recovery').isVisible())) throw new Error('WebGL recovery message not shown');
+      console.log(`${name}: PASS, canvas ${Math.round(box.width)}x${Math.round(box.height)}, ${colors.size} sampled colors, recovery message displayed`);
       if (logs.length) console.log(logs.join('\n'));
       await context.close();
     } catch (e) {

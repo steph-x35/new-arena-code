@@ -14,6 +14,7 @@ var cinematic_camera: Tween
 var city_camera: Camera2D
 var city_view: SubViewport
 var city_layer: CanvasLayer
+var city_flat: Node2D
 var city_tween: Tween
 var tutorial_done := false
 var shot_pause := 0.0
@@ -60,6 +61,15 @@ func _build_city_shot() -> void:
 	city_layer = CanvasLayer.new()
 	city_layer.layer = 35
 	add_child(city_layer)
+	if OS.has_feature("iphone_beta"):
+		# Draw the same city directly on a canvas layer instead of allocating
+		# an extra WebGL render target on iOS.
+		city_flat = preload("res://src/city/CityVisual.gd").new()
+		city_flat.set("buildings", preload("res://src/city/CityScene.gd").BUILDINGS)
+		city_flat.scale = Vector2.ONE * 0.9
+		city_layer.add_child(city_flat)
+		city_layer.visible = false
+		return
 	var container := SubViewportContainer.new()
 	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	container.stretch = true
@@ -145,6 +155,13 @@ func _build_dialogue() -> void:
 
 func _show_city(show: bool) -> void:
 	city_layer.visible = show
+	if city_flat != null:
+		if city_tween != null and city_tween.is_valid(): city_tween.kill()
+		if show:
+			city_flat.position = get_viewport_rect().size * 0.5 + Vector2(450, 0)
+			city_tween = create_tween()
+			city_tween.tween_property(city_flat, "position:x", get_viewport_rect().size.x * 0.5 - 558.0, 9.0).set_trans(Tween.TRANS_SINE)
+		return
 	city_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if show else SubViewport.UPDATE_DISABLED
 	if city_tween != null and city_tween.is_valid(): city_tween.kill()
 	if show:

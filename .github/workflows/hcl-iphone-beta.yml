@@ -32,12 +32,14 @@ jobs:
           set -euo pipefail
           # Only this beta export changes these options; Android/Windows stay untouched.
           sed -i 's|vram_texture_compression/for_mobile=false|vram_texture_compression/for_mobile=true|;s|html/experimental_virtual_keyboard=false|html/experimental_virtual_keyboard=true|' export_presets.cfg
+          python3 -c 'from pathlib import Path; p=Path("export_presets.cfg"); s=p.read_text(); a=s.index("[preset.1]"); s=s[:a]+s[a:].replace("custom_features=\"\"", "custom_features=\"iphone_beta\"", 1); p.write_text(s)'
           godot --headless --import > /tmp/import-first.log 2>&1 || true
           godot --headless --import > /tmp/import.log 2>&1
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/import.log; then exit 1; fi
           mkdir -p /tmp/iphone-beta/game
           godot --headless --export-release Web /tmp/iphone-beta/game/index.html > /tmp/export.log 2>&1 || { cat /tmp/export.log; exit 1; }
           cat /tmp/export.log
+          python3 tools/patch_iphone_shell.py /tmp/iphone-beta/game/index.html
           for f in index.html index.js index.pck index.wasm; do test -s /tmp/iphone-beta/game/$f; done
           grep -q 'GODOT_THREADS_ENABLED = false' /tmp/iphone-beta/game/index.html
       - name: Install browser test engines

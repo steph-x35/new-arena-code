@@ -98,6 +98,10 @@ func _ready() -> void:
 	# .sample remaps are), so the directory scan found nothing on Android and
 	# every Sfx.play() became a silent no-op -- the "no audio at all" bug.
 	for n in SFX_NAMES:
+		# Large ambience/music tracks are deferred only in the experimental
+		# iPhone build. Loading every WAV before the menu spikes memory.
+		if OS.has_feature("iphone_beta") and n in ["music_rhythm", "music_lounge", "music_jazz2", "court_amb", "nyc_street"]:
+			continue
 		var s = load(SFX_DIR + n + ".wav") as AudioStreamWAV
 		if s:
 			_streams[n] = s
@@ -117,6 +121,19 @@ func _ready() -> void:
 			s.loop_end = s.data.size() * 2 if s.format == AudioStreamWAV.FORMAT_IMA_ADPCM \
 				else s.data.size() / 2
 	apply_settings()
+
+func _get_stream(name: String) -> AudioStream:
+	var stream: AudioStream = _streams.get(name)
+	if stream == null and OS.has_feature("iphone_beta") and name in SFX_NAMES:
+		var wav := load(SFX_DIR + name + ".wav") as AudioStreamWAV
+		if wav != null:
+			if name in ["traffic_loop", "nyc_street", "rain_loop", "music_lounge", "music_jazz", "music_jazz2", "crowd_amb", "court_amb", "music_rhythm"]:
+				wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+				wav.loop_begin = 0
+				wav.loop_end = wav.data.size() * 2 if wav.format == AudioStreamWAV.FORMAT_IMA_ADPCM else wav.data.size() / 2
+			_streams[name] = wav
+			stream = wav
+	return stream
 
 func apply_settings() -> void:
 	# Settings can load before this autoload has created its audio buses.
@@ -165,7 +182,7 @@ func play(name: String, volume_db := 0.0, pitch := 1.0) -> void:
 	_play_impl(_pool, name, volume_db, pitch)
 
 func _play_impl(pool: Array, name: String, volume_db: float, pitch: float) -> void:
-	var s: AudioStream = _streams.get(name)
+	var s: AudioStream = _get_stream(name)
 	if s == null:
 		return
 	var p: AudioStreamPlayer = pool[0]
@@ -313,7 +330,7 @@ func start_amb() -> void:
 		amb.bus = "SFX"
 		add_child(amb)
 	if amb.stream == null or not amb.playing:
-		amb.stream = _streams.get("court_amb")
+		amb.stream = _get_stream("court_amb")
 		amb.volume_db = -9.0
 		amb.play()
 
@@ -384,7 +401,7 @@ func _process(delta: float) -> void:
 # ----------------------------------------------------------------- ambient
 ## NYC street ambience: traffic and distant conversations, on the SFX bus.
 func start_traffic() -> void:
-	var s: AudioStreamWAV = _streams.get("nyc_street")
+	var s: AudioStreamWAV = _get_stream("nyc_street") as AudioStreamWAV
 	if s == null:
 		return
 	if ambient.stream == s and ambient.playing:
@@ -411,7 +428,7 @@ func stop_traffic() -> void:
 
 # ------------------------------------------------------------------- music
 func play_music(name := "music_loop") -> void:
-	var s: AudioStreamWAV = _streams.get(name)
+	var s: AudioStreamWAV = _get_stream(name) as AudioStreamWAV
 	if s == null or (music.stream == s and music.playing):
 		return
 	music.stream = s
