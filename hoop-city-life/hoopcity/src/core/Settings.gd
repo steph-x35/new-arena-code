@@ -14,6 +14,7 @@ var data := {
 	"show_shot_meter": true,
 	"shot_meter_style": "vertical",
 	"court_default_3d": false,
+	"court_view_revision": 2,
 	"show_player_names": true,
 	"vibration": true,
 }
@@ -53,6 +54,13 @@ func load_settings() -> void:
 	f.close()
 	if typeof(p) == TYPE_DICTIONARY:
 		for k in p: data[k] = p[k]
+		# Preview 2.50.8 stored 3D as its implicit default whenever ANY
+		# setting was saved. It cannot be distinguished from an explicit
+		# choice, so reset once; subsequent 3D choices are preserved.
+		if int(p.get("court_view_revision", 0)) < 2:
+			data["court_default_3d"] = false
+			data["court_view_revision"] = 2
+			save_settings()
 
 func save_settings() -> void:
 	var f := FileAccess.open(PATH, FileAccess.WRITE)
