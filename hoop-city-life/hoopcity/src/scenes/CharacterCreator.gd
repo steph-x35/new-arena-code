@@ -241,7 +241,8 @@ func _edit_face() -> void:
 		line.add_child(previous)
 		var value := Label.new()
 		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		value.custom_minimum_size = Vector2(365, 47)
+		value.custom_minimum_size = Vector2(220 if OS.has_feature("iphone_beta") else 365, 47)
+		value.clip_text = true
 		value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		value.add_theme_font_size_override("font_size", 17)

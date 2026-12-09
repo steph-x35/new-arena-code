@@ -13,7 +13,7 @@ func play_change_effect() -> void:
 		queue_redraw(), 1.0, 0.0, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(330, 300)
+	custom_minimum_size = Vector2(250, 270) if OS.has_feature("iphone_beta") else Vector2(330, 300)
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 

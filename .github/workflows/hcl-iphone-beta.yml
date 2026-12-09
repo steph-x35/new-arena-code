@@ -30,7 +30,7 @@ jobs:
         working-directory: hoop-city-life/hoopcity
         run: |
           set -euo pipefail
-          # Only this beta export changes these options; Android/Windows stay untouched.
+          # Beta: sharper default, smaller face layout, optional low-memory mode.
           sed -i 's|vram_texture_compression/for_mobile=false|vram_texture_compression/for_mobile=true|;s|html/experimental_virtual_keyboard=false|html/experimental_virtual_keyboard=true|' export_presets.cfg
           python3 -c 'from pathlib import Path; p=Path("export_presets.cfg"); s=p.read_text(); a=s.index("[preset.1]"); s=s[:a]+s[a:].replace("custom_features=\"\"", "custom_features=\"iphone_beta\"", 1); p.write_text(s)'
           godot --headless --import > /tmp/import-first.log 2>&1 || true
