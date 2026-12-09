@@ -33,6 +33,10 @@ jobs:
           # Beta: sharper default, smaller face layout, optional low-memory mode.
           sed -i 's|vram_texture_compression/for_mobile=false|vram_texture_compression/for_mobile=true|;s|html/experimental_virtual_keyboard=false|html/experimental_virtual_keyboard=true|' export_presets.cfg
           python3 -c 'from pathlib import Path; p=Path("export_presets.cfg"); s=p.read_text(); a=s.index("[preset.1]"); s=s[:a]+s[a:].replace("custom_features=\"\"", "custom_features=\"iphone_beta\"", 1); p.write_text(s)'
+          # Godot 4.3's Web Audio samples can accumulate memory on Safari.
+          # Stream playback trades some latency for lower sample pressure.
+          # This edit is confined to the Actions checkout, not the native game.
+          printf '\n[audio]\ngeneral/default_playback_type.web=0\ndriver/output_latency.web=150\n' >> project.godot
           godot --headless --import > /tmp/import-first.log 2>&1 || true
           godot --headless --import > /tmp/import.log 2>&1
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/import.log; then exit 1; fi

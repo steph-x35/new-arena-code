@@ -18,7 +18,9 @@ const fs = require('fs');
       await page.waitForFunction(() => !document.querySelector('#status'), null, { timeout: 120000 });
       await page.waitForTimeout(5000);
       await page.touchscreen.tap(400, 200);
-      await page.waitForTimeout(4000);
+      // Allow repeated audio/render frames; a single startup frame is not a
+      // stability test, and WebKit may terminate its page after initialization.
+      await page.waitForTimeout(20000);
       const box = await page.locator('canvas').boundingBox();
       if (!box || box.width < 100 || box.height < 100) throw new Error('Missing or tiny game canvas');
       const shot = await page.screenshot({ path: `/tmp/${name}-game.png` });
