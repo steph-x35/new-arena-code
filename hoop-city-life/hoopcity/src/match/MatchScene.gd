@@ -421,7 +421,7 @@ func _process(delta: float) -> void:
 
 	# shot meter
 	if u.shot_charge >= 0.0:
-		meter.visible = true
+		meter.visible = bool(Settings.get_v("show_shot_meter", true))
 		meter.frozen = false
 		meter.charge = u.shot_charge
 		meter.ideal = u.shot_ideal
@@ -460,15 +460,19 @@ func _place_meter() -> void:
 	if u.hanging:
 		rise = maxf(court.RIM_HEIGHT - body * DunkStyle.REACH, 0.0)
 	var world: Vector2 = CourtStage.m_project(u.global_position, Court.COURT_H)
-	world.y -= body + 36.0 + rise
+	var vertical: bool = String(Settings.get_v("shot_meter_style", "vertical")) == "vertical"
+	if vertical:
+		world += Vector2(body * 0.70, -body * 0.45 - rise)
+	else:
+		world.y -= body + 36.0 + rise
 	var vp: Vector2 = get_viewport_rect().size
 	var scr: Vector2 = (world - cam.global_position) * cam.zoom + vp * 0.5
-	meter.size = Vector2(120, 78)
+	meter.size = Vector2(52, 120) if vertical else Vector2(120, 78)
 	var msz: Vector2 = meter.size
 	# The arc is drawn from the BOTTOM-CENTRE of the control, so that is the
 	# point pinned above the head -- and the clamp keeps the whole arc on
 	# screen even when the shooter is up against the top sideline.
-	var pos: Vector2 = scr - Vector2(msz.x * 0.5, msz.y)
+	var pos: Vector2 = scr - (msz * 0.5 if vertical else Vector2(msz.x * 0.5, msz.y))
 	pos.x = clampf(pos.x, 8.0, maxf(vp.x - msz.x - 8.0, 8.0))
 	pos.y = clampf(pos.y, 8.0, maxf(vp.y - msz.y - 8.0, 8.0))
 	meter.position = pos

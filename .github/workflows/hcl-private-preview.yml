@@ -1,5 +1,5 @@
 name: HCL private preview
-# 2.50.7 tutorial touch, jazz and pedestrian crossings
+# 2.50.8 tutorial touch, jazz and pedestrian crossings
 on:
   push:
     paths:
@@ -76,14 +76,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build
-          godot --headless --export-release Android build/HoopCity-v2.50.7.apk > /tmp/android.log 2>&1 || { cat /tmp/android.log; exit 1; }
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/HoopCity-v2.50.7.apk
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging build/HoopCity-v2.50.7.apk | grep "package: name='com.example.hoopcity' versionCode='188'"
+          godot --headless --export-release Android build/HoopCity-v2.50.8.apk > /tmp/android.log 2>&1 || { cat /tmp/android.log; exit 1; }
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/HoopCity-v2.50.8.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging build/HoopCity-v2.50.8.apk | grep "package: name='com.example.hoopcity' versionCode='189'"
           godot --headless --export-release Windows build/HCL.exe > /tmp/windows.log 2>&1 || { cat /tmp/windows.log; exit 1; }
-          test -s build/HoopCity-v2.50.7.apk && test -s build/HCL.exe
+          test -s build/HoopCity-v2.50.8.apk && test -s build/HCL.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: HCL-2.50.7
+          name: HCL-2.50.8
           path: |
-            hoop-city-life/hoopcity/build/HoopCity-v2.50.7.apk
+            hoop-city-life/hoopcity/build/HoopCity-v2.50.8.apk
             hoop-city-life/hoopcity/build/HCL.exe

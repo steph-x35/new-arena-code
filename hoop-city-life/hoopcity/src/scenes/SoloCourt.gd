@@ -223,6 +223,8 @@ func _ready() -> void:
 	# the player never opens first person. Rendering alone is disabled in 2D.
 	if not outdoor and not pregame_warmup:
 		_ensure_first_person()
+	if not pregame_warmup and bool(Settings.get_v("court_default_3d", true)):
+		_toggle_first_person()
 	set_process(true)
 	queue_redraw()
 
@@ -1061,7 +1063,7 @@ func _process(delta: float) -> void:
 			Game.advance_time(1)
 
 	if charging:
-		charge += delta * 1.12
+		charge += delta * 1.30
 		if charge > 2.2:
 			_shoot_up()
 
@@ -1134,7 +1136,7 @@ func _process(delta: float) -> void:
 			btn_shoot.text = want
 	if meter:
 		if charging:
-			meter.visible = true
+			meter.visible = bool(Settings.get_v("show_shot_meter", true))
 			meter.frozen = false
 			meter.charge = charge
 			meter.ideal = ideal
@@ -1180,15 +1182,16 @@ func _place_meter() -> void:
 		return
 	var cam: Camera2D = get_meta("cam")
 	var h: float = 64.0 * Game.height_factor()
-	var world: Vector2 = _screen(player_pos) - Vector2(0.0, h + 36.0 + _meter_lift())
+	var vertical: bool = String(Settings.get_v("shot_meter_style", "vertical")) == "vertical"
+	var world: Vector2 = _screen(player_pos) + (Vector2(h * 0.70, -h * 0.45 - _meter_lift()) if vertical else Vector2(0.0, -h - 36.0 - _meter_lift()))
 	var vp: Vector2 = get_viewport_rect().size
 	var scr: Vector2 = (world - cam.position) * cam.zoom + vp * 0.5
-	meter.size = Vector2(120, 78)
+	meter.size = Vector2(52, 120) if vertical else Vector2(120, 78)
 	var msz: Vector2 = meter.size
 	# The arc is drawn from the BOTTOM-CENTRE of the control, so that is the
 	# point pinned above the head -- and the clamp keeps the whole arc on
 	# screen even when the shooter is up against the top sideline.
-	var pos: Vector2 = scr - Vector2(msz.x * 0.5, msz.y)
+	var pos: Vector2 = scr - (msz * 0.5 if vertical else Vector2(msz.x * 0.5, msz.y))
 	pos.x = clampf(pos.x, 8.0, maxf(vp.x - msz.x - 8.0, 8.0))
 	pos.y = clampf(pos.y, 8.0, maxf(vp.y - msz.y - 8.0, 8.0))
 	meter.position = pos
@@ -1624,6 +1627,7 @@ func _shoot_up() -> void:
 		return
 	if not charging:
 		return
+	var had_fade := fade_pending
 	if fade_pending:
 		_family_tag = "FADEAWAY"
 		fade_t = 0.75
@@ -1655,8 +1659,8 @@ func _shoot_up() -> void:
 			player_pos += away.normalized() * 46.0
 
 	var w: Dictionary = ShotSystem.shot_windows(_distance_ft(), hot, Game.shot_skill(_distance_ft()))
-	var pw: float = float(w["perfect"])
-	var gw: float = float(w["good"])
+	var pw: float = meter.perfect_window if had_fade else float(w["perfect"])
+	var gw: float = meter.good_window if had_fade else float(w["good"])
 	var err: float = absf(charge - ideal)
 	var timing: float
 	var verdict: String
@@ -2439,7 +2443,8 @@ func _draw_player() -> void:
 		carry = not ball_live and not solo_loose
 	elif shot_anim > 0.0:
 		kind = Avatar.SHOOT
-		amount = clampf(shot_anim / 0.22, 0.0, 1.0)
+		amount = clampf(shot_anim / 0.16, 0.0, 1.0)
+		lift = sin(clampf(shot_anim / 0.50, 0.0, 1.0) * PI) * h * 0.36
 	elif pump_t > 0.0:
 		# pump fake: a quick triangle rise and settle with the ball held
 		kind = Avatar.SHOOT

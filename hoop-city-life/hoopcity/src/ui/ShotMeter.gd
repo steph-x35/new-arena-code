@@ -52,6 +52,10 @@ func _ang(t: float) -> float:
 	return PI * 1.11 + (t / max_charge) * (PI * 0.78)
 
 func _draw() -> void:
+	var style: String = String(Settings.get_v("shot_meter_style", "vertical"))
+	if style != "arc":
+		_draw_bar(style == "horizontal")
+		return
 	var c := _center()
 	var R: float = _r()
 	var W: float = maxf(R * 0.22, 5.0)
@@ -112,3 +116,28 @@ func _draw() -> void:
 		elif contest > 0.33:
 			lcol = Color(1, 0.75, 0.3)
 		draw_circle(c + Vector2(0.0, -R * 0.40), 4.0, lcol)
+
+## Linear meters use the same exact timing windows as scoring, including the
+## smaller green target at long range. Draw the indicator on top of the zones.
+func _draw_bar(horizontal: bool) -> void:
+	var length: float = size.x * 0.78 if horizontal else size.y * 0.85
+	var thick: float = 13.0
+	var start := Vector2(size.x * 0.11, size.y * 0.5) if horizontal else Vector2(size.x * 0.5, size.y * 0.92)
+	var axis := Vector2.RIGHT if horizontal else Vector2.UP
+	var end: Vector2 = start + axis * length
+	draw_line(start, end, Color(0.03, 0.04, 0.06, 0.92), thick + 6.0)
+	draw_line(start, end, Color(0.54, 0.16, 0.15, 0.9), thick)
+	var gw: float = good_window if good_window > 0.0 else ShotSystem.GOOD_WINDOW
+	var pw: float = perfect_window if perfect_window > 0.0 else ShotSystem.PERFECT_WINDOW
+	var scale: float = length / maxf(max_charge, 0.01)
+	var good_a: Vector2 = start + axis * clampf(ideal - gw, 0.0, max_charge) * scale
+	var good_b: Vector2 = start + axis * clampf(ideal + gw, 0.0, max_charge) * scale
+	var green_a: Vector2 = start + axis * clampf(ideal - pw, 0.0, max_charge) * scale
+	var green_b: Vector2 = start + axis * clampf(ideal + pw, 0.0, max_charge) * scale
+	draw_line(good_a, good_b, Color(0.96, 0.78, 0.22), thick)
+	draw_line(green_a, green_b, Color(0.26, 1.0, 0.40), thick)
+	var marker: Vector2 = start + axis * clampf(charge, 0.0, max_charge) * scale
+	var across := Vector2(-axis.y, axis.x)
+	draw_line(marker - across * (thick * 0.65), marker + across * (thick * 0.65), Color.WHITE, 3.0)
+	if frozen and (verdict == "PERFECT" or verdict == "GREEN"):
+		draw_line(green_a, green_b, Color(0.55, 1.0, 0.6, clampf(freeze_t / 0.75, 0.0, 1.0)), thick + 5.0)

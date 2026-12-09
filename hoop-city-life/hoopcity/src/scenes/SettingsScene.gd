@@ -22,6 +22,8 @@ func _ready() -> void:
 	_row_toggle(v, Loc.t("settings.fps"), "target_fps", 60, 30)
 	_row_toggle(v, "Prestazioni (dispositivi lenti)", "lowgfx", false, true)
 	_row_toggle(v, Loc.t("settings.meter"), "show_shot_meter", true, false)
+	_meter_style_row(v)
+	_row_toggle(v, "Visuale campo predefinita: 3D / 2D" if Loc.lang == "it" else "Default court view: 3D / 2D", "court_default_3d", true, false)
 	_row_toggle(v, Loc.t("settings.names"), "show_player_names", true, false)
 	_row_toggle(v, Loc.t("settings.left"), "left_handed_ui", true, false)
 
@@ -136,6 +138,22 @@ func _ready() -> void:
 	back.pressed.connect(func(): SceneRouter.goto("res://src/scenes/IntroScene.tscn"))
 	v.add_child(back)
 	_refresh()
+
+func _meter_style_row(v: VBoxContainer) -> void:
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(620, 62)
+	button.add_theme_font_size_override("font_size", 21)
+	var styles := ["vertical", "arc", "horizontal"]
+	var update := func():
+		var labels := ["Verticale", "Arco classico", "Orizzontale"] if Loc.lang == "it" else ["Vertical", "Classic arc", "Horizontal"]
+		var n: int = maxi(styles.find(String(Settings.get_v("shot_meter_style", "vertical"))), 0)
+		button.text = ("Barra tiro: " if Loc.lang == "it" else "Shot meter: ") + labels[n]
+	button.pressed.connect(func():
+		var n: int = maxi(styles.find(String(Settings.get_v("shot_meter_style", "vertical"))), 0)
+		Settings.set_v("shot_meter_style", styles[(n + 1) % styles.size()])
+		update.call())
+	update.call()
+	v.add_child(button)
 
 func _lang_row(v: VBoxContainer) -> void:
 	var row := HBoxContainer.new()

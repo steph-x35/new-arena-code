@@ -60,6 +60,16 @@ func _ready() -> void:
 	check("coach speech bubble stays at top", tutorial.dialogue.anchor_top == 0.0 and tutorial.message.get_parent() == tutorial.dialogue)
 	check("tap hint replaces button", tutorial.continue_hint.visible and tutorial.continue_hint.text.contains(" "))
 	check("street has no indoor parquet reflection", tutorial.floor_reflection != null and not tutorial.floor_reflection.visible)
+	check("default vertical shot meter", Settings.get_v("shot_meter_style", "vertical") == "vertical")
+	var close_window: Dictionary = ShotSystem.shot_windows(9.0, false, 60.0)
+	var deep_window: Dictionary = ShotSystem.shot_windows(25.0, false, 60.0)
+	check("green target narrows with distance", deep_window["perfect"] < close_window["perfect"])
+	for style in ["vertical", "arc", "horizontal"]:
+		Settings.data["shot_meter_style"] = style
+		tutorial.meter.visible = true
+		tutorial.meter.queue_redraw()
+		await get_tree().process_frame
+	Settings.data["shot_meter_style"] = "vertical"
 	var paths: Array = CourtStage.asphalt_cracks(Court.COURT_W, Court.COURT_H)
 	check("shared asphalt cracks are stable", paths.size() > 24 and paths == CourtStage.asphalt_cracks(Court.COURT_W, Court.COURT_H))
 	tutorial._ensure_first_person()
@@ -94,6 +104,15 @@ func _ready() -> void:
 	pedestrian._crossing_step(3.0, false)
 	check("pedestrian returns to sidewalk", pedestrian.crossing_state == 0 and pedestrian.position.y == 310.0)
 	pedestrian.free()
+	var solo = load("res://src/scenes/SoloCourt.tscn").instantiate()
+	Settings.data["court_default_3d"] = true
+	Game.profile["last_building"] = "park"
+	add_child(solo)
+	await get_tree().process_frame
+	check("normal court defaults to 3D", solo.first_person_on and solo.first_person.visible)
+	solo._toggle_first_person()
+	check("2D remains available", not solo.first_person_on and solo.court_art.visible)
+	solo.queue_free()
 	var city_script = preload("res://src/city/CityScene.gd")
 	check("city camera restores building framing", city_script.CITY_ZOOM == Vector2(0.88, 0.88) and city_script.city_camera_target(Vector2(300, 250)) == Vector2(300, 40))
 	print("CAREER TUTORIAL OK=", fails == 0)

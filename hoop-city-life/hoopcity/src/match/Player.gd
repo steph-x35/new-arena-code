@@ -322,7 +322,7 @@ func _physics_process(delta: float) -> void:
 		possession_time = 0.0
 		posting = false   # senza palla non esiste post up
 	if shot_charge >= 0.0:
-		shot_charge += delta * 1.12
+		shot_charge += delta * 1.30
 		# SAFETY: if the finger's release event was lost (multi-touch on Android
 		# drops it often), never let the charge hang forever. Auto-fire as a very
 		# late shot instead of soft-locking the player with a stuck meter.

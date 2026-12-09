@@ -8,6 +8,8 @@ func _ready() -> void:
 		assert(Loc.t("news.first_person") != "news.first_person")
 		assert(Loc.t("news.first_person.b") != "news.first_person.b")
 	Loc.lang = saved_lang
+	# Existing probe exercises explicit view switching and indoor equipment.
+	Settings.data["court_default_3d"] = false
 	Game.profile = Game.default_profile()
 	Game.profile["last_building"] = "park"
 	Game.profile["name"] = "SAKER"

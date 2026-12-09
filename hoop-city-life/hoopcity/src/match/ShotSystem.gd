@@ -45,10 +45,9 @@ static func timing_mod(t: int) -> float:
 static func shot_windows(dist_ft: float, heat := false, skill := 60.0) -> Dictionary:
 	var pw := PERFECT_WINDOW
 	var gw := GOOD_WINDOW
-	if dist_ft > 24.0:
-		var over: float = dist_ft - 24.0
-		pw = maxf(0.016, pw - over * 0.0042)
-		gw = maxf(0.05, gw - over * 0.0082)
+	var over: float = maxf(dist_ft - 8.0, 0.0)
+	pw = maxf(0.016, pw - over * 0.0015)
+	gw = maxf(0.05, gw - over * 0.0030)
 	if heat:
 		# HEAT CHECK: 3 canestri di fila allargano la finestra. Il contratto
 		# resta: rosso=mai, giallo=50/50, verde=100% — il verde e' piu' largo.
