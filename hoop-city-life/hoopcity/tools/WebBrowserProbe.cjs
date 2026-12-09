@@ -14,7 +14,7 @@ const fs = require('fs');
       const logs = [];
       page.on('pageerror', e => logs.push('PAGEERROR ' + e.message));
       page.on('console', m => { if (m.type() === 'error') logs.push('ERROR ' + m.text()); });
-      await page.goto('http://127.0.0.1:8765/game/', { waitUntil: 'domcontentloaded' });
+      await page.goto('http://127.0.0.1:8765/game/?quality=sharp', { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => !document.querySelector('#status'), null, { timeout: 120000 });
       await page.waitForTimeout(5000);
       await page.touchscreen.tap(400, 200);
@@ -30,7 +30,7 @@ const fs = require('fs');
       }
       if (colors.size < 8) throw new Error(`Game screen appears blank (${colors.size} colors)`);
       if (logs.some(x => /SCRIPT ERROR|Parse Error|PAGEERROR|WebGL context lost/i.test(x))) throw new Error(logs.join('\n'));
-      if (name === 'webkit' && await page.evaluate(() => window.devicePixelRatio) !== 1) throw new Error('iPhone pixel-ratio cap not active');
+      if (name === 'webkit' && await page.evaluate(() => window.devicePixelRatio) !== 2) throw new Error('iPhone sharp mode did not retain 2x resolution');
       await page.evaluate(() => document.querySelector('canvas').dispatchEvent(new Event('webglcontextlost', { cancelable: true })));
       if (!(await page.locator('#iphone-recovery').isVisible())) throw new Error('WebGL recovery message not shown');
       console.log(`${name}: PASS, canvas ${Math.round(box.width)}x${Math.round(box.height)}, ${colors.size} sampled colors, recovery message displayed`);

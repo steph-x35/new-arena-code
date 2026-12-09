@@ -146,6 +146,16 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var zoom = creator.find_child("FacePreview", true, false)
 	check("creator opens the zoomed face editor", zoom != null)
+	var face_options: Node = creator.find_child("FaceOptions", true, false)
+	check("face editor shows all seven option rows", face_options != null and face_options.get_child_count() == 7)
+	if face_options != null and face_options.get_child_count() > 0:
+		var first_row: Node = face_options.get_child(0)
+		check("first option has buttons and a label", first_row.get_child_count() == 3 and (first_row.get_child(1) as Label).text.contains("Skin tone"))
+		if first_row.get_child_count() == 3:
+			var before_skin: int = int(Game.profile["skin"])
+			(first_row.get_child(2) as Button).pressed.emit()
+			check("face option changes profile", int(Game.profile["skin"]) == (before_skin + 1) % 5)
+			check("face option is on screen", (first_row.get_child(2) as Control).get_global_rect().end.x <= creator.get_viewport_rect().size.x)
 	builder._sync()
 	check("English builder points label", builder.summary.text.begins_with("POINTS AVAILABLE"))
 	creator.queue_free()

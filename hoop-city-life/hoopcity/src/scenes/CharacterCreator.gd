@@ -214,6 +214,7 @@ func _edit_face() -> void:
 	face.name = "FacePreview"
 	row.add_child(face)
 	var controls := VBoxContainer.new()
+	controls.name = "FaceOptions"
 	controls.add_theme_constant_override("separation", 6)
 	controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(controls)

@@ -36,6 +36,12 @@ jobs:
           godot --headless --import > /tmp/import-first.log 2>&1 || true
           godot --headless --import > /tmp/import.log 2>&1
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/import.log; then exit 1; fi
+          timeout 120 xvfb-run -a godot --path . --rendering-method gl_compatibility res://tools/CareerTutorialProbe.tscn > /tmp/creator-probe.log 2>&1 || true
+          if ! grep -q 'CAREER TUTORIAL OK=true' /tmp/creator-probe.log || grep -Eq 'SCRIPT ERROR|Parse Error' /tmp/creator-probe.log; then
+            tail -80 /tmp/creator-probe.log
+            python3 -c 'import base64,gzip; print("::error::CREATOR_LOG " + base64.b64encode(gzip.compress(open("/tmp/creator-probe.log","rb").read())).decode())'
+            exit 1
+          fi
           mkdir -p /tmp/iphone-beta/game
           godot --headless --export-release Web /tmp/iphone-beta/game/index.html > /tmp/export.log 2>&1 || { cat /tmp/export.log; exit 1; }
           cat /tmp/export.log
@@ -62,6 +68,7 @@ jobs:
             /tmp/web-probe-result.txt
             /tmp/export.log
             /tmp/browser-install.log
+            /tmp/creator-probe.log
       - name: Publish beta on this branch
         run: |
           set -euo pipefail
