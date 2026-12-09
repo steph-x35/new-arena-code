@@ -42,8 +42,8 @@ jobs:
           grep -q 'GODOT_THREADS_ENABLED = false' /tmp/iphone-beta/game/index.html
       - name: Install browser test engines
         run: |
-          npm install --prefix /tmp/hcl-browser playwright@1.55.1 pngjs@7.0.0
-          /tmp/hcl-browser/node_modules/.bin/playwright install --with-deps chromium webkit
+          set -euo pipefail
+          { npm install --prefix /tmp/hcl-browser playwright@1.55.1 pngjs@7.0.0 && /tmp/hcl-browser/node_modules/.bin/playwright install --with-deps chromium webkit; } > /tmp/browser-install.log 2>&1 || { tail -80 /tmp/browser-install.log; python3 -c 'import base64,gzip; print("::error::BROWSER_LOG " + base64.b64encode(gzip.compress(open("/tmp/browser-install.log","rb").read())).decode())'; exit 1; }
       - name: Run browser-engine smoke tests
         run: |
           set -euo pipefail
@@ -59,6 +59,7 @@ jobs:
             /tmp/*-game.png
             /tmp/web-probe-result.txt
             /tmp/export.log
+            /tmp/browser-install.log
       - name: Publish beta on this branch
         run: |
           set -euo pipefail
