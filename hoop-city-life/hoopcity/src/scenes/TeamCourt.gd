@@ -39,7 +39,7 @@ func _build() -> void:
 
 
 	# ---- free practice
-	UIKit.big_button(v, "CAMPO LIBERO",
+	UIKit.big_button(v, ("CAMPO LIBERO" if Loc.lang == "it" else "FREE COURT"),
 		func(): SceneRouter.goto("res://src/scenes/SoloCourt.tscn"),
 		"Free · no clock, no defender, no energy cost")
 
@@ -50,7 +50,7 @@ func _build() -> void:
 		UIKit.big_button(v, Loc.tx("TEAM PRACTICE (today)"),
 			func():
 				_start_team_practice(),
-			"2v2, schemi e tiri liberi: completa tutto per la ricompensa")
+			("2v2, schemi e tiri liberi: completa tutto per la ricompensa" if Loc.lang == "it" else "2v2, plays and free throws: complete practice for a reward"))
 
 	# ---- court work: every basketball exercise lives HERE, on the court
 	# that has the hoops and the paint, not in the weight room. Ordered as a

@@ -422,7 +422,7 @@ func _build_hud() -> void:
 	root.add_child(btn_hc)
 	# Il bottone APERTO: creato una volta, nascosto. Mai mosso o ridimensionato.
 	btn_hc_big = Button.new()
-	btn_hc_big.text = "SFIDA METÀ CAMPO"
+	btn_hc_big.text = ("SFIDA METÀ CAMPO" if Loc.lang == "it" else "HALF-COURT CHALLENGE")
 	btn_hc_big.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	btn_hc_big.position = Vector2(-312, 92)
 	btn_hc_big.size = Vector2(302, 56)
@@ -1118,7 +1118,7 @@ func _process(delta: float) -> void:
 		lbl_top.text = "HALF-COURT · 0:%02d · GREEN %d · RECORD %d · %.0f ft" % [
 			int(session_left), hc_greens, hc_best, ft]
 	elif not outdoor:
-		lbl_top.text = "CAMPO LIBERO · %d/%d · %.0f ft" % [makes, attempts, ft]
+		lbl_top.text = ("CAMPO LIBERO · %d/%d · %.0f ft" if Loc.lang == "it" else "FREE COURT · %d/%d · %.0f ft") % [makes, attempts, ft]
 	else:
 		lbl_top.text = "%d:%02d · SCORE %d · %d/%d · streak %d (best %d) · %.0f ft%s" % [
 			int(session_left) / 60, int(session_left) % 60, session_score,
@@ -1402,7 +1402,7 @@ func _toggle_hc() -> void:
 	_pick_ok = false
 	lbl_mid.text = ""
 	session_left = HC_SECONDS
-	Events.toast.emit("SFIDA METÀ CAMPO: 60 secondi, contano solo i GREEN")
+	Events.toast.emit(("SFIDA METÀ CAMPO: 60 secondi, contano solo i GREEN" if Loc.lang == "it" else "HALF-COURT CHALLENGE: 60 seconds, only GREENS count"))
 	_hc_teleport()
 	hc_expanded = false
 	_hc_collapse()
@@ -1465,7 +1465,7 @@ func _shoot_down() -> void:
 	if shot_anim > 0.0 or layup_left > 0.0 or dunk_phase != "":
 		return
 	if solo_loose:
-		Events.toast.emit("Raggiungi la palla per raccoglierla")
+		Events.toast.emit(("Raggiungi la palla per raccoglierla" if Loc.lang == "it" else "Reach the ball to pick it up"))
 		return
 	if ball_recall:
 		# A team-mate is returning the rebound: wait until it reaches you.
@@ -1742,7 +1742,7 @@ func _shoot_up() -> void:
 				lbl_mid.text = "GREEN %d   ·   RECORD %d" % [hc_greens, hc_best]
 		elif zone == "green":
 			Events.popup.emit("TOO CLOSE!", player_pos + Vector2(0, -70), Color(1.0, 0.75, 0.2), false)
-			lbl_mid.text = "TOO CLOSE — serve da oltre la metà!"
+			lbl_mid.text = ("TOO CLOSE — serve da oltre la metà!" if Loc.lang == "it" else "TOO CLOSE — shoot from beyond half court!")
 	lbl_mid.modulate = verdict_col
 	if meter:
 		meter.show_release(verdict, verdict_col)

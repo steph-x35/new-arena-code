@@ -132,8 +132,25 @@ func _ready() -> void:
 	add_child(face)
 	face.size = Vector2(330, 300)
 	await get_tree().process_frame
+	face.play_change_effect()
+	check("face selection has feedback", face.change_glow > 0.0)
 	face.queue_free()
+	var original_lang: String = Loc.lang
+	Loc.lang = "en"
+	check("English attribute labels", Game.attribute_label("dunk") == "Dunk")
+	var creator = load("res://src/scenes/CharacterCreator.tscn").instantiate()
+	add_child(creator)
+	await get_tree().process_frame
+	check("hand remains available", creator.root.find_child("HandBtn", true, false) != null)
+	creator._edit_face()
+	await get_tree().process_frame
+	var zoom = creator.find_child("FacePreview", true, false)
+	check("creator opens the zoomed face editor", zoom != null)
+	builder._sync()
+	check("English builder points label", builder.summary.text.begins_with("POINTS AVAILABLE"))
+	creator.queue_free()
 	builder.queue_free()
+	Loc.lang = original_lang
 	var city_script = preload("res://src/city/CityScene.gd")
 	check("city camera restores building framing", city_script.CITY_ZOOM == Vector2(0.88, 0.88) and city_script.city_camera_target(Vector2(300, 250)) == Vector2(300, 40))
 	print("CAREER TUTORIAL OK=", fails == 0)

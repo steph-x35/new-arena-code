@@ -85,24 +85,24 @@ func _ready() -> void:
 	_row_slider(v, Loc.t("settings.voice"), "voice", 0.0, 1.0, 0.05)
 	_row_slider(v, Loc.t("settings.crowd"), "crowd", 0.0, 1.0, 0.05)
 
-	_section(v, "DIFFICOLTA")
+	_section(v, "DIFFICOLTA" if Loc.lang == "it" else "DIFFICULTY")
 	var dlbl := Label.new()
-	var names: Array = Game.DIFF_NAMES
-	dlbl.text = "Livello avversari:  " + String(names[Game.difficulty()])
+	var names: Array = Game.DIFF_NAMES if Loc.lang == "it" else ["EASY", "NORMAL", "HARD", "NIGHTMARE"]
+	dlbl.text = ("Livello avversari:  " if Loc.lang == "it" else "Opponent level:  ") + String(names[Game.difficulty()])
 	dlbl.add_theme_font_size_override("font_size", 21)
 	v.add_child(dlbl)
 	var dbtn := Button.new()
-	dbtn.text = "Cambia (vale dalla prossima partita)"
+	dbtn.text = "Cambia (vale dalla prossima partita)" if Loc.lang == "it" else "Change (applies next game)"
 	dbtn.custom_minimum_size = Vector2(420, 64)
 	dbtn.add_theme_font_size_override("font_size", 20)
 	dbtn.pressed.connect(func():
 		var nd: int = (Game.difficulty() + 1) % 4
 		Settings.set_v("difficulty", nd)
-		dlbl.text = "Livello avversari:  " + String(Game.DIFF_NAMES[nd])
-		Events.toast.emit("Difficolta: " + String(Game.DIFF_NAMES[nd])))
+		dlbl.text = ("Livello avversari:  " if Loc.lang == "it" else "Opponent level:  ") + String(names[nd])
+		Events.toast.emit(("Difficolta: " if Loc.lang == "it" else "Difficulty: ") + String(names[nd])))
 	v.add_child(dbtn)
 	var hint := Label.new()
-	hint.text = "FACILE · NORMALE · DURO · INCUBO — con DURO e INCUBO anche i salvataggi nuovi affrontano difensori tosti.\nGuadagni: FACILE 70% · NORMALE 85% · DURO 100% · INCUBO 125%. Piu dura, piu paga."
+	hint.text = "FACILE · NORMALE · DURO · INCUBO — con DURO e INCUBO anche i salvataggi nuovi affrontano difensori tosti.\nGuadagni: FACILE 70% · NORMALE 85% · DURO 100% · INCUBO 125%. Piu dura, piu paga." if Loc.lang == "it" else "EASY · NORMAL · HARD · NIGHTMARE — harder levels mean tougher defenders.\nEarnings: EASY 70% · NORMAL 85% · HARD 100% · NIGHTMARE 125%."
 	hint.add_theme_font_size_override("font_size", 16)
 	hint.modulate = Color(1, 1, 1, 0.5)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

@@ -8,7 +8,7 @@ extends Node
 ##                                 Unknown strings pass through untouched, so
 ##                                 untranslated content degrades to English
 ##                                 instead of breaking.
-## The language lives in Settings ("lang"), defaults to the device locale.
+## The language lives in Settings ("lang"), defaults to English; a saved language selection is respected.
 
 signal changed
 
@@ -558,7 +558,7 @@ func _init() -> void:
 			_rev[en] = CALLOUTS[en]
 
 func _ready() -> void:
-	lang = String(Settings.get_v("lang", _detect()))
+	lang = String(Settings.get_v("lang", "en"))
 	if lang != "it":
 		lang = "en"
 

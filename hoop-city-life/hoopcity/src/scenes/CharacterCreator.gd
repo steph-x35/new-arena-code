@@ -40,34 +40,16 @@ func _ready() -> void:
 	var jn: Label = UIKit.adjuster(v, "Jersey  #7", func(): _adj_jersey(-1), func(): _adj_jersey(1))
 	jn.name = "JerseyLbl"
 
-	# Griglia 2x2 COMPATTA: quattro bottoni da 178px in fila escono dalla
-	# colonna (640px) e finiscono sotto l'anteprima del personaggio.
-	var looks := GridContainer.new()
-	looks.columns = 2
-	looks.add_theme_constant_override("h_separation", 10)
-	looks.add_theme_constant_override("v_separation", 10)
-	v.add_child(looks)
-	for cfg in [
-		[Loc.t("creator.skin"), func():
-			Game.profile["skin"] = (Game.profile["skin"] + 1) % 5
-			_refresh()],
-		[Loc.t("creator.hair"), func():
-			Game.profile["hair_style"] = (int(Game.profile.get("hair_style", 0)) + 1) % 8
-			_refresh()],
-		[Loc.t("Colore capelli"), func():
-			Game.profile["hair"] = (Game.profile["hair"] + 1) % Game.HAIR_COLORS.size()
-			_refresh()],
-		[Loc.t("creator.hand"), func():
-			Game.profile["hand"] = "L" if Game.profile["hand"] == "R" else "R"
-			_refresh()],
-	]:
-		var b := Button.new()
-		b.text = cfg[0]
-		b.custom_minimum_size = Vector2(300, 68)
-		b.add_theme_font_size_override("font_size", 20)
-		b.clip_text = true
-		b.pressed.connect(cfg[1])
-		looks.add_child(b)
+	# Appearance is edited only in the zoomed face editor; handedness is a
+	# gameplay setting and stays on the player details page.
+	var hand := Button.new()
+	hand.name = "HandBtn"
+	hand.custom_minimum_size = Vector2(610, 56)
+	hand.add_theme_font_size_override("font_size", 20)
+	hand.pressed.connect(func():
+		Game.profile["hand"] = "L" if Game.profile["hand"] == "R" else "R"
+		_refresh())
+	v.add_child(hand)
 
 	var face_button := Button.new()
 	face_button.text = "PERSONALIZZA VISO" if Loc.lang == "it" else "CUSTOMIZE FACE"
@@ -209,6 +191,10 @@ func _refresh() -> void:
 	var jlbl: Node = root.find_child("JerseyLbl", true, false)
 	if jlbl and jlbl is Label:
 		jlbl.text = Loc.t("creator.jersey") % int(Game.profile.get("jersey", 7))
+	var hand_btn: Node = root.find_child("HandBtn", true, false)
+	if hand_btn is Button:
+		var left: bool = Game.profile["hand"] == "L"
+		hand_btn.text = ("Mano: " + ("Sinistra" if left else "Destra")) if Loc.lang == "it" else ("Hand: " + ("Left" if left else "Right"))
 	var p: Dictionary = Game.profile
 	var lines := ["%s  %d cm  %d kg  %s-handed" % [p["position"], p["height_cm"], p["weight_kg"], p["hand"]],
 		"Accel factor: %.2f   Size factor: %.2f" % [Game.mass_factor(), Game.height_factor()], ""]
@@ -218,56 +204,77 @@ func _refresh() -> void:
 	if preview: preview.queue_redraw()
 
 func _edit_face() -> void:
-	var panel: GamePanel = GamePanel.new().build("VISO / FACE", Vector2(980, 640))
+	var it := Loc.lang == "it"
+	var panel: GamePanel = GamePanel.new().build("PERSONALIZZA VISO" if it else "CUSTOMIZE FACE", Vector2(980, 640))
 	$UI.add_child(panel)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
 	panel.body.add_child(row)
 	var face = preload("res://src/ui/FacePreview.gd").new()
+	face.name = "FacePreview"
 	row.add_child(face)
 	var controls := VBoxContainer.new()
 	controls.add_theme_constant_override("separation", 6)
 	controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(controls)
+	# Named choices and two-way controls make the selection easy to revisit.
 	var options := [
-		["Pelle / Skin", "skin", 5],
-		["Capelli / Hair", "hair_style", 8],
-		["Colore capelli / Hair color", "hair", Game.HAIR_COLORS.size()],
-		["Barba / Beard", "beard_style", 4],
-		["Forma occhi / Eyes", "eye_style", 3],
-		["Colore occhi / Eye color", "eye_color", 4],
-		["Sopracciglia / Brows", "brow_style", 3],
+		["Skin tone", "Carnagione", "skin", ["1", "2", "3", "4", "5"], ["1", "2", "3", "4", "5"]],
+		["Hairstyle", "Capelli", "hair_style", ["Classic", "Buzz cut", "Afro", "Braids", "Curls", "Dreadlocks", "Side part", "High top"], ["Classici", "Rasati", "Afro", "Trecce", "Ricci", "Dreadlock", "Riga laterale", "Alti"]],
+		["Hair color", "Colore capelli", "hair", ["Black", "Brown", "Blond", "Red", "Golden", "Auburn", "Gray", "Light blond"], ["Nero", "Castano", "Biondo", "Rosso", "Dorato", "Ramato", "Grigio", "Biondo chiaro"]],
+		["Facial hair", "Barba", "beard_style", ["None", "Mustache", "Short beard", "Full beard"], ["Nessuna", "Baffi", "Corta", "Folto"]],
+		["Eyes", "Occhi", "eye_style", ["Standard", "Wide", "Narrow"], ["Normali", "Grandi", "Stretti"]],
+		["Eye color", "Colore occhi", "eye_color", ["Dark", "Blue", "Green", "Brown"], ["Scuri", "Blu", "Verdi", "Marroni"]],
+		["Eyebrows", "Sopracciglia", "brow_style", ["None", "Fine", "Bold"], ["Nessuna", "Sottili", "Folate"]],
 	]
 	for option in options:
-		var key: String = option[1]
-		var maximum: int = option[2]
-		var label: String = option[0]
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(480, 48)
-		b.add_theme_font_size_override("font_size", 18)
-		b.text = "%s  ‹  %d / %d  ›" % [label, int(Game.profile.get(key, 0)) + 1, maximum]
-		b.pressed.connect(func():
-			Game.profile[key] = (int(Game.profile.get(key, 0)) + 1) % maximum
-			b.text = "%s  ‹  %d / %d  ›" % [label, int(Game.profile[key]) + 1, maximum]
-			face.queue_redraw()
-			_refresh())
-		controls.add_child(b)
-	panel.add_button("FATTO / DONE", func(): panel.close(), true)
+		var key: String = option[2]
+		var names: Array = option[4] if it else option[3]
+		var label: String = option[1] if it else option[0]
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 5)
+		controls.add_child(line)
+		var previous := Button.new()
+		previous.text = "‹"
+		previous.custom_minimum_size = Vector2(44, 47)
+		line.add_child(previous)
+		var value := Label.new()
+		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		value.custom_minimum_size = Vector2(365, 47)
+		value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		value.add_theme_font_size_override("font_size", 17)
+		line.add_child(value)
+		var next := Button.new()
+		next.text = "›"
+		next.custom_minimum_size = Vector2(44, 47)
+		line.add_child(next)
+		var update := func(delta: int):
+			var selected: int = posmod(int(Game.profile.get(key, 0)) + delta, names.size())
+			Game.profile[key] = selected
+			value.text = "%s  ·  %s" % [label, names[selected]]
+			if delta != 0:
+				face.play_change_effect()
+				_refresh()
+		update.call(0)
+		previous.pressed.connect(func(): update.call(-1))
+		next.pressed.connect(func(): update.call(1))
+	panel.add_button("FATTO" if it else "DONE", func(): panel.close(), true)
 
 func _start() -> void:
 	Game.profile["name"] = name_edit.text.strip_edges() if name_edit.text.strip_edges() != "" else "Alex Reyes"
-	var panel: GamePanel = GamePanel.new().build("SCHEDA GIOCATORE", Vector2(1020, 660))
+	var panel: GamePanel = GamePanel.new().build("SCHEDA GIOCATORE" if Loc.lang == "it" else "PLAYER BUILD", Vector2(1020, 660))
 	$UI.add_child(panel)
 	panel.add_text("%s  ·  %s  ·  %d cm  ·  %d kg" % [Game.profile["name"], Game.profile["position"], Game.profile["height_cm"], Game.profile["weight_kg"]], 24, Color(1.0, 0.69, 0.35))
 	Game.ensure_attribute_builder()
 	if not builder_started:
 		Game.profile["attr_points"] = int(Game.profile.get("attr_points", 0)) + 50
 		builder_started = true
-	panel.add_text("Scegli la tua specialità: le valutazioni alte costano più punti.", 18)
+	panel.add_text("Scegli la tua specialità: le valutazioni alte costano più punti." if Loc.lang == "it" else "Choose your strengths: higher ratings cost more points.", 18)
 	var editor = preload("res://src/ui/AttributeBuilder.gd").new()
 	panel.body.add_child(editor)
 	editor.build(2, false)
-	panel.add_button("INIZIA LA CARRIERA", func():
+	panel.add_button("INIZIA LA CARRIERA" if Loc.lang == "it" else "START CAREER", func():
 		panel.close()
 		_confirm_start(), true)
 

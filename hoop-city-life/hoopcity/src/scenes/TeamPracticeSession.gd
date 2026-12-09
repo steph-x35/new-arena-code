@@ -193,7 +193,7 @@ func _build_ui() -> void:
 	meter.visible = false
 	root.add_child(meter)
 	finish = Button.new()
-	finish.text = "FINE ALLENAMENTO"
+	finish.text = ("FINE ALLENAMENTO" if Loc.lang == "it" else "FINISH PRACTICE")
 	finish.add_theme_font_size_override("font_size", 20)
 	finish.custom_minimum_size = Vector2(260, 50)
 	finish.pressed.connect(_finish_practice)
@@ -205,7 +205,7 @@ func _build_ui() -> void:
 	finish.offset_top = 18.0
 	finish.offset_bottom = 68.0
 	station_back = Button.new()
-	station_back.text = "CAMBIA ESERCIZIO"
+	station_back.text = ("CAMBIA ESERCIZIO" if Loc.lang == "it" else "CHANGE DRILL")
 	station_back.custom_minimum_size = Vector2(220, 48)
 	station_back.pressed.connect(_leave_stations)
 	station_back.visible = false
@@ -216,7 +216,7 @@ func _build_ui() -> void:
 	station_back.offset_top = 132.0
 	station_back.offset_bottom = 180.0
 	var quit := Button.new()
-	quit.text = "LASCIA"
+	quit.text = ("LASCIA" if Loc.lang == "it" else "LEAVE")
 	quit.custom_minimum_size = Vector2(110, 45)
 	quit.pressed.connect(_confirm_quit)
 	root.add_child(quit)
@@ -252,24 +252,24 @@ func _show_choices() -> void:
 	shoot_button.set_process_input(false)
 	selector.visible = true
 	for child in selector.get_children(): child.queue_free()
-	title.text = "ALLENAMENTO · SCHEMI 5v5"
-	detail.text = "Scegli uno schema o un esercizio di tiro."
+	title.text = ("ALLENAMENTO · SCHEMI 5v5" if Loc.lang == "it" else "PRACTICE · 5v5 PLAYS")
+	detail.text = ("Scegli uno schema o un esercizio di tiro." if Loc.lang == "it" else "Choose a play or a shooting drill.")
 	for i in PLAYS.size():
 		var index: int = i
 		var b := Button.new()
-		b.text = "%d  %s" % [i + 1, PLAYS[i]["name"]]
+		b.text = "%d  %s" % [i + 1, (PLAYS[i]["name"] if Loc.lang == "it" else ["Give and go", "Middle cut", "Pick and roll", "Pass and replace", "Weak-side cut"][i])]
 		b.custom_minimum_size = Vector2(270, 48)
 		b.pressed.connect(func(): _start_play(index))
 		selector.add_child(b)
 	for kind in ["three", "mid"]:
 		var drill_kind: String = kind
 		var drill := Button.new()
-		drill.text = "TIRO · 5 SPOT DA TRE" if kind == "three" else "TIRO · 5 SPOT DALLA MEDIA"
+		drill.text = ("TIRO · 5 SPOT DA TRE" if Loc.lang == "it" else "SHOOTING · 5 THREE-POINT SPOTS") if kind == "three" else ("TIRO · 5 SPOT DALLA MEDIA" if Loc.lang == "it" else "SHOOTING · 5 MID-RANGE SPOTS")
 		drill.custom_minimum_size = Vector2(270, 48)
 		drill.pressed.connect(func(): _start_stations(drill_kind))
 		selector.add_child(drill)
 	var ft := Button.new()
-	ft.text = "FILA TIRI LIBERI"
+	ft.text = ("FILA TIRI LIBERI" if Loc.lang == "it" else "FREE THROW LINE")
 	ft.custom_minimum_size = Vector2(270, 48)
 	ft.disabled = completed == 0
 	ft.pressed.connect(_start_free_throws)
@@ -314,8 +314,8 @@ func _station_next() -> void:
 	pass_active = false
 	court.give_ball(passer)
 	passer.global_position = court.hoop_for(0) + Vector2(-100, 0)
-	title.text = "5 SPOT · " + ("DA TRE" if station_kind == "three" else "DALLA MEDIA")
-	detail.text = "Spot %d/5 · Canestri %d · Vai al cerchio per ricevere." % [station_index + 1, station_makes]
+	title.text = "5 SPOT · " + (("DA TRE" if Loc.lang == "it" else "THREE-POINT") if station_kind == "three" else ("DALLA MEDIA" if Loc.lang == "it" else "MID-RANGE"))
+	detail.text = ("Spot %d/5 · Canestri %d · Vai al cerchio per ricevere." if Loc.lang == "it" else "Spot %d/5 · Made %d · Move to the circle to receive the ball.") % [station_index + 1, station_makes]
 
 func _leave_stations() -> void:
 	if user.hanging: user.release_rim()
@@ -334,7 +334,7 @@ func _station_result(made: bool) -> void:
 	if made: station_makes += 1
 	finish_shot_time = 0.0
 	play_step = "station_result"
-	detail.text = ("Canestro!" if made else "Sbagliato.") + " Preparati al prossimo spot."
+	detail.text = (("Canestro!" if Loc.lang == "it" else "Made it!") if made else ("Sbagliato." if Loc.lang == "it" else "Missed.")) + (" Preparati al prossimo spot." if Loc.lang == "it" else " Get ready for the next spot.")
 
 func _start_play(index: int) -> void:
 	current_play = index
@@ -349,23 +349,23 @@ func _start_play(index: int) -> void:
 	play_step = "pass"
 	selector.visible = false
 	joystick.set_process_input(true)
-	action.text = "PASSA"
+	action.text = ("PASSA" if Loc.lang == "it" else "PASS")
 	action.icon = Art.icon_for("PASS")
 	action.visible = true
 	action.set_process_input(true)
-	title.text = "5v5 · " + String(route["name"])
-	detail.text = "Passa al compagno."
+	title.text = "5v5 · " + (String(route["name"]) if Loc.lang == "it" else ["Give and go", "Middle cut", "Pick and roll", "Pass and replace", "Weak-side cut"][current_play])
+	detail.text = ("Passa al compagno." if Loc.lang == "it" else "Pass to your teammate.")
 
 func _action_down() -> void:
 	if mode == "play" and not pass_active and user.has_ball:
 		if play_step == "pass":
 			_start_pass(user, passer)
 			play_step = "passing_out"
-			detail.text = "Il compagno riceve..."
+			detail.text = ("Il compagno riceve..." if Loc.lang == "it" else "Your teammate receives the ball...")
 		elif play_step == "pass_again":
 			_start_pass(user, receiver)
 			play_step = "passing_final"
-			detail.text = "Passaggio finale..."
+			detail.text = ("Passaggio finale..." if Loc.lang == "it" else "Final pass...")
 	elif mode == "ft" and ft_state == "user_ready":
 		ft_charge = 0.0
 		user.shot_charge = 0.0
@@ -416,7 +416,7 @@ func _begin_user_finish() -> void:
 	shoot_button.set_process_input(false)
 	action.visible = false
 	action.set_process_input(false)
-	detail.text = "Concludi a canestro!"
+	detail.text = ("Concludi a canestro!" if Loc.lang == "it" else "Finish at the basket!")
 
 func _on_practice_finish(made: bool) -> void:
 	if mode == "stations" and play_step == "station_flight":
@@ -427,10 +427,10 @@ func _on_practice_finish(made: bool) -> void:
 	finish_shot_time = 0.0
 	if made:
 		play_step = "finish_wait"
-		detail.text = "Canestro!"
+		detail.text = ("Canestro!" if Loc.lang == "it" else "Made it!")
 	else:
 		play_step = "finish_rebound"
-		detail.text = "Prendi il rimbalzo e riprova."
+		detail.text = ("Prendi il rimbalzo e riprova." if Loc.lang == "it" else "Grab the rebound and try again.")
 
 func _start_pass(from: BallPlayer, to: BallPlayer) -> void:
 	pass_active = true
@@ -450,13 +450,13 @@ func _step_pass() -> void:
 		play_step = "station_shoot"
 		shoot_button.visible = true
 		shoot_button.set_process_input(true)
-		detail.text = "Spot %d/5 · Ricevuto! Tieni premuto TIRA e rilascia sul verde." % (station_index + 1)
+		detail.text = ("Spot %d/5 · Ricevuto! Tieni premuto TIRA e rilascia sul verde." if Loc.lang == "it" else "Spot %d/5 · Ball received! Hold SHOOT and release in the green.") % (station_index + 1)
 	elif play_step == "passing_out":
 		play_step = "cut"
-		detail.text = "Taglia verso il cerchio verde."
+		detail.text = ("Taglia verso il cerchio verde." if Loc.lang == "it" else "Cut toward the green circle.")
 	elif play_step == "returning":
 		play_step = "pass_again"
-		detail.text = "Passa oppure concludi tu: TIRA o SCHIACCIA vicino al ferro."
+		detail.text = ("Passa oppure concludi tu: TIRA o SCHIACCIA vicino al ferro." if Loc.lang == "it" else "Pass or finish yourself: SHOOT or DUNK near the rim.")
 		shoot_button.visible = true
 		shoot_button.set_process_input(true)
 	elif play_step == "passing_final":
@@ -493,8 +493,8 @@ func _start_free_throws() -> void:
 	action.text = "TIRA"
 	action.icon = Art.icon_for("SHOOT")
 	ft_state = "walking"
-	title.text = "TIRI LIBERI · UN TIRO A TESTA"
-	detail.text = "Raggiungi la linea con la squadra."
+	title.text = ("TIRI LIBERI · UN TIRO A TESTA" if Loc.lang == "it" else "FREE THROWS · ONE SHOT EACH")
+	detail.text = ("Raggiungi la linea con la squadra." if Loc.lang == "it" else "Join the team at the line.")
 
 func _release_user_ft() -> void:
 	var err: float = ft_charge - user.shot_ideal
@@ -547,13 +547,13 @@ func _physics_process(delta: float) -> void:
 			if finish_shot_time >= 0.85:
 				if user.hanging: user.release_rim()
 				completed += 1
-				Events.toast.emit("CANESTRO · SCHEMA COMPLETATO")
+				Events.toast.emit(("CANESTRO · SCHEMA COMPLETATO" if Loc.lang == "it" else "BASKET · PLAY COMPLETE"))
 				_show_choices()
 		elif play_step == "finish_rebound":
 			if user.global_position.distance_to(court.ball.global_position) < 38.0 and court.ball.h < 50.0:
 				court.give_ball(user)
 				play_step = "pass_again"
-				detail.text = "Riprova il tiro o passa al compagno."
+				detail.text = ("Riprova il tiro o passa al compagno." if Loc.lang == "it" else "Try the shot again or pass to your teammate.")
 				action.visible = true
 				action.set_process_input(true)
 				shoot_button.visible = true
@@ -562,15 +562,15 @@ func _physics_process(delta: float) -> void:
 			if play_step == "station_move" and user.global_position.distance_to(destination) < 38.0:
 				play_step = "station_pass"
 				_start_pass(passer, user)
-				detail.text = "Il compagno ti passa la palla."
+				detail.text = ("Il compagno ti passa la palla." if Loc.lang == "it" else "Your teammate passes you the ball.")
 			elif play_step == "station_result":
 				finish_shot_time += delta
 				if finish_shot_time >= 1.0:
 					station_index += 1
 					if station_index >= station_spots.size():
-						var result := "ESERCIZIO FINITO · %d/%d CANESTRI" % [station_makes, station_attempts]
+						var result := ("ESERCIZIO FINITO · %d/%d CANESTRI" if Loc.lang == "it" else "DRILL COMPLETE · %d/%d MADE") % [station_makes, station_attempts]
 						_leave_stations()
-						detail.text = result + " · Scegli il prossimo esercizio."
+						detail.text = result + (" · Scegli il prossimo esercizio." if Loc.lang == "it" else " · Choose the next drill.")
 					else:
 						_station_next()
 			_step_ambient(delta)
@@ -583,7 +583,7 @@ func _physics_process(delta: float) -> void:
 			defense[i].stance = true
 		if play_step == "cut" and user.global_position.distance_to(destination) < 42.0:
 			play_step = "returning"
-			detail.text = "Ricevi il passaggio di ritorno."
+			detail.text = ("Ricevi il passaggio di ritorno." if Loc.lang == "it" else "Receive the return pass.")
 			_start_pass(passer, user)
 		# The named pick-and-roll includes a real teammate approaching the
 		# defender, planting, then cutting toward the hoop after the user moves.
@@ -640,7 +640,7 @@ func _step_free_throws(delta: float) -> void:
 		ft_time = 0.0
 		if shooter == user:
 			ft_state = "user_ready"
-			detail.text = "Il tuo turno: tieni premuto TIRA e rilascia."
+			detail.text = ("Il tuo turno: tieni premuto TIRA e rilascia." if Loc.lang == "it" else "Your turn: hold SHOOT and release.")
 			action.text = "TIRA"
 			action.icon = Art.icon_for("SHOOT")
 			action.visible = true
@@ -657,7 +657,7 @@ func _step_free_throws(delta: float) -> void:
 		meter.max_charge = user.MAX_CHARGE
 		var world: Vector2 = CourtStage.m_project(user.global_position, Court.COURT_H) - Vector2(0, 100)
 		meter.position = get_viewport().get_canvas_transform() * world - Vector2(60, 78)
-		detail.text = "Rilascia sul verde."
+		detail.text = ("Rilascia sul verde." if Loc.lang == "it" else "Release in the green.")
 		if ft_charge >= user.MAX_CHARGE: _release_user_ft()
 	elif ft_state == "npc_ready":
 		ft_time += delta
@@ -699,7 +699,7 @@ func _step_free_throws(delta: float) -> void:
 			if shot_queue[0] == user:
 				user.set_physics_process(true)
 				joystick.set_process_input(true)
-				detail.text = "Prendi il rimbalzo, poi passa al prossimo."
+				detail.text = ("Prendi il rimbalzo, poi passa al prossimo." if Loc.lang == "it" else "Grab the rebound, then pass to the next player.")
 	elif ft_state == "rebound":
 		var shooter: BallPlayer = shot_queue[0]
 		ft_land = court.ball.global_position
@@ -712,10 +712,10 @@ func _step_free_throws(delta: float) -> void:
 				user.set_physics_process(false)
 				joystick.set_process_input(false)
 				ft_state = "pass_ball"
-				action.text = "PASSA"
+				action.text = ("PASSA" if Loc.lang == "it" else "PASS")
 				action.visible = true
 				action.set_process_input(true)
-				detail.text = "Passa al prossimo compagno."
+				detail.text = ("Passa al prossimo compagno." if Loc.lang == "it" else "Pass to the next teammate.")
 			else:
 				_start_pass(shooter, shot_queue[1])
 				ft_state = "passing"
@@ -729,7 +729,7 @@ func _step_free_throws(delta: float) -> void:
 			ft_state = "walking"
 			if ft_shots >= attack.size():
 				finish.visible = true
-				detail.text = "Giro completato. Continua o termina l'allenamento."
+				detail.text = ("Giro completato. Continua o termina l'allenamento." if Loc.lang == "it" else "Round complete. Continue or finish practice.")
 
 func _draw() -> void:
 	if (mode == "play" and play_step == "cut") or (mode == "stations" and play_step == "station_move"):
@@ -794,12 +794,12 @@ func _finish_practice() -> void:
 	SceneRouter.goto("res://src/scenes/TeamCourt.tscn")
 
 func _confirm_quit() -> void:
-	var panel := GamePanel.new().build("Lasciare allenamento?", Vector2(700, 350))
+	var panel := GamePanel.new().build(("Lasciare allenamento?" if Loc.lang == "it" else "Leave practice?"), Vector2(700, 350))
 	root.add_child(panel)
-	panel.add_text("Se esci ora, l'allenamento non sarà completato.", 22)
-	panel.add_button("Esci", func():
+	panel.add_text(("Se esci ora, l'allenamento non sarà completato." if Loc.lang == "it" else "If you leave now, practice will not be completed."), 22)
+	panel.add_button(("Esci" if Loc.lang == "it" else "Leave"), func():
 		Game.profile.erase("team_practice_day")
 		Game.profile.erase("team_practice_stage")
 		Game.profile["next_match_mode"] = "full"
 		SceneRouter.goto("res://src/scenes/TeamCourt.tscn"))
-	panel.add_button("Continua", func(): panel.close())
+	panel.add_button(("Continua" if Loc.lang == "it" else "Continue"), func(): panel.close())

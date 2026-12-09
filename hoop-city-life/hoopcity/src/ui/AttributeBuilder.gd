@@ -28,7 +28,10 @@ func build(columns := 1, persist := false) -> void:
 	summary.add_theme_color_override("font_color", Color(1.0, 0.84, 0.45))
 	add_child(summary)
 	var hint := Label.new()
-	hint.text = "Usa +/−. I 10 quadratini mostrano la valutazione; ogni punto ha un costo." if not persist else "Trascina o usa +/−. Alcune abilità collegate crescono insieme."
+	if Loc.lang == "it":
+		hint.text = "Usa +/−. I 10 quadratini mostrano la valutazione; ogni punto ha un costo." if not persist else "Trascina o usa +/−. Alcune abilità collegate crescono insieme."
+	else:
+		hint.text = "Use +/−. The 10 squares show your rating; each upgrade costs points." if not persist else "Drag or use +/−. Some linked skills grow together."
 	hint.add_theme_font_size_override("font_size", 15)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(hint)
@@ -45,7 +48,7 @@ func build(columns := 1, persist := false) -> void:
 		box.add_theme_constant_override("separation", 5)
 		grid.add_child(box)
 		var title := Label.new()
-		title.text = group["name"]
+		title.text = String(group["name"]) if Loc.lang == "it" else {"CONCLUSIONE": "FINISHING", "TIRO": "SHOOTING", "REGIA": "PLAYMAKING", "DIFESA": "DEFENSE", "RIMBALZI": "REBOUNDING", "FISICO": "PHYSICALS"}[group["name"]]
 		title.add_theme_font_size_override("font_size", 17)
 		title.add_theme_color_override("font_color", col)
 		box.add_child(title)
@@ -134,14 +137,14 @@ func _apply(a: String, target: int) -> void:
 
 func _sync() -> void:
 	syncing = true
-	summary.text = "PUNTI DISPONIBILI  %d" % int(Game.profile.get("attr_points", 0))
+	summary.text = ("PUNTI DISPONIBILI  %d" if Loc.lang == "it" else "POINTS AVAILABLE  %d") % int(Game.profile.get("attr_points", 0))
 	for a in Game.ATTRS:
 		if not values.has(a): continue
 		if sliders.has(a): (sliders[a] as HSlider).set_value_no_signal(Game.attr(a))
 		if segments.has(a):
 			segments[a].rating = Game.attr(a)
 			segments[a].queue_redraw()
-		(values[a] as Label).text = "%s  %d" % [Game.ATTR_LABELS[a], Game.attr(a)]
+		(values[a] as Label).text = "%s  %d" % [Game.attribute_label(a), Game.attr(a)]
 	syncing = false
 
 func _flash_value(a: String) -> void:

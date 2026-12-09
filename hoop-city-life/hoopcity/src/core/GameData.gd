@@ -1,6 +1,6 @@
 extends Node
 
-const VERSION := "2.50.9"
+const VERSION := "2.50.10"
 
 ## Difficoltà scelta nelle impostazioni: 0 Facile, 1 Normale, 2 Duro, 3 Incubo.
 ## Moltiplica la skill dell'AI e alza il suo MINIMO: con "Duro" anche i
@@ -160,6 +160,15 @@ const ATTR_LABELS := {
 	"handle": "Palleggio", "pass": "Passaggi", "speed": "Velocità", "accel": "Accelerazione",
 	"stamina": "Resistenza", "defense": "Difesa", "steal": "Rubata", "block": "Stoppata", "rebound": "Rimbalzo"
 }
+const ATTR_LABELS_EN := {
+	"close": "Layup", "dunk": "Dunk", "mid": "Mid-range", "three": "Three-point",
+	"handle": "Ball handling", "pass": "Passing", "speed": "Speed", "accel": "Acceleration",
+	"stamina": "Stamina", "defense": "Defense", "steal": "Steal", "block": "Block", "rebound": "Rebound"
+}
+
+func attribute_label(a: String) -> String:
+	return String(ATTR_LABELS.get(a, a) if Loc.lang == "it" else ATTR_LABELS_EN.get(a, a))
+
 const ATTR_EFFECTS := {
 	"close": "Finestra vicino al ferro", "dunk": "Finestra schiacciata a tempo", "mid": "Finestra dalla media distanza",
 	"three": "Finestra oltre l'arco", "handle": "Protezione palla e finte", "pass": "Velocità del passaggio",
