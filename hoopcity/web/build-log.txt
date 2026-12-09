@@ -8,16 +8,16 @@ web_nothreads_debug.zip
 web_nothreads_release.zip
 web_release.zip
 total 72960
-drwxr-xr-x 2 runner runner     4096 Dec  9 11:38 .
-drwxr-xr-x 3 runner runner     4096 Dec  9 11:37 ..
--rw-r--r-- 1 runner runner  8972312 Dec  9 11:38 web_debug.zip
--rw-r--r-- 1 runner runner 10450872 Dec  9 11:38 web_dlink_debug.zip
--rw-r--r-- 1 runner runner 10596848 Dec  9 11:38 web_dlink_nothreads_debug.zip
--rw-r--r-- 1 runner runner  9681918 Dec  9 11:38 web_dlink_nothreads_release.zip
--rw-r--r-- 1 runner runner  9613206 Dec  9 11:38 web_dlink_release.zip
--rw-r--r-- 1 runner runner  9082643 Dec  9 11:38 web_nothreads_debug.zip
--rw-r--r-- 1 runner runner  8168102 Dec  9 11:38 web_nothreads_release.zip
--rw-r--r-- 1 runner runner  8120251 Dec  9 11:38 web_release.zip
+drwxr-xr-x 2 runner runner     4096 Dec  9 12:19 .
+drwxr-xr-x 3 runner runner     4096 Dec  9 12:19 ..
+-rw-r--r-- 1 runner runner  8972312 Dec  9 12:19 web_debug.zip
+-rw-r--r-- 1 runner runner 10450872 Dec  9 12:19 web_dlink_debug.zip
+-rw-r--r-- 1 runner runner 10596848 Dec  9 12:19 web_dlink_nothreads_debug.zip
+-rw-r--r-- 1 runner runner  9681918 Dec  9 12:19 web_dlink_nothreads_release.zip
+-rw-r--r-- 1 runner runner  9613206 Dec  9 12:19 web_dlink_release.zip
+-rw-r--r-- 1 runner runner  9082643 Dec  9 12:19 web_nothreads_debug.zip
+-rw-r--r-- 1 runner runner  8168102 Dec  9 12:19 web_nothreads_release.zip
+-rw-r--r-- 1 runner runner  8120251 Dec  9 12:19 web_release.zip
 === IMPORT ===
 SCRIPT ERROR: Parse Error: Preload file "res://assets/sfx/user/dunk-hey.mp3" has no resource loaders (unrecognized file extension).
           at: GDScript::reload (res://src/core/Sfx.gd:8)
@@ -749,14 +749,14 @@ savepack: begin: Packing steps: 102
 	savepack: step 101: Storing File: res://project.binary
 savepack: end
 === OUT ===
-total 57644
-drwxr-xr-x  2 runner runner     4096 Dec  9 11:38 .
-drwxrwxrwt 14 root   root       4096 Dec  9 11:38 ..
--rw-rw-rw-  1 runner runner    24139 Dec  9 11:38 index.apple-touch-icon.png
--rw-rw-rw-  1 runner runner     7298 Dec  9 11:38 index.audio.worklet.js
--rw-rw-rw-  1 runner runner     4850 Dec  9 11:38 index.html
--rw-rw-rw-  1 runner runner    44517 Dec  9 11:38 index.icon.png
--rw-rw-rw-  1 runner runner   331495 Dec  9 11:38 index.js
--rw-rw-rw-  1 runner runner 23199088 Dec  9 11:38 index.pck
--rw-rw-rw-  1 runner runner    21443 Dec  9 11:38 index.png
--rw-rw-rw-  1 runner runner 35376909 Dec  9 11:38 index.wasm
+total 57652
+drwxr-xr-x  2 runner runner     4096 Dec  9 12:19 .
+drwxrwxrwt 14 root   root       4096 Dec  9 12:19 ..
+-rw-rw-rw-  1 runner runner    24139 Dec  9 12:19 index.apple-touch-icon.png
+-rw-rw-rw-  1 runner runner     7298 Dec  9 12:19 index.audio.worklet.js
+-rw-rw-rw-  1 runner runner     4850 Dec  9 12:19 index.html
+-rw-rw-rw-  1 runner runner    44517 Dec  9 12:19 index.icon.png
+-rw-rw-rw-  1 runner runner   331495 Dec  9 12:19 index.js
+-rw-rw-rw-  1 runner runner 23204864 Dec  9 12:19 index.pck
+-rw-rw-rw-  1 runner runner    21443 Dec  9 12:19 index.png
+-rw-rw-rw-  1 runner runner 35376909 Dec  9 12:19 index.wasm
