@@ -1,5 +1,5 @@
 name: HCL private preview
-# 2.50.9 creator and 2D court default
+# 2.50.9 creator and 2D court default with saved-settings migration
 on:
   push:
     paths:
