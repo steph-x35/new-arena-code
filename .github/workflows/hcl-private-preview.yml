@@ -1,5 +1,5 @@
 name: HCL private preview
-# 2.50.8 tutorial touch, jazz and pedestrian crossings
+# 2.50.8 selectable shot meters and default 3D courts
 on:
   push:
     paths:

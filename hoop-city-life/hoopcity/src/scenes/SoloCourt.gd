@@ -1177,8 +1177,12 @@ func _place_meter() -> void:
 	if meter == null or not has_meta("cam"):
 		return
 	if first_person_on:
-		meter.size = Vector2(200, 130)
-		meter.position = Vector2(get_viewport_rect().size.x * 0.5 - meter.size.x * 0.5, 58.0)
+		if String(Settings.get_v("shot_meter_style", "vertical")) == "vertical":
+			meter.size = Vector2(54, 160)
+			meter.position = Vector2(get_viewport_rect().size.x * 0.5 + 140.0, 100.0)
+		else:
+			meter.size = Vector2(200, 130)
+			meter.position = Vector2(get_viewport_rect().size.x * 0.5 - meter.size.x * 0.5, 58.0)
 		return
 	var cam: Camera2D = get_meta("cam")
 	var h: float = 64.0 * Game.height_factor()

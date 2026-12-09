@@ -10,6 +10,7 @@ func _ready() -> void:
 	Loc.lang = saved_lang
 	# Existing probe exercises explicit view switching and indoor equipment.
 	Settings.data["court_default_3d"] = false
+	Settings.data["shot_meter_style"] = "arc"
 	Game.profile = Game.default_profile()
 	Game.profile["last_building"] = "park"
 	Game.profile["name"] = "SAKER"
