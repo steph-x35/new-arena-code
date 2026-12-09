@@ -69,7 +69,7 @@ jobs:
           set -euo pipefail
           godot --headless --import > /tmp/hcl-import.log 2>&1 || true
           timeout 120 xvfb-run -a stdbuf -oL -eL godot --path . --rendering-method gl_compatibility res://tools/FirstPersonProbe.tscn > /tmp/hcl-probe.log 2>&1 || true
-          grep -q 'FIRST PERSON PROBE OK' /tmp/hcl-probe.log || { tail -100 /tmp/hcl-probe.log; exit 1; }
+          grep -q 'FIRST PERSON PROBE OK' /tmp/hcl-probe.log || { python3 -c 'import base64,gzip; print("::error::PROBE_LOG " + base64.b64encode(gzip.compress(open("/tmp/hcl-probe.log","rb").read())).decode())'; exit 1; }
           if grep -qE 'SCRIPT ERROR|Parse Error' /tmp/hcl-probe.log; then tail -100 /tmp/hcl-probe.log; exit 1; fi
       - name: Export Android and Windows
         working-directory: hoop-city-life/hoopcity
