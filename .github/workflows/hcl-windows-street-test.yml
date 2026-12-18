@@ -68,7 +68,7 @@ jobs:
           printf 'Hoop City Life - test Street Court 2D e 3D\nEstrai tutti i file nella stessa cartella e avvia HoopCityLife.exe.\nVai allo Street Court e usa il pulsante visuale per la prima persona 3D.\nBuild sperimentale non firmata.\n' > /tmp/HCL-Windows-Test/LEGGIMI.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: HCL-Windows-Street-Neighbourhood-test
+          name: HCL-Windows-Desktop-Sky-test
           path: /tmp/HCL-Windows-Test/
           if-no-files-found: error
       - name: Save diagnostics
