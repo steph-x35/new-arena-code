@@ -38,10 +38,32 @@ func _ready() -> void:
 	assert(scene.first_person.viewport.find_child("StreetGrassTufts", true, false) != null)
 	assert(scene.first_person.street_lamps.size() == 4)
 	assert(scene.first_person.street_moon != null)
+	assert(scene.first_person.street_stars != null)
+	assert(scene.first_person.street_stars.multimesh.instance_count == 100)
+	var rain = scene.first_person.street_rain
+	assert(rain != null and rain.drops.multimesh.instance_count == 240)
+	rain.advance(0.0, Vector3.ZERO, true)
+	rain.splash_cursor = 0
+	rain.drop_positions[0] = Vector3(0, 0.07, 0)
+	var previous_impacts: int = rain.impact_count
+	rain.advance(0.05, Vector3.ZERO, true)
+	assert(rain.impact_count > previous_impacts)
+	assert(absf(rain.splash_positions[0].y - rain.ground_height(Vector3.ZERO)) < 0.001)
+	rain.advance(0.01, Vector3.ZERO, false)
+	assert(not rain.visible)
+	var old_minutes: int = int(Game.profile["minutes"])
+	Game.profile["minutes"] = 23 * 60
+	scene.first_person.last_night = -1.0
+	scene.first_person._update_lighting()
+	assert(scene.first_person.sun_light.sky_mode == DirectionalLight3D.SKY_MODE_LIGHT_ONLY)
+	assert(scene.first_person.street_moon.visible and scene.first_person.street_stars.visible)
+	Game.profile["minutes"] = old_minutes
+	scene.first_person.last_night = -1.0
+	scene.first_person._update_lighting()
 	scene.first_person._set_street_night_lighting(0.0)
-	assert(not scene.first_person.street_moon.visible and not scene.first_person.street_lamps[0].visible)
+	assert(not scene.first_person.street_moon.visible and not scene.first_person.street_stars.visible and not scene.first_person.street_lamps[0].visible)
 	scene.first_person._set_street_night_lighting(1.0)
-	assert(scene.first_person.street_moon.visible and scene.first_person.street_lamps[0].visible)
+	assert(scene.first_person.street_moon.visible and scene.first_person.street_stars.visible and scene.first_person.street_lamps[0].visible)
 	assert(scene.first_person.street_lamps[0].light_energy > 0.0)
 	var lit_windows: MultiMeshInstance3D = scene.first_person.viewport.find_child("StreetWindowsLit", true, false)
 	assert(lit_windows != null and lit_windows.multimesh.instance_count > 0)

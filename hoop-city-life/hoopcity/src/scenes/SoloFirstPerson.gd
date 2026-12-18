@@ -20,6 +20,8 @@ var scene_environment: Environment
 var last_night := -1.0
 var last_sky_weather := ""
 var street_moon: MeshInstance3D
+var street_stars: MultiMeshInstance3D
+var street_rain
 var street_lamps: Array[OmniLight3D] = []
 var street_lamp_material: StandardMaterial3D
 # Batched windows share two materials, so night lights update without hundreds
@@ -645,6 +647,9 @@ func _update_lighting() -> void:
 	# Match both sides of the horizon, avoiding the pale green seam.
 	sky_colors.ground_horizon_color = sky_colors.sky_horizon_color
 	sky_colors.ground_bottom_color = Color(0.25, 0.34, 0.22).lerp(Color(0.045, 0.06, 0.10), night)
+	# ProceduralSky renders a sun disc for directional lights by default;
+	# at night keep the light but suppress that disc so only our moon is visible.
+	sun_light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY if night > 0.25 else DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY
 	sun_light.light_energy = lerpf(0.8, 0.35, night)
 	scene_environment.ambient_light_energy = lerpf(0.9, 0.65, night)
 	_set_street_window_night(night)
@@ -662,6 +667,10 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 		_make_street_grass(world, width, length)
 		_make_street_lamps(world)
 		_make_street_moon(world)
+		_make_street_stars(world)
+		street_rain = preload("res://src/scenes/StreetRain3D.gd").new()
+		street_rain.name = "StreetRain3D"
+		world.add_child(street_rain)
 		for side in [-1.0, 1.0]:
 			var z: float = side * (length * 0.5 + 1.3)
 			var night: float = CourtStage.night_amount()
@@ -938,10 +947,40 @@ func _make_street_moon(parent: Node3D) -> void:
 	street_moon.material_override = mat
 	street_moon.visible = false
 
+func _make_street_stars(parent: Node3D) -> void:
+	var star_mesh := QuadMesh.new()
+	star_mesh.size = Vector2(0.16, 0.16)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.90, 0.93, 1.0, 0.82)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	star_mesh.material = mat
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = star_mesh
+	multi.instance_count = 100
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 71503
+	for i in multi.instance_count:
+		var angle: float = rng.randf_range(0.0, TAU)
+		var elevation: float = rng.randf_range(0.18, 1.28)
+		var pos := Vector3(cos(angle) * cos(elevation), sin(elevation), sin(angle) * cos(elevation)) * 95.0
+		var size: float = rng.randf_range(0.65, 1.6)
+		multi.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * size), pos))
+	street_stars = MultiMeshInstance3D.new()
+	street_stars.name = "StreetNightStars"
+	street_stars.multimesh = multi
+	street_stars.visible = false
+	parent.add_child(street_stars)
+
 func _set_street_night_lighting(night: float) -> void:
 	var amount: float = clampf(night, 0.0, 1.0)
 	if street_moon != null:
 		street_moon.visible = amount > 0.25
+	if street_stars != null:
+		street_stars.visible = amount > 0.35
 	if street_lamp_material != null:
 		street_lamp_material.emission_energy_multiplier = amount * 1.2
 	for light in street_lamps:
@@ -1644,6 +1683,10 @@ func sync() -> void:
 	if street_moon != null:
 		# Fixed direction in world space, follows translation but not camera rotation.
 		street_moon.position = view_pos + Vector3(42, 65, -48)
+	if street_stars != null:
+		street_stars.position = view_pos
+	if street_rain != null:
+		street_rain.advance(delta, view_pos, WeatherArt.weather() == "rain")
 	var target_court: Vector2 = court._first_person_target()
 	var target := Vector3(target_court.y * SCALE, 1.65, -target_court.x * SCALE)
 	var shot_assist: bool = court.charging or (court.shot_anim > 0.0 and not court.layup_shot)

@@ -19,6 +19,8 @@ func _draw() -> void:
 	if sz.x < 8.0:
 		sz = get_viewport_rect().size
 	if first_person_mode:
-		WeatherArt.draw_first_person_precipitation(self, sz, Time.get_ticks_msec() / 1000.0)
+		# Rain is rendered in world space by StreetRain3D. Snow is unchanged.
+		if w == "snow":
+			WeatherArt.draw_first_person_precipitation(self, sz, Time.get_ticks_msec() / 1000.0)
 	else:
 		WeatherArt.draw_sky_weather(self, Vector2.ZERO, sz, Time.get_ticks_msec() / 1000.0, sz.y * 0.92)
