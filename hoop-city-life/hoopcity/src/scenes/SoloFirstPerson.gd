@@ -126,8 +126,8 @@ func setup(source: Node2D, outdoor: bool) -> void:
 	for side in [-1.0, 1.0]:
 		var end_z: float = -side * length * 0.5
 		var free_z: float = end_z + side * 5.8
-		var floor_col: Color = Color(0.16, 0.15, 0.14) if outdoor else CourtStage.floor_colours()["base"]
-		var paint_col: Color = Color(0.62, 0.27, 0.17, 1.0) if outdoor else CourtStage.floor_colours()["paint"]
+		var floor_col: Color = CourtStage.street_colours()["asphalt"] if outdoor else CourtStage.floor_colours()["base"]
+		var paint_col: Color = CourtStage.street_colours()["key"] if outdoor else CourtStage.floor_colours()["paint"]
 		var painted: Color = floor_col.blend(paint_col)
 		painted.a = 1.0
 		_box(world, Vector3(0, 0.044, (end_z + free_z) * 0.5), Vector3(4.90, 0.008, 5.8), painted)
@@ -136,10 +136,15 @@ func setup(source: Node2D, outdoor: bool) -> void:
 		for x in [-2.45, 2.45]:
 			_box(world, Vector3(x, 0.056, (end_z + free_z) * 0.5), Vector3(0.045, 0.01, 5.8), white)
 		_box(world, Vector3(0, 0.056, free_z), Vector3(4.9, 0.01, 0.045), white)
-		_circle(world, Vector3(0, 0.057, free_z), 1.8, white)
+		if outdoor:
+			_street_free_throw_lines(world, free_z, side, white)
+		else:
+			_circle(world, Vector3(0, 0.057, free_z), 1.8, white)
 		# Three point line: arc plus the short parallel sections near the baseline.
 		var rim_z: float = -side * (Court.COURT_W * 0.5 - Court.FIBA_HOOP_INSET) * SCALE
 		_three_point_line(world, rim_z, end_z, side, white)
+		if outdoor:
+			_street_lane_details(world, end_z, rim_z, side, white)
 		_make_hoop(world, side)
 	if outdoor:
 		_add_asphalt_cracks(world)
@@ -625,6 +630,7 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 		# Low-poly park silhouettes keep the horizon readable without expensive assets.
 		var fence := Color(0.18, 0.22, 0.21)
 		_make_lateral_wall(world, width, length, fence)
+		_make_street_neighbourhood(world, width, length)
 		for side in [-1.0, 1.0]:
 			var z: float = side * (length * 0.5 + 1.3)
 			var night: float = CourtStage.night_amount()
@@ -677,6 +683,54 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 	else:
 		_make_indoor_arena(world, width, length)
 
+# The same houses and trees seen in the 2D backdrop, behind the side fence.
+func _make_street_neighbourhood(world: Node3D, width: float, length: float) -> void:
+	var night: float = CourtStage.night_amount()
+	var facade_x: float = -width * 0.5 - 11.0
+	var palette := [Color(0.51, 0.34, 0.30), Color(0.46, 0.47, 0.48), Color(0.59, 0.51, 0.43)]
+	for i in 7:
+		var z: float = -length * 0.5 - 3.0 + float(i) * (length + 6.0) / 6.0
+		var h: float = 5.3 + float((i * 7) % 4) * 1.2
+		var col: Color = palette[i % palette.size()].lerp(Color(0.11, 0.12, 0.17), night * 0.75)
+		var home := _box(world, Vector3(facade_x, h * 0.5, z), Vector3(3.4, h, 4.4), col)
+		home.name = "StreetNeighbourhoodBuilding"
+		# Windows on the court-facing facade, with muted warm light at night.
+		for row in 2:
+			for column in 3:
+				var window_col := Color(0.12, 0.15, 0.19).lerp(Color(0.72, 0.58, 0.36), night * (0.65 if (row + column + i) % 3 == 0 else 0.0))
+				_box(world, Vector3(facade_x + 1.72, 2.0 + row * 1.65, z - 1.3 + column * 1.3), Vector3(0.04, 0.90, 0.65), window_col)
+	for i in 6:
+		var z: float = -length * 0.5 + float(i) * length / 5.0
+		var x: float = -width * 0.5 - 5.0
+		_box(world, Vector3(x, 1.9, z), Vector3(0.35, 3.8, 0.35), Color(0.32, 0.23, 0.15))
+		var foliage: float = WeatherArt.foliage()
+		if foliage > 0.05:
+			var leaf: Color = WeatherArt.leaf_color().lerp(Color(0.04, 0.08, 0.07), night)
+			var crown := _faceted_tree_crown(world, 1.6, leaf)
+			crown.position = Vector3(x, 4.5, z)
+			crown.scale = Vector3(1.0, 0.90, 1.0) * lerpf(0.35, 1.0, foliage)
+
+func _street_free_throw_lines(parent: Node3D, free_z: float, side: float, color: Color) -> void:
+	for i in 32:
+		if i >= 16 and i % 2 == 0:
+			continue
+		var a: float = TAU * float(i) / 32.0
+		var b: float = TAU * float(i + 1) / 32.0
+		_line(parent, Vector3(cos(a) * 1.8, 0.058, free_z + side * sin(a) * 1.8),
+			Vector3(cos(b) * 1.8, 0.058, free_z + side * sin(b) * 1.8), 0.035, color)
+
+func _street_lane_details(parent: Node3D, end_z: float, rim_z: float, side: float, color: Color) -> void:
+	for i in 4:
+		var z: float = end_z + side * (80.0 + i * 62.0) * SCALE
+		for xside in [-1.0, 1.0]:
+			_line(parent, Vector3(xside * 2.45, 0.058, z), Vector3(xside * (2.45 + 12.0 * SCALE), 0.058, z), 0.035, color)
+	var r: float = Court.FIBA_RESTRICTED * SCALE
+	for i in 24:
+		var a: float = PI * float(i) / 24.0
+		var b: float = PI * float(i + 1) / 24.0
+		_line(parent, Vector3(cos(a) * r, 0.058, rim_z + side * sin(a) * r),
+			Vector3(cos(b) * r, 0.058, rim_z + side * sin(b) * r), 0.035, color)
+
 # Faceted icosahedron: flat normals keep the trees visibly low-poly.
 # Used only by the outdoor 3D view, never by the ball or indoor court.
 func _faceted_tree_crown(parent: Node3D, radius: float, color: Color) -> MeshInstance3D:
@@ -722,7 +776,7 @@ func _street_semicircle(parent: Node3D, free_z: float, side: float) -> void:
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var mat := _material(Color(0.16, 0.31, 0.25))
+	var mat := _material(CourtStage.street_colours()["semicircle"])
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mesh.surface_set_material(0, mat)
@@ -921,7 +975,7 @@ func _floor_material(outdoor: bool) -> StandardMaterial3D:
 	# Small deterministic repeating texture, generated once; no large image assets.
 	var img := Image.create(256, 256, false, Image.FORMAT_RGB8)
 	var colours: Dictionary = CourtStage.floor_colours()
-	var base: Color = Color(0.16, 0.15, 0.14) if outdoor else colours["base"]
+	var base: Color = CourtStage.street_colours()["asphalt"] if outdoor else colours["base"]
 	var alternate: Color = Color(0.17, 0.16, 0.15) if outdoor else colours["plank"]
 	for y in 256:
 		for x in 256:

@@ -492,7 +492,7 @@ func _draw_floor() -> void:
 		# Gare ufficiali: fondo arena classico colorato dal club. Negli
 		# allenamenti e nel 1v1 resta esattamente la scelta delle impostazioni.
 		pf = CourtStage.floor_colours(0 if court != null and bool(court.is_fixture) else -1)
-	var base: Color = Color(0.44, 0.46, 0.50)
+	var base: Color = CourtStage.street_colours()["asphalt"]
 	var plank_col: Color = Color(0.42, 0.44, 0.48)
 	var seam: Color = Color(0.55, 0.36, 0.18, 0.30)
 	var seam2: Color = Color(0.55, 0.36, 0.18, 0.22)
@@ -514,7 +514,14 @@ func _draw_floor() -> void:
 		var ftx: float = bx - s2 * Court.FIBA_KEY_LEN
 		_pfill(Rect2(minf(bx, ftx), -Court.FIBA_PAINT_W * 0.5,
 			Court.FIBA_KEY_LEN, Court.FIBA_PAINT_W),
-			paint if wood else Color(0.20, 0.42, 0.38, 0.75))
+			paint if wood else CourtStage.street_colours()["key"])
+		if not wood:
+			var points := PackedVector2Array([_p(Vector2(ftx, 0))])
+			for i in 25:
+				var a: float = -PI * 0.5 + PI * float(i) / 24.0
+				points.append(_p(Vector2(ftx - s2 * cos(a) * Court.FIBA_CENTRE_R,
+					sin(a) * Court.FIBA_CENTRE_R)))
+			_c().draw_colored_polygon(points, CourtStage.street_colours()["semicircle"])
 	if wood:
 		# Wooden boards only indoors: a street court is painted asphalt.
 		var plank := 26.0
@@ -596,10 +603,10 @@ func _draw_lines() -> void:
 		# is dashed.
 		var out0: float = PI * 0.5 if s > 0.0 else -PI * 0.5
 		var out1: float = PI * 1.5 if s > 0.0 else PI * 0.5
-		_parc(Vector2(px, 0), Court.FIBA_PAINT_W * 0.5, out0, out1, 32, line, lw)
+		_parc(Vector2(px, 0), Court.FIBA_CENTRE_R if env == "street" else Court.FIBA_PAINT_W * 0.5, out0, out1, 32, line, lw)
 		for i in 8:
 			var b0: float = out1 + i * (PI / 8.0) + 0.06
-			_parc(Vector2(px, 0), Court.FIBA_PAINT_W * 0.5, b0,
+			_parc(Vector2(px, 0), Court.FIBA_CENTRE_R if env == "street" else Court.FIBA_PAINT_W * 0.5, b0,
 				b0 + (PI / 8.0) - 0.12, 6, line, lw * 0.7)
 		# lane hash marks along the rectangle from the baseline
 		for i in 4:

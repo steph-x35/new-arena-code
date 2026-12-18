@@ -306,6 +306,11 @@ static func night_amount() -> float:
 		return (tday - 18.0) / 1.5
 	return 0.0
 
+# One palette for the outdoor street court in both 2D and 3D.
+static func street_colours() -> Dictionary:
+	return {"asphalt": Color(0.16, 0.15, 0.14), "key": Color(0.62, 0.27, 0.17),
+		"semicircle": Color(0.16, 0.31, 0.25), "sky": Color(0.91, 0.60, 0.43)}
+
 static func _full_street_backdrop(c: CanvasItem, w: float, h: float,
 		t: float) -> void:
 	var far_y: float = m_project(Vector2(0.0, -h * 0.5), h).y
@@ -317,7 +322,7 @@ static func _full_street_backdrop(c: CanvasItem, w: float, h: float,
 	# Impostazioni, non una cosa nuova da imparare — e sui telefoni lenti
 	# toglie un altro centinaio di comandi a frame.
 	var cheap: bool = bool(Settings.get_v("lowgfx", false))
-	var sky: Color = Color(0.53, 0.71, 0.86).lerp(Color(0.045, 0.06, 0.14), night)
+	var sky: Color = street_colours()["sky"].lerp(Color(0.045, 0.06, 0.14), night)
 	c.draw_rect(Rect2(-w, far_y - 900.0, w * 2.0, 900.0), sky)
 	if night > 0.02:
 		# la citta' accesa rischiara l'orizzonte
