@@ -308,7 +308,7 @@ static func night_amount() -> float:
 
 # One palette for the outdoor street court in both 2D and 3D.
 static func street_colours() -> Dictionary:
-	return {"asphalt": Color(0.16, 0.15, 0.14), "key": Color(0.62, 0.27, 0.17),
+	return {"asphalt": Color(0.27, 0.26, 0.24), "key": Color(0.62, 0.27, 0.17),
 		"semicircle": Color(0.16, 0.31, 0.25), "sky": Color(0.91, 0.60, 0.43)}
 
 static func _full_street_backdrop(c: CanvasItem, w: float, h: float,
