@@ -1,4 +1,4 @@
-name: HCL Windows street-court test
+name: HCL Windows street parity test
 on:
   push:
     paths:
@@ -65,10 +65,10 @@ jobs:
           godot --headless --export-release 'Windows Test' /tmp/HCL-Windows-Test/HoopCityLife.exe > /tmp/hcl-export.log 2>&1 || { cat /tmp/hcl-export.log; exit 1; }
           test -s /tmp/HCL-Windows-Test/HoopCityLife.exe
           test -s /tmp/HCL-Windows-Test/HoopCityLife.pck
-          printf 'Hoop City Life - test Street Court 3D\nEstrai tutti i file nella stessa cartella e avvia HoopCityLife.exe.\nVai allo Street Court e usa il pulsante visuale per la prima persona 3D.\nBuild sperimentale non firmata.\n' > /tmp/HCL-Windows-Test/LEGGIMI.txt
+          printf 'Hoop City Life - test Street Court 2D e 3D\nEstrai tutti i file nella stessa cartella e avvia HoopCityLife.exe.\nVai allo Street Court e usa il pulsante visuale per la prima persona 3D.\nBuild sperimentale non firmata.\n' > /tmp/HCL-Windows-Test/LEGGIMI.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: HCL-Windows-Street-3D-test
+          name: HCL-Windows-Street-2D-3D-test
           path: /tmp/HCL-Windows-Test/
           if-no-files-found: error
       - name: Save diagnostics
