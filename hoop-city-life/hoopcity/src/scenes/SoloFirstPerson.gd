@@ -18,6 +18,9 @@ var sky_colors: ProceduralSkyMaterial
 var sun_light: DirectionalLight3D
 var scene_environment: Environment
 var last_night := -1.0
+var street_moon: MeshInstance3D
+var street_lamps: Array[OmniLight3D] = []
+var street_lamp_material: StandardMaterial3D
 # Batched windows share two materials, so night lights update without hundreds
 # of individual draw calls or realtime lights on phones.
 var street_dark_windows: Array[Transform3D] = []
@@ -115,7 +118,10 @@ func setup(source: Node2D, outdoor: bool) -> void:
 	sun.rotation_degrees = Vector3(-55, -35, 0)
 	sun.light_energy = 0.8
 	world.add_child(sun)
-	_box(world, Vector3(0, -0.09, 0), Vector3(20, 0.15, 34), Color(0.22, 0.38, 0.19) if outdoor else Color(0.11, 0.12, 0.15))
+	var ground := _box(world, Vector3(0, -0.09, 0), Vector3(180, 0.15, 180) if outdoor else Vector3(20, 0.15, 34), Color(0.22, 0.38, 0.19) if outdoor else Color(0.11, 0.12, 0.15))
+	if outdoor:
+		ground.name = "StreetContinuousGround"
+		ground.material_override = _street_grass_material()
 	var floor := _box(world, Vector3(0, 0, 0), Vector3(Court.COURT_H * SCALE, 0.08, Court.COURT_W * SCALE), Color.WHITE)
 	floor.material_override = _floor_material(outdoor)
 	var width := Court.COURT_H * SCALE
@@ -633,6 +639,7 @@ func _update_lighting() -> void:
 	sun_light.light_energy = lerpf(0.8, 0.35, night)
 	scene_environment.ambient_light_energy = lerpf(0.9, 0.65, night)
 	_set_street_window_night(night)
+	_set_street_night_lighting(night)
 
 func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -> void:
 	if outdoor:
@@ -641,6 +648,10 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 		_make_lateral_wall(world, width, length, fence)
 		_make_street_neighbourhood(world, width, length)
 		_make_street_park(world, width, length)
+		_make_street_roads(world, width, length)
+		_make_street_grass(world, width, length)
+		_make_street_lamps(world)
+		_make_street_moon(world)
 		for side in [-1.0, 1.0]:
 			var z: float = side * (length * 0.5 + 1.3)
 			var night: float = CourtStage.night_amount()
@@ -662,9 +673,9 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 			# Small red, blue and gold street tags echo CourtStage's graffiti.
 			for k in 3:
 				var tag_color: Color = [Color(0.86, 0.25, 0.30), Color(0.25, 0.55, 0.82), Color(0.95, 0.72, 0.20)][k]
-				var spot := _sphere(world, 0.22, tag_color.darkened(0.15 * night))
-				spot.position = Vector3(1.0 + float(k) * 2.2, 0.48, z - side * 0.09)
-				spot.scale = Vector3(1.25, 0.8, 0.04)
+				# Flat paint on the court-facing wall, not a sphere poking out.
+				var tag := _box(world, Vector3(1.0 + float(k) * 2.2, 0.48, z - side * 0.083), Vector3(0.42, 0.24, 0.004), tag_color.darkened(0.15 * night))
+				tag.name = "StreetFlatTag"
 			for i in 7:
 				var x: float = -width * 0.5 - 0.8 + i * (width + 1.6) / 6.0
 				_box(world, Vector3(x, 1.1, z), Vector3(0.09, 2.2, 0.09), fence)
@@ -678,8 +689,7 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 				_box(world, Vector3(bx, 0.95, bz + side * 0.19), Vector3(2.0, 0.55, 0.10), Color(0.35, 0.26, 0.18))
 				for dx in [-0.75, 0.75]:
 					_box(world, Vector3(bx + dx, 0.23, bz), Vector3(0.08, 0.46, 0.08), fence)
-				_box(world, Vector3(bx * 1.7, 3.2, bz + side * 1.4), Vector3(0.12, 6.4, 0.12), fence)
-				_box(world, Vector3(bx * 1.7, 6.3, bz + side * 1.4), Vector3(0.75, 0.28, 0.28), Color(0.80, 0.82, 0.77))
+
 			for i in 5:
 				var x: float = -12.0 + float(i) * 6.0
 				var tree_z: float = z + side * (3.5 + float(i % 2))
@@ -725,21 +735,17 @@ func _make_street_neighbourhood(world: Node3D, width: float, length: float) -> v
 				_box(world, Vector3(facade_x + 1.79, y, wz), Vector3(0.04, 0.85, 0.035), col.lightened(0.24))
 	for i in 6:
 		var z: float = -length * 0.5 + float(i) * length / 5.0
-		var x: float = -width * 0.5 - 5.0
-		_box(world, Vector3(x, 1.9, z), Vector3(0.35, 3.8, 0.35), Color(0.32, 0.23, 0.15))
-		var foliage: float = WeatherArt.foliage()
-		if foliage > 0.05:
-			var leaf: Color = WeatherArt.leaf_color().lerp(Color(0.04, 0.08, 0.07), night)
-			var crown := _faceted_tree_crown(world, 1.6, leaf)
-			crown.position = Vector3(x, 4.5, z)
-			crown.scale = Vector3(1.0, 0.90, 1.0) * lerpf(0.35, 1.0, foliage)
+		var x: float = -width * 0.5 - 2.5
+		_add_street_tree(world, Vector3(x, 0, z), 1.0, night)
 
 # Place the park on the opposite (near) sideline, corresponding to the two
 # benches and bins drawn in SoloCourt._draw_park in 2D.
 func _make_street_park(world: Node3D, width: float, length: float) -> void:
 	var edge: float = width * 0.5
-	var lawn := _box(world, Vector3(edge + 12.0, -0.095, 0), Vector3(24.0, 0.12, length + 26.0), Color(0.24, 0.40, 0.20))
+	# The park is part of the continuous ground; no raised slab or floating edge.
+	var lawn := Node3D.new()
 	lawn.name = "StreetParkLawn"
+	world.add_child(lawn)
 	_box(world, Vector3(edge + 2.4, -0.02, 0), Vector3(1.8, 0.025, length + 7.0), Color(0.48, 0.46, 0.39))
 	for z in [-5.28, 5.28]:
 		var x: float = edge + 3.9
@@ -756,12 +762,124 @@ func _make_street_park(world: Node3D, width: float, length: float) -> void:
 	for i in 11:
 		var x: float = edge + 8.0 + float(i % 3) * 3.7
 		var z: float = -length * 0.7 + float(i) * length * 1.4 / 10.0
-		_box(world, Vector3(x, 1.6, z), Vector3(0.35, 3.2, 0.35), Color(0.32, 0.23, 0.15))
-		var foliage: float = WeatherArt.foliage()
-		if foliage > 0.05:
-			var crown := _faceted_tree_crown(world, 1.65, WeatherArt.leaf_color())
-			crown.position = Vector3(x, 4.0, z)
-			crown.scale = Vector3(1.0, 0.9, 1.0) * lerpf(0.35, 1.0, foliage)
+		_add_street_tree(world, Vector3(x, 0, z), 0.9 + float(i % 3) * 0.12, CourtStage.night_amount())
+
+# Clustered angular canopies and angled branches retain the low-poly style,
+# but no longer read as one small polygon on a stick.
+func _add_street_tree(parent: Node3D, at: Vector3, scale_factor: float, night: float) -> void:
+	var trunk_color := Color(0.32, 0.23, 0.15)
+	var trunk := _box(parent, at + Vector3(0, 1.7 * scale_factor, 0), Vector3(0.40, 3.4, 0.40) * scale_factor, trunk_color)
+	trunk.name = "StreetTreeTrunk"
+	for side in [-1.0, 1.0]:
+		var branch := _box(parent, at + Vector3(side * 0.40, 3.0, 0) * scale_factor, Vector3(0.18, 1.65, 0.18) * scale_factor, trunk_color.lightened(0.08))
+		branch.rotation_degrees.z = side * -35.0
+	var foliage: float = WeatherArt.foliage()
+	if foliage <= 0.05:
+		return
+	var leaf: Color = WeatherArt.leaf_color().lerp(Color(0.04, 0.08, 0.07), night * 0.65)
+	var offsets := [Vector3(0, 4.0, 0), Vector3(-0.95, 3.7, 0.05), Vector3(0.90, 3.75, -0.15), Vector3(0, 4.7, 0.15)]
+	for i in offsets.size():
+		var crown := _faceted_tree_crown(parent, (1.4 if i == 0 else 1.05) * scale_factor, leaf.lightened(float(i % 3) * 0.045))
+		crown.position = at + offsets[i] * scale_factor
+		crown.scale = Vector3(1.0, 0.90, 1.0) * lerpf(0.35, 1.0, foliage)
+
+func _street_grass_material() -> StandardMaterial3D:
+	var image := Image.create(128, 128, false, Image.FORMAT_RGB8)
+	for y in 128:
+		for x in 128:
+			var noise: float = float((x * 53 + y * 107 + x * y * 11) % 43) / 42.0
+			var patch: float = float(((x / 16) * 13 + (y / 16) * 7) % 9) / 8.0
+			image.set_pixel(x, y, Color(0.21, 0.34, 0.17).lerp(Color(0.29, 0.43, 0.22), patch * 0.45 + noise * 0.30))
+	image.generate_mipmaps()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = ImageTexture.create_from_image(image)
+	mat.uv1_scale = Vector3(25, 25, 1)
+	mat.roughness = 1.0
+	return mat
+
+func _make_street_roads(parent: Node3D, width: float, length: float) -> void:
+	var edge: float = width * 0.5
+	# Between the court fence and the houses, with sidewalks on both sides.
+	var road := _box(parent, Vector3(-edge - 5.7, -0.005, 0), Vector3(4.0, 0.022, length + 22.0), Color(0.25, 0.25, 0.24))
+	road.name = "StreetNeighbourhoodRoad"
+	for x in [-edge - 3.3, -edge - 8.2]:
+		_box(parent, Vector3(x, 0.015, 0), Vector3(0.80, 0.05, length + 22.0), Color(0.49, 0.47, 0.42))
+	for i in 12:
+		_box(parent, Vector3(-edge - 5.7, 0.010, -length * 0.5 - 9.0 + i * (length + 18.0) / 11.0), Vector3(0.10, 0.008, 1.0), Color(0.82, 0.77, 0.64))
+
+func _make_street_grass(parent: Node3D, width: float, length: float) -> void:
+	# One MultiMesh for hundreds of low-cost little blades. Avoid the court,
+	# road, path and building footprint instead of drawing tufts through them.
+	var blade := QuadMesh.new()
+	blade.size = Vector2(0.12, 0.22)
+	var mat := _material(Color(0.31, 0.46, 0.23))
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	blade.material = mat
+	var instances := MultiMesh.new()
+	instances.transform_format = MultiMesh.TRANSFORM_3D
+	instances.mesh = blade
+	var transforms: Array[Transform3D] = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 423819
+	for i in 900:
+		var x: float = rng.randf_range(-27, 30)
+		var z: float = rng.randf_range(-32, 32)
+		if absf(x) < width * 0.5 + 0.7 and absf(z) < length * 0.5 + 1.0:
+			continue
+		if x < -width * 0.5 - 2.9 and x > -width * 0.5 - 13.5:
+			continue
+		if x > width * 0.5 + 1.2 and x < width * 0.5 + 4.9 and absf(z) < length * 0.5 + 4.0:
+			continue
+		var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3.ONE * rng.randf_range(0.65, 1.2))
+		transforms.append(Transform3D(basis, Vector3(x, 0.095, z)))
+	instances.instance_count = transforms.size()
+	for i in transforms.size():
+		instances.set_instance_transform(i, transforms[i])
+	var grass := MultiMeshInstance3D.new()
+	grass.name = "StreetGrassTufts"
+	grass.multimesh = instances
+	parent.add_child(grass)
+
+func _make_street_lamps(parent: Node3D) -> void:
+	# Convert the same four 2D court-space lamp positions to world 3D.
+	var poles := [Vector2(-Court.COURT_W * 0.42, -Court.COURT_H * 0.48), Vector2(Court.COURT_W * 0.42, -Court.COURT_H * 0.48), Vector2(-Court.COURT_W * 0.18, Court.COURT_H * 0.48), Vector2(Court.COURT_W * 0.18, Court.COURT_H * 0.48)]
+	street_lamp_material = _material(Color(0.73, 0.74, 0.68))
+	street_lamp_material.emission_enabled = true
+	street_lamp_material.emission = Color(1.0, 0.91, 0.66)
+	for i in poles.size():
+		var p: Vector2 = poles[i]
+		var x: float = p.y * SCALE + signf(p.y) * 0.42
+		var z: float = -p.x * SCALE
+		var pole := _box(parent, Vector3(x, 2.5, z), Vector3(0.11, 5.0, 0.11), Color(0.28, 0.28, 0.30))
+		pole.name = "StreetCourtLamp%d" % i
+		var head := _box(parent, Vector3(x - signf(x) * 0.30, 4.96, z), Vector3(0.70, 0.14, 0.38), Color.WHITE)
+		head.material_override = street_lamp_material
+		var light := OmniLight3D.new()
+		light.name = "StreetCourtLight%d" % i
+		light.position = Vector3(x - signf(x) * 0.30, 4.7, z)
+		light.light_color = Color(1.0, 0.91, 0.72)
+		light.omni_range = 12.0
+		light.shadow_enabled = false
+		parent.add_child(light)
+		street_lamps.append(light)
+
+func _make_street_moon(parent: Node3D) -> void:
+	street_moon = _sphere(parent, 1.55, Color(1.0, 0.84, 0.48))
+	street_moon.name = "StreetNightMoon"
+	var mat := _material(Color(1.0, 0.84, 0.48))
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	street_moon.material_override = mat
+	street_moon.visible = false
+
+func _set_street_night_lighting(night: float) -> void:
+	var amount: float = clampf(night, 0.0, 1.0)
+	if street_moon != null:
+		street_moon.visible = amount > 0.25
+	if street_lamp_material != null:
+		street_lamp_material.emission_energy_multiplier = amount * 1.2
+	for light in street_lamps:
+		light.light_energy = amount * 0.85
+		light.visible = amount > 0.04
 
 func _add_street_window(pos: Vector3, size: Vector3, seed: int) -> void:
 	var transform := Transform3D(Basis.IDENTITY.scaled(size), pos)
@@ -992,9 +1110,9 @@ func _make_lateral_wall(world: Node3D, width: float, length: float, fence: Color
 		side_graffiti = graffiti
 	for k in 6:
 		var tag_color: Color = [Color(0.86, 0.25, 0.30), Color(0.25, 0.55, 0.82), Color(0.95, 0.72, 0.20)][k % 3]
-		var spot := _sphere(wall_root, 0.22, tag_color.darkened(0.15 * night))
-		spot.position = Vector3((-10.0 + float(k) * 4.0) if k < 3 else (-2.0 + float(k) * 4.0), 0.48, 0.09)
-		spot.scale = Vector3(1.25, 0.8, 0.04)
+		var tag_x: float = (-10.0 + float(k) * 4.0) if k < 3 else (-2.0 + float(k) * 4.0)
+		var tag := _box(wall_root, Vector3(tag_x, 0.48, 0.083), Vector3(0.42, 0.24, 0.004), tag_color.darkened(0.15 * night))
+		tag.name = "StreetFlatTag"
 
 func _fence_mesh(world: Node3D, width: float, z: float) -> void:
 	# A single lightweight wire grid mesh, rather than hundreds of draw calls.
@@ -1456,6 +1574,9 @@ func sync() -> void:
 	else:
 		view_pos = view_pos.lerp(desired, clampf(delta * 15.0, 0.0, 1.0))
 	camera.position = view_pos
+	if street_moon != null:
+		# Fixed direction in world space, follows translation but not camera rotation.
+		street_moon.position = view_pos + Vector3(42, 65, -48)
 	var target_court: Vector2 = court._first_person_target()
 	var target := Vector3(target_court.y * SCALE, 1.65, -target_court.x * SCALE)
 	var shot_assist: bool = court.charging or (court.shot_anim > 0.0 and not court.layup_shot)
