@@ -744,7 +744,7 @@ func _make_street_park(world: Node3D, width: float, length: float) -> void:
 	for z in [-5.28, 5.28]:
 		var x: float = edge + 3.9
 		var bench := _box(world, Vector3(x, 0.48, z), Vector3(0.46, 0.10, 2.1), Color(0.58, 0.42, 0.26))
-		bench.name = "StreetParkBench"
+		bench.name = "StreetParkBenchRight" if z > 0.0 else "StreetParkBenchLeft"
 		for y in [0.75, 0.94]:
 			_box(world, Vector3(x + 0.20, y, z), Vector3(0.09, 0.12, 2.1), Color(0.52, 0.37, 0.22))
 		for dz in [-0.75, 0.75]:

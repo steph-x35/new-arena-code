@@ -27,7 +27,7 @@ func _ready() -> void:
 	assert(scene.first_person.viewport.find_child("StreetPaintSemicircle", true, false) != null)
 	assert(scene.first_person.viewport.find_child("StreetNeighbourhoodBuilding", true, false) != null)
 	assert(scene.first_person.viewport.find_child("StreetParkLawn", true, false) != null)
-	assert(scene.first_person.viewport.find_children("StreetParkBench", "MeshInstance3D", true, false).size() == 2)
+	assert(scene.first_person.viewport.find_children("StreetParkBench*", "MeshInstance3D", true, false).size() == 2)
 	assert(scene.first_person.viewport.find_child("StreetParkBin", true, false) != null)
 	var lit_windows: MultiMeshInstance3D = scene.first_person.viewport.find_child("StreetWindowsLit", true, false)
 	assert(lit_windows != null and lit_windows.multimesh.instance_count > 0)
