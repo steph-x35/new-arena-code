@@ -23,6 +23,8 @@ func _ready() -> void:
 		await get_tree().process_frame
 	assert(scene.first_person_on and scene.first_person.visible)
 	assert(scene.first_person.camera.current)
+	assert(scene.first_person.viewport.find_child("StreetLowPolyTree", true, false) != null)
+	assert(scene.first_person.viewport.find_child("StreetPaintSemicircle", true, false) != null)
 	# No training locker or equipment is created in the outdoor court.
 	assert(scene.first_person.training_cones.is_empty())
 	assert(scene.first_person.locker_doors.is_empty())

@@ -126,11 +126,13 @@ func setup(source: Node2D, outdoor: bool) -> void:
 	for side in [-1.0, 1.0]:
 		var end_z: float = -side * length * 0.5
 		var free_z: float = end_z + side * 5.8
-		var floor_col: Color = Color(0.44, 0.46, 0.50) if outdoor else CourtStage.floor_colours()["base"]
-		var paint_col: Color = Color(0.20, 0.42, 0.38, 0.75) if outdoor else CourtStage.floor_colours()["paint"]
+		var floor_col: Color = Color(0.16, 0.15, 0.14) if outdoor else CourtStage.floor_colours()["base"]
+		var paint_col: Color = Color(0.62, 0.27, 0.17, 1.0) if outdoor else CourtStage.floor_colours()["paint"]
 		var painted: Color = floor_col.blend(paint_col)
 		painted.a = 1.0
 		_box(world, Vector3(0, 0.044, (end_z + free_z) * 0.5), Vector3(4.90, 0.008, 5.8), painted)
+		if outdoor:
+			_street_semicircle(world, free_z, side)
 		for x in [-2.45, 2.45]:
 			_box(world, Vector3(x, 0.056, (end_z + free_z) * 0.5), Vector3(0.045, 0.01, 5.8), white)
 		_box(world, Vector3(0, 0.056, free_z), Vector3(4.9, 0.01, 0.045), white)
@@ -613,8 +615,8 @@ func _update_lighting() -> void:
 	if absf(night - last_night) < 0.01:
 		return
 	last_night = night
-	sky_colors.sky_top_color = Color(0.32, 0.54, 0.74).lerp(Color(0.045, 0.06, 0.14), night)
-	sky_colors.sky_horizon_color = Color(0.68, 0.80, 0.88).lerp(Color(0.18, 0.16, 0.22), night)
+	sky_colors.sky_top_color = Color(0.78, 0.48, 0.36).lerp(Color(0.045, 0.06, 0.14), night)
+	sky_colors.sky_horizon_color = Color(0.98, 0.69, 0.51).lerp(Color(0.18, 0.16, 0.22), night)
 	sun_light.light_energy = lerpf(0.8, 0.35, night)
 	scene_environment.ambient_light_energy = lerpf(0.9, 0.65, night)
 
@@ -632,7 +634,7 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 			for k in 9:
 				var bx: float = -18.0 + float(k) * 4.5
 				var bh: float = 5.0 + float((k * 7) % 5) * 1.15
-				var block: Color = Color(0.38, 0.42, 0.50).lerp(Color(0.30, 0.33, 0.42), float((k * 3) % 10) / 10.0).lerp(Color(0.05, 0.06, 0.11), night)
+				var block: Color = Color(0.36, 0.25, 0.22).lerp(Color(0.24, 0.18, 0.17), float((k * 3) % 10) / 10.0).lerp(Color(0.05, 0.06, 0.11), night)
 				_box(world, Vector3(bx, bh * 0.5, z + side * 14.0), Vector3(3.8, bh, 3.0), block)
 			# Small red, blue and gold street tags echo CourtStage's graffiti.
 			for k in 3:
@@ -662,10 +664,10 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 				var foliage: float = WeatherArt.foliage()
 				if foliage > 0.05:
 					var leaf: Color = WeatherArt.leaf_color().lerp(Color(0.04, 0.08, 0.07), night)
-					var canopy := _sphere(world, 1.55, leaf)
+					var canopy := _faceted_tree_crown(world, 1.55, leaf)
 					canopy.position = Vector3(x, 4.5, tree_z)
 					canopy.scale = Vector3(1.15, 0.80, 0.90) * lerpf(0.35, 1.0, foliage)
-					var upper := _sphere(world, 1.2, leaf.lightened(0.08))
+					var upper := _faceted_tree_crown(world, 1.2, leaf.lightened(0.08))
 					upper.position = Vector3(x - 0.55, 5.4, tree_z + 0.2 * side)
 					upper.scale = Vector3.ONE * lerpf(0.35, 1.0, foliage)
 				else:
@@ -674,6 +676,60 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 						limb.rotation_degrees.z = branch * 35.0
 	else:
 		_make_indoor_arena(world, width, length)
+
+# Faceted icosahedron: flat normals keep the trees visibly low-poly.
+# Used only by the outdoor 3D view, never by the ball or indoor court.
+func _faceted_tree_crown(parent: Node3D, radius: float, color: Color) -> MeshInstance3D:
+	var phi := (1.0 + sqrt(5.0)) * 0.5
+	var v := [Vector3(-1, phi, 0), Vector3(1, phi, 0), Vector3(-1, -phi, 0), Vector3(1, -phi, 0),
+		Vector3(0, -1, phi), Vector3(0, 1, phi), Vector3(0, -1, -phi), Vector3(0, 1, -phi),
+		Vector3(phi, 0, -1), Vector3(phi, 0, 1), Vector3(-phi, 0, -1), Vector3(-phi, 0, 1)]
+	var faces := [[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11], [1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8], [3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9], [4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]]
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	for face in faces:
+		var a: Vector3 = v[face[0]].normalized() * radius
+		var b: Vector3 = v[face[1]].normalized() * radius
+		var c: Vector3 = v[face[2]].normalized() * radius
+		var normal: Vector3 = (b - a).cross(c - a).normalized()
+		vertices.append_array(PackedVector3Array([a, b, c]))
+		normals.append_array(PackedVector3Array([normal, normal, normal]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mat := _material(color)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh.surface_set_material(0, mat)
+	var instance := MeshInstance3D.new()
+	instance.name = "StreetLowPolyTree"
+	instance.mesh = mesh
+	parent.add_child(instance)
+	return instance
+
+func _street_semicircle(parent: Node3D, free_z: float, side: float) -> void:
+	var verts := PackedVector3Array()
+	for i in 24:
+		var a: float = PI * float(i) / 24.0
+		var b: float = PI * float(i + 1) / 24.0
+		verts.append_array(PackedVector3Array([Vector3(0, 0.050, free_z),
+			Vector3(cos(a) * 1.8, 0.050, free_z + side * sin(a) * 1.8),
+			Vector3(cos(b) * 1.8, 0.050, free_z + side * sin(b) * 1.8)]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mat := _material(Color(0.16, 0.31, 0.25))
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.surface_set_material(0, mat)
+	var instance := MeshInstance3D.new()
+	instance.name = "StreetPaintSemicircle"
+	instance.mesh = mesh
+	parent.add_child(instance)
 
 func _make_indoor_arena(world: Node3D, width: float, length: float) -> void:
 	# CourtVisual's arena has an empty eight-row FAR stand (negative 2D y),
@@ -865,14 +921,14 @@ func _floor_material(outdoor: bool) -> StandardMaterial3D:
 	# Small deterministic repeating texture, generated once; no large image assets.
 	var img := Image.create(256, 256, false, Image.FORMAT_RGB8)
 	var colours: Dictionary = CourtStage.floor_colours()
-	var base: Color = Color(0.44, 0.46, 0.50) if outdoor else colours["base"]
-	var alternate: Color = Color(0.42, 0.44, 0.48) if outdoor else colours["plank"]
+	var base: Color = Color(0.16, 0.15, 0.14) if outdoor else colours["base"]
+	var alternate: Color = Color(0.17, 0.16, 0.15) if outdoor else colours["plank"]
 	for y in 256:
 		for x in 256:
 			var noise: float = float((x * 73 + y * 151 + x * y * 17) % 29) / 28.0
 			var c: Color
 			if outdoor:
-				c = base if (x / 32) % 2 == 0 else alternate
+				c = base.lerp(alternate, noise)
 				c = c * (0.94 + noise * 0.12)
 			else:
 				# Narrow maple strips with staggered end joints, rather than large tiles.
