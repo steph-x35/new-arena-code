@@ -648,6 +648,7 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 		_make_lateral_wall(world, width, length, fence)
 		_make_street_neighbourhood(world, width, length)
 		_make_street_park(world, width, length)
+		_make_street_park_boundary(world, width, length)
 		_make_street_roads(world, width, length)
 		_make_street_grass(world, width, length)
 		_make_street_lamps(world)
@@ -661,13 +662,15 @@ func _make_backdrop(world: Node3D, outdoor: bool, width: float, length: float) -
 			for k in 9:
 				var bx: float = -18.0 + float(k) * 4.5
 				var bh: float = 5.0 + float((k * 7) % 5) * 1.15
-				var block: Color = Color(0.36, 0.25, 0.22).lerp(Color(0.24, 0.18, 0.17), float((k * 3) % 10) / 10.0).lerp(Color(0.05, 0.06, 0.11), night)
+				var block: Color = _street_building_colour(k + (4 if side > 0.0 else 0), night)
 				var bz: float = z + side * 14.0
 				var tower := _box(world, Vector3(bx, bh * 0.5, bz), Vector3(3.8, bh, 3.0), block)
 				tower.name = "StreetDistantBuilding"
 				# Roof ledge and rows of windows face the court, behind the fence.
 				_box(world, Vector3(bx, bh + 0.08, bz), Vector3(4.0, 0.16, 3.15), block.darkened(0.18))
+				_box(world, Vector3(bx, 0.72, bz - side * 1.52), Vector3(3.5, 1.15, 0.07), block.darkened(0.24))
 				for row in int((bh - 1.0) / 1.35):
+					_box(world, Vector3(bx, 0.64 + row * 1.35, bz - side * 1.53), Vector3(3.65, 0.055, 0.06), block.lightened(0.15))
 					for col in 3:
 						_add_street_window(Vector3(bx - 1.05 + col * 1.05, 1.15 + row * 1.35, bz - side * 1.51), Vector3(0.52, 0.70, 0.035), k * 37 + row * 11 + col)
 			# Small red, blue and gold street tags echo CourtStage's graffiti.
@@ -763,6 +766,57 @@ func _make_street_park(world: Node3D, width: float, length: float) -> void:
 		var x: float = edge + 8.0 + float(i % 3) * 3.7
 		var z: float = -length * 0.7 + float(i) * length * 1.4 / 10.0
 		_add_street_tree(world, Vector3(x, 0, z), 0.9 + float(i % 3) * 0.12, CourtStage.night_amount())
+
+# The far edge is a real park boundary rather than grass disappearing to an
+# empty horizon: a low fence/hedge, trees and a street with varied buildings.
+# These are scenery outside the playable court, so gameplay bounds stay intact.
+func _make_street_park_boundary(world: Node3D, width: float, length: float) -> void:
+	var edge: float = width * 0.5
+	var far_x: float = edge + 26.0
+	var half_z: float = length * 0.5 + 13.0
+	var night: float = CourtStage.night_amount()
+	var boundary := _box(world, Vector3(far_x, 0.43, 0), Vector3(0.24, 0.86, half_z * 2.0), Color(0.24, 0.28, 0.22))
+	boundary.name = "StreetParkFarBoundary"
+	_box(world, Vector3(far_x, 1.20, 0), Vector3(0.10, 0.10, half_z * 2.0), Color(0.20, 0.23, 0.21))
+	for i in 15:
+		var z: float = lerpf(-half_z, half_z, float(i) / 14.0)
+		_box(world, Vector3(far_x, 0.94, z), Vector3(0.10, 1.15, 0.10), Color(0.20, 0.23, 0.21))
+	for side in [-1.0, 1.0]:
+		var end_z: float = side * half_z
+		var rail := _box(world, Vector3(edge + 16.0, 0.40, end_z), Vector3(20.0, 0.80, 0.20), Color(0.24, 0.28, 0.22))
+		rail.name = "StreetParkSideBoundary"
+	# Path and road behind the park put the buildings on a street, not grass.
+	var road := _box(world, Vector3(far_x + 3.0, -0.003, 0), Vector3(4.5, 0.025, half_z * 2.0 + 6.0), Color(0.25, 0.25, 0.24))
+	road.name = "StreetParkFarRoad"
+	_box(world, Vector3(far_x + 5.6, 0.01, 0), Vector3(0.8, 0.05, half_z * 2.0 + 6.0), Color(0.49, 0.47, 0.42))
+	for i in 11:
+		var z: float = lerpf(-half_z - 2.0, half_z + 2.0, float(i) / 10.0)
+		_box(world, Vector3(far_x + 3.0, 0.014, z), Vector3(0.10, 0.008, 1.0), Color(0.82, 0.77, 0.64))
+	# Staggered park trees add a near/middle/far rhythm before the skyline.
+	for i in 11:
+		var z: float = lerpf(-half_z + 0.7, half_z - 0.7, float(i) / 10.0)
+		_add_street_tree(world, Vector3(far_x - 2.0 - float(i % 2), 0, z), 0.95 + 0.10 * float(i % 3), night)
+	var facade_x: float = far_x + 8.1
+	for i in 11:
+		var z: float = lerpf(-half_z, half_z, float(i) / 10.0)
+		var h: float = 6.4 + float((i * 7) % 5) * 1.10
+		var block: Color = _street_building_colour(i + 2, night)
+		var building := _box(world, Vector3(facade_x, h * 0.5, z), Vector3(3.4, h, 5.5), block)
+		building.name = "StreetParkEdgeBuilding"
+		_box(world, Vector3(facade_x, h + 0.08, z), Vector3(3.6, 0.16, 5.65), block.darkened(0.18))
+		_box(world, Vector3(facade_x - 1.72, 0.70, z), Vector3(0.06, 1.10, 5.0), block.darkened(0.26))
+		for row in int((h - 1.4) / 1.4):
+			var y: float = 1.45 + row * 1.4
+			_box(world, Vector3(facade_x - 1.73, y - 0.45, z), Vector3(0.05, 0.06, 5.3), block.lightened(0.12))
+			for col in 3:
+				_add_street_window(Vector3(facade_x - 1.75, y, z - 1.65 + col * 1.65), Vector3(0.035, 0.72, 0.65), 123 + i * 31 + row * 7 + col)
+
+# Keep distinct brick, plaster and stone colours even after night tinting.
+func _street_building_colour(index: int, night: float) -> Color:
+	var palette := [Color(0.53, 0.35, 0.31), Color(0.46, 0.47, 0.48),
+		Color(0.62, 0.52, 0.42), Color(0.43, 0.40, 0.48), Color(0.53, 0.47, 0.38)]
+	var base: Color = palette[posmod(index, palette.size())]
+	return base.lerp(Color(0.12, 0.13, 0.19), clampf(night, 0.0, 1.0) * 0.42)
 
 # Clustered angular canopies and angled branches retain the low-poly style,
 # but no longer read as one small polygon on a stick.
