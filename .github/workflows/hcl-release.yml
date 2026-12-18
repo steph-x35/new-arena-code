@@ -70,30 +70,30 @@ jobs:
           godot --headless --import > /tmp/hcl-import-first.log 2>&1 || true
           godot --headless --import > /tmp/hcl-import.log 2>&1 || true
           timeout 120 xvfb-run -a stdbuf -oL -eL godot --path . --rendering-method gl_compatibility res://tools/CareerTutorialProbe.tscn > /tmp/hcl-tutorial.log 2>&1 || true
-          grep -q 'CAREER TUTORIAL OK=true' /tmp/hcl-tutorial.log || { tail -100 /tmp/hcl-tutorial.log; exit 1; }
+          grep -q 'CAREER TUTORIAL OK=true' /tmp/hcl-tutorial.log || { python3 -c 'import gzip,base64; print("::error::TUTORIAL_LOG " + base64.b64encode(gzip.compress(open("/tmp/hcl-tutorial.log","rb").read())).decode())'; exit 1; }
           if grep -qE 'SCRIPT ERROR|Parse Error' /tmp/hcl-import.log /tmp/hcl-tutorial.log; then tail -100 /tmp/hcl-import.log /tmp/hcl-tutorial.log; exit 1; fi
           timeout 120 xvfb-run -a stdbuf -oL -eL godot --path . --rendering-method gl_compatibility res://tools/FirstPersonProbe.tscn > /tmp/hcl-probe.log 2>&1 || true
-          grep -q 'FIRST PERSON PROBE OK' /tmp/hcl-probe.log || { tail -100 /tmp/hcl-probe.log; exit 1; }
+          grep -q 'FIRST PERSON PROBE OK' /tmp/hcl-probe.log || { python3 -c 'import gzip,base64; print("::error::PROBE_LOG " + base64.b64encode(gzip.compress(open("/tmp/hcl-probe.log","rb").read())).decode())'; exit 1; }
           if grep -qE 'SCRIPT ERROR|Parse Error' /tmp/hcl-probe.log; then tail -100 /tmp/hcl-probe.log; exit 1; fi
       - name: Export Android and Windows
         working-directory: hoop-city-life/hoopcity
         run: |
           set -euo pipefail
           mkdir -p build
-          godot --headless --export-release Android build/HoopCity-v2.50.10.apk > /tmp/android.log 2>&1 || { cat /tmp/android.log; exit 1; }
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/HoopCity-v2.50.10.apk
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging build/HoopCity-v2.50.10.apk | grep "package: name='com.example.hoopcity' versionCode='191'"
+          godot --headless --export-release Android build/HoopCity-v2.51.0.apk > /tmp/android.log 2>&1 || { cat /tmp/android.log; exit 1; }
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/HoopCity-v2.51.0.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging build/HoopCity-v2.51.0.apk | grep "package: name='com.example.hoopcity' versionCode='192'"
           godot --headless --export-release Windows build/HCL.exe > /tmp/windows.log 2>&1 || { cat /tmp/windows.log; exit 1; }
-          test -s build/HoopCity-v2.50.10.apk && test -s build/HCL.exe
+          test -s build/HoopCity-v2.51.0.apk && test -s build/HCL.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: HCL-2.50.10
+          name: HCL-2.51.0
           path: |
-            hoop-city-life/hoopcity/build/HoopCity-v2.50.10.apk
+            hoop-city-life/hoopcity/build/HoopCity-v2.51.0.apk
             hoop-city-life/hoopcity/build/HCL.exe
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release create v2.50.10 hoop-city-life/hoopcity/build/HoopCity-v2.50.10.apk hoop-city-life/hoopcity/build/HCL.exe --target "$GITHUB_SHA" --title 'Hoop City Life 2.50.10' --notes 'Hoop City Life per Android e Windows: creator con personalizzazione del viso, attributi a quadratini, visuale 2D predefinita, metro tiro selezionabile e miglioramenti al menu.' --latest
+          gh release create v2.51.0 hoop-city-life/hoopcity/build/HoopCity-v2.51.0.apk hoop-city-life/hoopcity/build/HCL.exe --target "$GITHUB_SHA" --title 'Hoop City Life 2.51.0' --notes 'Street Court rinnovato per Android e Windows: campetto coordinato in 2D e 3D, parco e quartiere, illuminazione notturna, luna e stelle. In prima persona la pioggia cade nello spazio e crea piccoli effetti al suolo. Su Windows controlli da tastiera e mouse senza pulsanti touch.' --latest
