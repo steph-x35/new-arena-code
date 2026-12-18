@@ -1,4 +1,4 @@
-name: HCL Windows street parity test
+name: HCL Windows street park test
 on:
   push:
     paths:
@@ -68,7 +68,7 @@ jobs:
           printf 'Hoop City Life - test Street Court 2D e 3D\nEstrai tutti i file nella stessa cartella e avvia HoopCityLife.exe.\nVai allo Street Court e usa il pulsante visuale per la prima persona 3D.\nBuild sperimentale non firmata.\n' > /tmp/HCL-Windows-Test/LEGGIMI.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: HCL-Windows-Street-2D-3D-test
+          name: HCL-Windows-Street-Park-test
           path: /tmp/HCL-Windows-Test/
           if-no-files-found: error
       - name: Save diagnostics
