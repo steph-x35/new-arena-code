@@ -69,6 +69,19 @@ static func draw_sky_weather(c: CanvasItem, origin: Vector2, size: Vector2, t: f
 			if life < 0.97:
 				c.draw_circle(Vector2(sx, sy), 2.0 + float(i % 3), Color(0.96, 0.97, 1.0, 0.78))
 
+## First-person has a true 3D sky: keep precipitation but do not paint the
+## flat cloud rectangle or screen-fixed cartoon bubbles over that sky.
+static func draw_first_person_precipitation(c: CanvasItem, size: Vector2, t: float) -> void:
+	var w: String = weather()
+	if w == "rain":
+		_rain(c, Vector2.ZERO, size, size.y * 0.92, t)
+	elif w == "snow":
+		for i in 90:
+			var sx: float = fmod(float((i * 113) % int(maxf(size.x, 2.0))) + sin(t * 0.8 + float(i)) * 18.0, size.x)
+			var life: float = fmod(t * 0.55 + float(i) * 0.017, 1.0)
+			if life < 0.97:
+				c.draw_circle(Vector2(sx, life * size.y * 0.92), 2.0 + float(i % 3), Color(0.96, 0.97, 1.0, 0.78))
+
 ## Extra city-ground shadow under drifting clouds.
 static func draw_cloud_shadows(c: CanvasItem, origin: Vector2, size: Vector2, t: float) -> void:
 	if weather() != "cloudy" and weather() != "rain":

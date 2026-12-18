@@ -18,6 +18,7 @@ var sky_colors: ProceduralSkyMaterial
 var sun_light: DirectionalLight3D
 var scene_environment: Environment
 var last_night := -1.0
+var last_sky_weather := ""
 var street_moon: MeshInstance3D
 var street_lamps: Array[OmniLight3D] = []
 var street_lamp_material: StandardMaterial3D
@@ -631,11 +632,19 @@ func _update_lighting() -> void:
 	if not outdoor_view or sky_colors == null:
 		return
 	var night: float = CourtStage.night_amount()
-	if absf(night - last_night) < 0.01:
+	var weather: String = WeatherArt.weather()
+	if absf(night - last_night) < 0.01 and weather == last_sky_weather:
 		return
 	last_night = night
-	sky_colors.sky_top_color = Color(0.78, 0.48, 0.36).lerp(Color(0.045, 0.06, 0.14), night)
-	sky_colors.sky_horizon_color = Color(0.98, 0.69, 0.51).lerp(Color(0.18, 0.16, 0.22), night)
+	last_sky_weather = weather
+	var cloudiness: float = 0.55 if weather in ["rain", "snow"] else (0.30 if weather == "cloudy" else 0.0)
+	var day_top := Color(0.78, 0.48, 0.36).lerp(Color(0.44, 0.48, 0.53), cloudiness)
+	var day_horizon := Color(0.98, 0.69, 0.51).lerp(Color(0.66, 0.68, 0.70), cloudiness)
+	sky_colors.sky_top_color = day_top.lerp(Color(0.045, 0.06, 0.14), night)
+	sky_colors.sky_horizon_color = day_horizon.lerp(Color(0.18, 0.16, 0.22), night)
+	# Match both sides of the horizon, avoiding the pale green seam.
+	sky_colors.ground_horizon_color = sky_colors.sky_horizon_color
+	sky_colors.ground_bottom_color = Color(0.25, 0.34, 0.22).lerp(Color(0.045, 0.06, 0.10), night)
 	sun_light.light_energy = lerpf(0.8, 0.35, night)
 	scene_environment.ambient_light_energy = lerpf(0.9, 0.65, night)
 	_set_street_window_night(night)
@@ -831,11 +840,15 @@ func _add_street_tree(parent: Node3D, at: Vector3, scale_factor: float, night: f
 	if foliage <= 0.05:
 		return
 	var leaf: Color = WeatherArt.leaf_color().lerp(Color(0.04, 0.08, 0.07), night * 0.65)
-	var offsets := [Vector3(0, 4.0, 0), Vector3(-0.95, 3.7, 0.05), Vector3(0.90, 3.75, -0.15), Vector3(0, 4.7, 0.15)]
+	# Stable per-tree variation: no random changes between frames or runs.
+	var seed_value: float = absf(sin(at.x * 1.37 + at.z * 2.11))
+	var spread: float = lerpf(0.82, 1.24, seed_value)
+	var offsets := [Vector3(0, 4.0, 0), Vector3(-0.95 * spread, 3.7, 0.10), Vector3(0.90 * spread, 3.75, -0.15), Vector3(0.20 * (seed_value - 0.5), 4.55 + seed_value * 0.4, 0.15)]
 	for i in offsets.size():
 		var crown := _faceted_tree_crown(parent, (1.4 if i == 0 else 1.05) * scale_factor, leaf.lightened(float(i % 3) * 0.045))
 		crown.position = at + offsets[i] * scale_factor
-		crown.scale = Vector3(1.0, 0.90, 1.0) * lerpf(0.35, 1.0, foliage)
+		crown.rotation.y = seed_value * TAU + float(i) * 0.7
+		crown.scale = Vector3(lerpf(0.88, 1.14, seed_value), 0.84 + seed_value * 0.16, 1.0) * lerpf(0.35, 1.0, foliage)
 
 func _street_grass_material() -> StandardMaterial3D:
 	var image := Image.create(128, 128, false, Image.FORMAT_RGB8)

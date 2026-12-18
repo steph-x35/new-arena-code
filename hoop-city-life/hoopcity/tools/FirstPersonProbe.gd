@@ -76,6 +76,7 @@ func _ready() -> void:
 		assert(absf(joints[0].length() - 0.34) < 0.001)
 		assert(absf(joints[1].distance_to(joints[0]) - 0.31) < 0.001)
 	assert(scene.solo_weather_layer.layer == 11)
+	assert(scene.solo_weather.get("first_person_mode"))
 	assert(not Sfx._streams.has("rim_creak") and Sfx.DUNK_HEY != null)
 	Sfx.dunk_exclamation()
 	assert(Sfx._vpool.back().stream == Sfx.DUNK_HEY and Sfx._vpool.back().bus == "Voice")
@@ -571,6 +572,7 @@ func _ready() -> void:
 	assert(scene.court_art.visible)
 	assert(scene.first_person.viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED)
 	assert(scene.solo_weather_layer.layer == 8)
+	assert(not scene.solo_weather.get("first_person_mode"))
 	# Indoor floor must use the selected HCL parquet palette (including black).
 	var old_floor: int = int(Settings.get_v("floor_style", 0))
 	Settings.set_v("floor_style", 1)
@@ -951,7 +953,10 @@ func _ready() -> void:
 	pc.joystick._input(forward_key)
 	assert(pc.joystick.output == Vector2.UP)
 	var pc_view = pc.first_person
-	assert(not pc_view._can_look_at(pc.btn_shoot.get_global_rect().get_center()))
+	assert(not pc.btn_shoot.visible and not pc.btn_crossover.visible and not pc.btn_post.visible)
+	assert(pc.btn_shoot.keyboard_when_hidden and pc.btn_crossover.keyboard_when_hidden and pc.btn_post.keyboard_when_hidden)
+	assert(pc_view._can_look_at(pc.btn_shoot.get_global_rect().get_center()))
+	assert(not pc_view._can_look_at(pc.btn_view.get_global_rect().get_center()))
 	assert(not pc_view._can_look_at(Vector2(100, 300)))
 	var free_spot := Vector2(700, 250)
 	assert(pc_view._can_look_at(free_spot))
@@ -975,7 +980,7 @@ func _ready() -> void:
 	mouse_down.device = 0
 	mouse_down.button_index = MOUSE_BUTTON_LEFT
 	mouse_down.pressed = true
-	mouse_down.position = pc.btn_shoot.get_global_rect().get_center()
+	mouse_down.position = pc.btn_view.get_global_rect().get_center()
 	pc_view._input(mouse_down)
 	assert(not pc_view.mouse_captured)
 	mouse_down.position = free_spot
@@ -1071,6 +1076,10 @@ func _ready() -> void:
 	dunk_2d.player_pos = dunk_2d.RIM - Vector2(105, 0)
 	for i in 3: await get_tree().process_frame
 	assert(not dunk_2d.can_dunk())
+	# Simulate the mobile presentation on this desktop test runner.
+	for pad in [dunk_2d.btn_shoot, dunk_2d.btn_crossover, dunk_2d.btn_post]:
+		pad.visible = true
+		pad.keyboard_when_hidden = false
 	var dunk_touch := InputEventScreenTouch.new()
 	dunk_touch.index = 7
 	dunk_touch.position = dunk_2d.btn_shoot.get_global_rect().get_center()

@@ -1,5 +1,6 @@
 extends Control
 ## Delicate rain/snow + gray clouds, on a canvas BELOW the status HUD.
+var first_person_mode := false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -17,4 +18,7 @@ func _draw() -> void:
 	var sz: Vector2 = size
 	if sz.x < 8.0:
 		sz = get_viewport_rect().size
-	WeatherArt.draw_sky_weather(self, Vector2.ZERO, sz, Time.get_ticks_msec() / 1000.0, sz.y * 0.92)
+	if first_person_mode:
+		WeatherArt.draw_first_person_precipitation(self, sz, Time.get_ticks_msec() / 1000.0)
+	else:
+		WeatherArt.draw_sky_weather(self, Vector2.ZERO, sz, Time.get_ticks_msec() / 1000.0, sz.y * 0.92)

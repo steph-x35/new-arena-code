@@ -22,6 +22,8 @@ signal released()
 @export var hold_mode := false        ## true = emits pressed_down/released, false = tap only
 
 @export var keyboard_key: Key = KEY_NONE
+## Opt-in for native desktop scenes that hide only the touch artwork.
+@export var keyboard_when_hidden := false
 var _keyboard_held := false
 var _touch := -1                       # active touch index, -1 = idle
 var _held := false
@@ -58,7 +60,7 @@ func _input(event: InputEvent) -> void:
 			_keyboard_held = false
 			_release()
 			get_viewport().set_input_as_handled()
-		elif event.pressed and is_visible_in_tree() and not _held:
+		elif event.pressed and (is_visible_in_tree() or (keyboard_when_hidden and get_parent() is CanvasItem and get_parent().is_visible_in_tree())) and not _held:
 			var focus := get_viewport().gui_get_focus_owner()
 			if focus is LineEdit or focus is TextEdit: return
 			_keyboard_held = true

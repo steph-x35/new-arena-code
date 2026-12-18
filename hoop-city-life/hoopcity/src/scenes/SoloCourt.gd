@@ -166,6 +166,7 @@ var fp_dunk_meter
 var fp_make_effect
 var fp_three_pending := false
 var solo_weather_layer: CanvasLayer
+var solo_weather: Control
 
 func _exit_tree() -> void:
 	if not outdoor:
@@ -250,6 +251,7 @@ func _build_hud() -> void:
 		rain_c.set_anchors_preset(Control.PRESET_FULL_RECT)
 		rain_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rain_c.set_script(preload("res://src/city/CityWeatherHud.gd"))
+		solo_weather = rain_c
 		rain_l.add_child(rain_c)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -363,6 +365,23 @@ func _build_hud() -> void:
 	btn_post.pressed_down.connect(_post_tap)
 	root.add_child(btn_post)
 
+	# Native desktop: hide touch-only pads, but keep their keyboard signals.
+	# Web stays touch-capable (including iPad/iPhone browsers).
+	var native_desktop: bool = not OS.has_feature("mobile") and not OS.has_feature("web")
+	for pad in [btn_shoot, btn_crossover, btn_post]:
+		pad.keyboard_when_hidden = native_desktop
+		pad.visible = not native_desktop
+	if native_desktop:
+		var controls_help := Label.new()
+		controls_help.name = "DesktopControlsHelp"
+		controls_help.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+		controls_help.position = Vector2(18, -42)
+		controls_help.text = "WASD  ·  SPACE: SHOOT  ·  X: TRICK  ·  V: POST"
+		controls_help.add_theme_font_size_override("font_size", 15)
+		controls_help.add_theme_color_override("font_color", Color(1, 1, 1, 0.72))
+		controls_help.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(controls_help)
+
 	meter = ShotMeter.new()
 	meter.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	meter.position = Vector2(0, 0)
@@ -467,6 +486,9 @@ func _toggle_first_person() -> void:
 	queue_redraw()
 	if solo_weather_layer:
 		solo_weather_layer.layer = 11 if first_person_on else 8
+		if solo_weather:
+			solo_weather.set("first_person_mode", first_person_on)
+			solo_weather.queue_redraw()
 	btn_view.text = "VISUALE 2D" if first_person_on else "1ª PERSONA"
 	if first_person_on:
 		first_person.sync()
