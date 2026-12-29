@@ -314,27 +314,27 @@
       @page { size: A4 portrait; margin: 0; }
     }
   </style>
-  <link rel="stylesheet" href="../lf-navigation.css?v=1" />
+  <link rel="stylesheet" href="../lavorofacile/strumenti.css?v=1" />
+  <script src="../lavorofacile/strumenti.js?v=1" defer></script>
 </head>
-<body>
+<body class="lf-tool">
 
   <!-- ============ HEADER HUB ============ -->
-  <header class="site-header no-print">
-    <div class="wrap header-inner">
-      <a class="brand" href="../" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:8px;">
-        <img src="../logo-icon.svg" alt="LF" width="28" height="28" style="border-radius:6px; display:inline-block;" />
-        <span class="brand-name">Lavoro<span>Facile</span></span>
-      </a>
-      <p class="brand-tag">Strumenti gratis per chi vive di lavoro</p>
-      <nav class="nav-links" aria-label="Navigazione principale">
-        <a href="../">Fatture</a>
-        <a href="../stipendio-netto/">Stipendio netto</a>
-        <a href="index.html" class="is-active" aria-current="page">Crea CV</a>
-        <a href="../calcolo-tfr/">Calcolo TFR</a>
-        <a href="../lavorofacile/">Guide</a>
-      </nav>
-    </div>
-  </header>
+  <header class="lf-header no-print">
+  <div class="lf-shell">
+    <a class="lf-brand" href="../lavorofacile/" aria-label="LavoroFacile, pagina principale"><img src="../logo-icon.svg" alt="" width="38" height="38"><span>Lavoro<strong>Facile</strong><small>IL LAVORO, PIÙ CHIARO</small></span></a>
+    <nav class="lf-desktop" aria-label="Navigazione principale"><a href="../lavorofacile/#strumenti">Strumenti</a><a href="../lavorofacile/#kit">Kit Carriera</a><a href="../lavorofacile/#guide">Guide</a><a href="../lavorofacile/#domande">Domande</a></nav>
+    <a class="lf-cta" href="../crea-cv/">Crea il tuo CV ↗</a>
+    <button class="lf-toggle" type="button" aria-expanded="false" aria-controls="lf-mobile-menu" aria-label="Apri menu"><span></span><span></span></button>
+    <nav id="lf-mobile-menu" class="lf-mobile" aria-label="Navigazione mobile" hidden>
+      <a href="../lavorofacile/#strumenti"><span>01</span> Strumenti gratuiti <b>↗</b></a>
+      <a href="../lavorofacile/#kit"><span>02</span> Kit Carriera <b>↗</b></a>
+      <a href="../lavorofacile/#guide"><span>03</span> Guide digitali <b>↗</b></a>
+      <a href="../lavorofacile/#domande"><span>04</span> Domande frequenti <b>↗</b></a>
+      <a class="lf-cta" href="../crea-cv/">Crea il tuo CV gratis <b>↗</b></a>
+    </nav>
+  </div>
+</header>
 
   <!-- ============ HERO ============ -->
   <section class="hero no-print">
@@ -618,11 +618,7 @@
   </section>
 
   <!-- ============ FOOTER ============ -->
-  <footer class="site-footer no-print">
-    <div class="wrap">
-      <p>© 2026 FatturaFacile Hub · Strumenti gratuiti per chi lavora · 100% nel tuo browser, nessun dato su server esterni.</p>
-    </div>
-  </footer>
+  <footer class="site-footer no-print"><div class="wrap"><p><strong>LavoroFacile</strong> · Strumenti gratuiti e guide per orientarti nel mondo del lavoro.</p><div class="lf-footer-links"><a href="../lavorofacile/">Pagina principale</a><a href="../lavorofacile/#strumenti">Strumenti gratuiti</a><a href="../lavorofacile/#guide">Guide digitali</a></div></div></footer>
 
   <div id="toast" class="toast no-print" role="status"></div>
 
