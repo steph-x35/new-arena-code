@@ -16,6 +16,8 @@
   {"@context":"https://schema.org","@type":"Product","name":"Kit Carriera LavoroFacile","description":"Cinque modelli CV modificabili, dieci tracce di lettere, guida al colloquio e istruzioni in nove documenti raccolti in uno ZIP.","offers":{"@type":"Offer","price":"4.90","priceCurrency":"EUR","url":"https://payhip.com/b/utzIY"}}
   </script>
   <script src="./lavorofacile.js" defer></script>
+  <link rel="stylesheet" href="./menu-glass.css?v=1">
+  <script src="./menu-glass.js?v=1" defer></script>
 </head>
 <body>
 <a class="skip" href="#contenuto">Vai al contenuto</a>
@@ -23,12 +25,12 @@
   <div class="nav-shell">
     <a class="brand" href="#inizio" aria-label="LavoroFacile, torna all'inizio"><img src="../logo-icon.svg" alt="" width="38" height="38"><span>Lavoro<span>Facile</span><small>IL LAVORO, PIÙ CHIARO</small></span></a>
     <nav class="desktop-nav" aria-label="Navigazione principale">
-      <a href="#strumenti">Strumenti</a><a href="#kit">Kit Carriera</a><a href="#guide">Guide</a><a href="#domande">Domande</a>
+      <details class="glass-tools"><summary>Strumenti</summary><div class="glass-tools-panel"><a href="../calcolo-tfr/"><span aria-hidden="true">€</span><div>Calcolo TFR<small>Stima la liquidazione</small></div></a><a href="../stipendio-netto/"><span aria-hidden="true">≋</span><div>Stipendio netto<small>Dal lordo al netto</small></div></a><a href="../quanto-resta/"><span aria-hidden="true">%</span><div>100 € lordi in più<small>Scopri la stima netta</small></div></a><a href="../crea-cv/"><span aria-hidden="true">✳</span><div>Crea il tuo CV<small>Compila e salva in PDF</small></div></a><a href="../index.html"><span aria-hidden="true">▤</span><div>Fatture e preventivi<small>Strumento FatturaFacile</small></div></a></div></details><a href="#kit">Kit Carriera</a><a href="#guide">Guide</a><a href="#domande">Domande</a>
     </nav>
     <a class="nav-cta" href="../crea-cv/">Crea il tuo CV <span aria-hidden="true">↗</span></a>
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Apri menu"><span></span><span></span></button>
     <nav id="mobile-menu" class="mobile-menu" aria-label="Navigazione mobile" hidden>
-      <a href="#strumenti"><span>01</span> Strumenti gratuiti <b>↗</b></a>
+      <details class="glass-tools"><summary>Strumenti gratuiti</summary><div class="glass-tools-panel"><a href="../calcolo-tfr/"><span aria-hidden="true">€</span><div>Calcolo TFR<small>Stima la liquidazione</small></div></a><a href="../stipendio-netto/"><span aria-hidden="true">≋</span><div>Stipendio netto<small>Dal lordo al netto</small></div></a><a href="../quanto-resta/"><span aria-hidden="true">%</span><div>100 € lordi in più<small>Scopri la stima netta</small></div></a><a href="../crea-cv/"><span aria-hidden="true">✳</span><div>Crea il tuo CV<small>Compila e salva in PDF</small></div></a><a href="../index.html"><span aria-hidden="true">▤</span><div>Fatture e preventivi<small>Strumento FatturaFacile</small></div></a></div></details>
       <a href="#kit"><span>02</span> Kit Carriera <b>↗</b></a>
       <a href="#guide"><span>03</span> Guide digitali <b>↗</b></a>
       <a href="#domande"><span>04</span> Domande frequenti <b>↗</b></a>
@@ -74,9 +76,9 @@
   </div></section>
   <section class="section container guides-section" id="guide"><div class="section-heading"><div><p class="eyebrow"><span class="dot"></span> LE GUIDE DIGITALI</p><h2>Altri argomenti,<br><em>al tuo ritmo.</em></h2></div><p>Guide e modelli facoltativi su temi di lavoro, disponibili nel negozio Payhip.</p></div>
     <div class="guide-grid">
-      <article class="guide-card"><div class="guide-no">01 <span>↗</span></div><div class="guide-symbol">▤</div><h3>La Busta Paga<br>Decodificata</h3><p>Materiali introduttivi per orientarsi tra le voci del cedolino.</p><div class="guide-bottom"><span>2,90 €</span><a href="https://payhip.com/b/kbpxY" target="_blank" rel="noopener noreferrer">Vedi su Payhip ↗</a></div></article>
-      <article class="guide-card"><div class="guide-no">02 <span>↗</span></div><div class="guide-symbol">↗</div><h3>Dimissioni<br>e TFR</h3><p>Materiali e modelli da leggere e adattare alla propria situazione.</p><div class="guide-bottom"><span>3,90 €</span><a href="https://payhip.com/b/ZI9na" target="_blank" rel="noopener noreferrer">Vedi su Payhip ↗</a></div></article>
-      <article class="guide-card"><div class="guide-no">03 <span>↗</span></div><div class="guide-symbol">✳</div><h3>Ferie, ROL<br>e permessi</h3><p>Una guida digitale dedicata a ferie, permessi e saldi.</p><div class="guide-bottom"><span>3,90 €</span><a href="https://payhip.com/b/BfA7L" target="_blank" rel="noopener noreferrer">Vedi su Payhip ↗</a></div></article>
+      <article class="guide-card"><div class="guide-no">01 <span>↗</span></div><img class="guide-cover" src="./busta-paga.jpg" alt="Copertina La Busta Paga Decodificata" loading="lazy"><div class="guide-symbol">▤</div><h3>La Busta Paga<br>Decodificata</h3><p>Materiali introduttivi per orientarsi tra le voci del cedolino.</p><div class="guide-bottom"><span>2,90 €</span><a href="https://payhip.com/b/kbpxY" target="_blank" rel="noopener noreferrer">Vedi su Payhip ↗</a></div></article>
+      <article class="guide-card"><div class="guide-no">02 <span>↗</span></div><img class="guide-cover" src="./dimissioni-tfr.jpg" alt="Copertina Dimissioni e TFR" loading="lazy"><div class="guide-symbol">↗</div><h3>Dimissioni<br>e TFR</h3><p>Materiali e modelli da leggere e adattare alla propria situazione.</p><div class="guide-bottom"><span>3,90 €</span><a href="https://payhip.com/b/ZI9na" target="_blank" rel="noopener noreferrer">Vedi su Payhip ↗</a></div></article>
+      <article class="guide-card"><div class="guide-no">03 <span>↗</span></div><img class="guide-cover" src="./ferie-permessi.jpg" alt="Copertina Ferie, ROL e permessi" loading="lazy"><div class="guide-symbol">✳</div><h3>Ferie, ROL<br>e permessi</h3><p>Una guida digitale dedicata a ferie, permessi e saldi.</p><div class="guide-bottom"><span>3,90 €</span><a href="https://payhip.com/b/BfA7L" target="_blank" rel="noopener noreferrer">Vedi su Payhip ↗</a></div></article>
     </div><div class="notice"><b>Una cosa importante.</b><span>Le guide sono informative e non sostituiscono una consulenza personalizzata. Per diritti, scadenze e calcoli relativi al tuo caso rivolgiti a un consulente del lavoro o a un sindacato.</span></div>
   </section>
   <section class="faq-section" id="domande"><div class="container faq-layout"><div><p class="eyebrow"><span class="dot"></span> IN BREVE</p><h2>Qualche risposta,<br><em>prima di iniziare.</em></h2><p>Perché scegliere con più informazioni è sempre un buon punto di partenza.</p></div><div class="faq-list">

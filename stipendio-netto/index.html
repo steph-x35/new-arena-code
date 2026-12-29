@@ -79,17 +79,19 @@
   </style>
   <link rel="stylesheet" href="../lavorofacile/strumenti.css?v=1" />
   <script src="../lavorofacile/strumenti.js?v=1" defer></script>
+  <link rel="stylesheet" href="../lavorofacile/menu-glass.css?v=1">
+  <script src="../lavorofacile/menu-glass.js?v=1" defer></script>
 </head>
 <body class="lf-tool">
 
   <header class="lf-header no-print">
   <div class="lf-shell">
     <a class="lf-brand" href="../lavorofacile/" aria-label="LavoroFacile, pagina principale"><img src="../logo-icon.svg" alt="" width="38" height="38"><span>Lavoro<strong>Facile</strong><small>IL LAVORO, PIÙ CHIARO</small></span></a>
-    <nav class="lf-desktop" aria-label="Navigazione principale"><a href="../lavorofacile/#strumenti">Strumenti</a><a href="../lavorofacile/#kit">Kit Carriera</a><a href="../lavorofacile/#guide">Guide</a><a href="../lavorofacile/#domande">Domande</a></nav>
+    <nav class="lf-desktop" aria-label="Navigazione principale"><details class="glass-tools"><summary>Strumenti</summary><div class="glass-tools-panel"><a href="../calcolo-tfr/"><span aria-hidden="true">€</span><div>Calcolo TFR<small>Stima la liquidazione</small></div></a><a href="../stipendio-netto/"><span aria-hidden="true">≋</span><div>Stipendio netto<small>Dal lordo al netto</small></div></a><a href="../quanto-resta/"><span aria-hidden="true">%</span><div>100 € lordi in più<small>Scopri la stima netta</small></div></a><a href="../crea-cv/"><span aria-hidden="true">✳</span><div>Crea il tuo CV<small>Compila e salva in PDF</small></div></a><a href="../index.html"><span aria-hidden="true">▤</span><div>Fatture e preventivi<small>Strumento FatturaFacile</small></div></a></div></details><a href="../lavorofacile/#kit">Kit Carriera</a><a href="../lavorofacile/#guide">Guide</a><a href="../lavorofacile/#domande">Domande</a></nav>
     <a class="lf-cta" href="../crea-cv/">Crea il tuo CV ↗</a>
     <button class="lf-toggle" type="button" aria-expanded="false" aria-controls="lf-mobile-menu" aria-label="Apri menu"><span></span><span></span></button>
     <nav id="lf-mobile-menu" class="lf-mobile" aria-label="Navigazione mobile" hidden>
-      <a href="../lavorofacile/#strumenti"><span>01</span> Strumenti gratuiti <b>↗</b></a>
+      <details class="glass-tools"><summary>Strumenti gratuiti</summary><div class="glass-tools-panel"><a href="../calcolo-tfr/"><span aria-hidden="true">€</span><div>Calcolo TFR<small>Stima la liquidazione</small></div></a><a href="../stipendio-netto/"><span aria-hidden="true">≋</span><div>Stipendio netto<small>Dal lordo al netto</small></div></a><a href="../quanto-resta/"><span aria-hidden="true">%</span><div>100 € lordi in più<small>Scopri la stima netta</small></div></a><a href="../crea-cv/"><span aria-hidden="true">✳</span><div>Crea il tuo CV<small>Compila e salva in PDF</small></div></a><a href="../index.html"><span aria-hidden="true">▤</span><div>Fatture e preventivi<small>Strumento FatturaFacile</small></div></a></div></details>
       <a href="../lavorofacile/#kit"><span>02</span> Kit Carriera <b>↗</b></a>
       <a href="../lavorofacile/#guide"><span>03</span> Guide digitali <b>↗</b></a>
       <a href="../lavorofacile/#domande"><span>04</span> Domande frequenti <b>↗</b></a>
@@ -237,7 +239,7 @@
           </tbody>
         </table>
       <div class="result-cta">
-        🧾 <strong>E tutte le altre voci della busta paga?</strong> Ratei, addizionali, giacenze, conguagli: ognuna spiegata con esempi numerici nella <a href="https://payhip.com/b/kbpxY" target="_blank" rel="noopener">Busta Paga Decodificata — 2,90 €</a>, con il controllo da 10 minuti per capire se ti pagano giusto.
+        🧾 <strong>E tutte le altre voci della busta paga?</strong> La <a href="https://payhip.com/b/kbpxY" target="_blank" rel="noopener">Busta Paga Decodificata — 2,90 €</a> raccoglie materiali introduttivi per orientarti tra le voci del cedolino.
       </div>
       <span class="rate-badge" id="out-rate">Prelievo fiscale effettivo: —</span>
         <div class="disclaimer">
@@ -251,24 +253,22 @@
 
         <!-- PROMO BUSTA PAGA DECODIFICATA (PAYHIP) -->
         <aside class="kit-promo-box" aria-label="La Busta Paga Decodificata">
-          <img src="../busta-paga-cover.png" alt="La Busta Paga Decodificata" class="kit-promo-thumb" />
+          <img src="../lavorofacile/busta-paga.jpg" alt="La Busta Paga Decodificata" class="kit-promo-thumb" />
           <div class="kit-promo-content">
             <span class="kit-promo-badge">🧾 Non capisci tutte le voci?</span>
-            <div class="kit-promo-title">La Busta Paga Decodificata: ogni voce spiegata in 1 ora</div>
+            <div class="kit-promo-title">La Busta Paga Decodificata: guida al cedolino</div>
             <p class="kit-promo-desc">
-              Perché dal lordo al netto mancano quei soldi? Ratei, INPS, IRPEF 2026, addizionali e giacenze spiegate con esempi numerici reali, più il controllo da 10 minuti per capire se la busta è sbagliata.
+              Materiali introduttivi per orientarti tra le voci della busta paga. Per controllare il tuo caso rivolgiti a un consulente del lavoro o a un sindacato.
             </p>
             <div class="kit-promo-features">
               <span>⚡ Download immediato</span>
               <span>📊 Cheat sheet mensile inclusa</span>
               <span>🔒 Pagamento sicuro PayPal/Carte</span>
             </div>
-            <p class="kit-quote">💬 Domanda vera arrivata sotto il nostro video: <b>«due anni con busta paga 1280 e due anni a 1600… quanto devo avere?»</b> Se anche tu guardi la busta senza capire cosa dicono i numeri, questa guida te li spiega tutti.</p>
           </div>
           <div class="kit-promo-action">
             <div class="kit-price-row">
               <span class="kit-price-curr">2,90 €</span>
-              <span class="kit-price-old">19,00 €</span>
             </div>
             <a href="https://payhip.com/b/kbpxY" target="_blank" rel="noopener" class="kit-promo-btn">
               Scarica la Guida (2,90 €) →
@@ -279,23 +279,22 @@
 
         <!-- PROMO KIT CARRIERA (PAYHIP) -->
         <aside class="kit-promo-box" aria-label="Kit Carriera LavoroFacile">
-          <img src="../kit-cover.png" alt="Kit Carriera LavoroFacile" class="kit-promo-thumb" />
+          <img src="../lavorofacile/kit-carriera.jpg" alt="Kit Carriera LavoroFacile" class="kit-promo-thumb" />
           <div class="kit-promo-content">
             <span class="kit-promo-badge">🎯 Vuoi uno stipendio più alto?</span>
-            <div class="kit-promo-title">Kit Carriera: 5 Modelli CV ATS + 10 Lettere + Guida Colloquio</div>
+            <div class="kit-promo-title">Kit Carriera: 5 modelli CV + 10 tracce di lettere + guida al colloquio</div>
             <p class="kit-promo-desc">
-              Per negoziare una RAL superiore serve presentarsi al meglio: modelli CV professionali, lettere di candidatura e le tecniche per rispondere alla domanda "Che stipendio ti aspetti?".
+              Cinque modelli CV Word, dieci tracce di lettere in Word e PDF, una guida al colloquio e istruzioni: 9 documenti da adattare alla tua esperienza. Nessuna garanzia di assunzione o lettura da parte dei sistemi di selezione.
             </p>
             <div class="kit-promo-features">
               <span>⚡ Download immediato</span>
-              <span>📝 File Word e PDF modificabili</span>
+              <span>📝 CV Word e tracce Word/PDF</span>
               <span>🔒 Pagamento sicuro PayPal/Carte</span>
             </div>
           </div>
           <div class="kit-promo-action">
             <div class="kit-price-row">
               <span class="kit-price-curr">4,90 €</span>
-              <span class="kit-price-old">29,00 €</span>
             </div>
             <a href="https://payhip.com/b/utzIY" target="_blank" rel="noopener" class="kit-promo-btn">
               Scarica il Kit (4,90 €) →
