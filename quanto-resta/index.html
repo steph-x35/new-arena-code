@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quanto ti resta di 100 € lordi in più — Calcolo 2026</title>
-  <meta name="description" content="Su 100 € lordi in più (straordinari, premio, aumento) quanti te ne restano davvero? INPS 9,19%, IRPEF 2026 a scaglioni 23/33/43 e addizionali. Calcolo gratuito, dati nel browser." />
+  <meta name="description" content="Stima semplificata per 100 € lordi in più sulla retribuzione ordinaria annua. INPS 9,19%, IRPEF 2026 a scaglioni 23/33/43 e addizionali. Calcolo gratuito, dati nel browser." />
   <link rel="icon" type="image/svg+xml" href="../logo-icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -102,8 +102,7 @@
       <div class="wrap">
         <h1>Su 100 € lordi in più, quanti te ne <em>restano</em>?</h1>
         <p class="hero-sub">
-          Straordinari, premio, aumento: quello che arriva in busta non è 100 €.
-          Inserisci il tuo lordo annuo e vedi <strong>quanto resta davvero</strong> di ogni 100 € in più.
+          Per 100 € lordi in più, esplora una <strong>stima semplificata</strong> dell’effetto sul netto annuo. Non sostituisce il cedolino.
         </p>
         <ul class="hero-badges">
           <li>✅ 100% gratuito</li>
@@ -128,15 +127,14 @@
             </label>
           </div>
           <p style="font-size:.82rem;color:var(--muted);margin:10px 2px 0;">
-            Se non le sai lascia 2%: è la media italiana (regionale ~1,23% + comunale ~0,8%).
+            Il 2% è solo un valore di esempio, non la media verificata: inserisci una stima adatta al tuo caso.
           </p>
         </fieldset>
 
         <fieldset class="fsection">
           <legend>2 · Cosa sono questi 100 €</legend>
           <p style="font-size:.88rem;color:var(--muted);margin:0;">
-            Straordinari, premio, aumento, tredicesima: si tassano come lo stipendio
-            ordinario, con INPS al 9,19% e l'aliquota del tuo scaglione. Nessuno sconto.
+            L’esempio assume retribuzione ordinaria, anno intero e contributi al 9,19%. Premi, straordinari e tredicesima possono seguire regole diverse; il calcolo non considera tutti i bonus o le agevolazioni.
           </p>
         </fieldset>
       </div>
@@ -154,28 +152,20 @@
             <tr class="neg"><td>Contributi INPS (9,19%)</td><td id="r-inps">−9,19 €</td></tr>
             <tr><td>Imponibile fiscale</td><td id="r-imp">90,81 €</td></tr>
             <tr class="neg"><td>IRPEF <span id="r-al">23%</span> sullo scatto</td><td id="r-irpef">−20,89 €</td></tr>
-            <tr class="neg"><td>Detrazione da lavoro che si riduce</td><td id="r-det">−8,68 €</td></tr>
+            <tr class="neg"><td>Variazione detrazione lavoro</td><td id="r-det">−8,68 €</td></tr>
             <tr class="neg"><td>Addizionali <span id="r-addp">2,00%</span></td><td id="r-add">−1,82 €</td></tr>
             <tr class="grand"><td>Netto in tasca</td><td id="r-net">59,43 €</td></tr>
           </tbody>
         </table>
         <div class="result-cta">
-          🧾 <strong>Queste sono solo alcune delle voci.</strong> Ratei, giacenze, addizionali e conguagli sono spiegati voce per voce nella
-          <a href="https://payhip.com/b/kbpxY" target="_blank" rel="noopener">Busta Paga Decodificata — 2,90 €</a>, con materiali introduttivi per orientarti tra le voci del cedolino.
+          🧾 <strong>Queste sono solo alcune delle voci.</strong> La <a href="https://payhip.com/b/kbpxY" target="_blank" rel="noopener">Busta Paga Decodificata — 2,90 €</a> raccoglie materiali introduttivi sulle voci del cedolino.
         </div>
         <span class="rate-badge" id="badge">Trattenuto sul lordo: 40,57%</span>
         <div class="disclaimer">
-          ⚠️ <strong>Stima indicativa.</strong> Calcola quanto viene trattenuto sugli
-          <em>ultimi</em> 100 € guadagnati, non sulla media dell'anno: IRPEF 2026 a scaglioni
-          (23% / 33% / 43%), INPS 9,19% e detrazione da lavoro dell'art. 13 TUIR, che si riduce
-          man mano che il reddito sale — e quella riduzione è una tassa in più. Si assume
-          reddito da solo lavoro dipendente, senza carichi di famiglia e senza altri redditi.
-          Il dato esatto sta nella tua busta paga.
+          ⚠️ <strong>Stima semplificata sul reddito annuo.</strong> Assume lavoro per l’intero anno, nessun altro reddito, contributi al 9,19% e addizionale unica indicativa. Non considera carichi familiari, trattamento integrativo, somma o ulteriore detrazione per il cuneo fiscale, esenzioni o regimi particolari. Anche piccoli aumenti possono incidere su queste voci: il risultato può differire sensibilmente dal cedolino. Per una valutazione affidabile rivolgiti a un CAF o consulente.
         </div>
         <div class="disclaimer" id="nota-scalino" style="display:none;border-color:#fca5a5;background:#fef2f2;color:#991b1b;">
-          ⚠️ <strong>Sei a cavallo dei 15.000 €.</strong> Qui la legge ha uno scalino: la
-          detrazione da lavoro passa da 1.955 a 3.100 €, quindi 100 € in più possono valere
-          molto più di 100. È un effetto noto della norma, non un errore del calcolo.
+          ⚠️ <strong>Attenzione a una soglia.</strong> In questo punto la formula semplificata produce una variazione anomala. Il risultato non è rappresentativo del cedolino: chiedi una verifica a un professionista.
         </div>
       </div>
     </section>
@@ -193,9 +183,7 @@
           </tbody>
         </table>
         <p style="color:var(--muted);font-size:.85rem;margin:12px 0 26px;">
-          La detrazione da lavoro si riduce mentre lo stipendio sale: quella riduzione è una
-          tassa in più. È il motivo per cui tra 15.000 e 30.000 € su 100 lordi te ne restano 59
-          e non 68, mentre tra 31.000 e 50.000 € ne restano 50.
+          Gli esempi sono simulazioni con le stesse ipotesi semplificate e non includono tutte le agevolazioni. Non rappresentano il netto effettivo in busta paga.
         </p>
 
         <h2>Altri strumenti gratis</h2>
@@ -209,13 +197,13 @@
           <a class="tool-card" href="../calcolo-tfr/">
             <div class="tool-icon">💰</div>
             <strong>Calcolo TFR netto</strong>
-            <p>Quanto hai da parte davvero, con tassazione separata e anni di anzianità.</p>
+            <p>Una stima indicativa del TFR, da verificare sul cedolino.</p>
             <span class="tool-cta">Calcola il TFR →</span>
           </a>
           <a class="tool-card" href="https://payhip.com/b/kbpxY" target="_blank" rel="noopener">
             <div class="tool-icon">🧾</div>
             <strong>Busta Paga Decodificata — 2,90 €</strong>
-            <p>4 documenti, 16 pagine: ogni voce spiegata e il controllo da 10 minuti al mese.</p>
+            <p>Materiali introduttivi per orientarsi tra alcune voci del cedolino.</p>
             <span class="tool-cta">Vedi i documenti →</span>
           </a>
         </div>
@@ -261,10 +249,13 @@
 
     // Detrazione lavoro dipendente, art. 13 co. 1 TUIR (fonte: D.Lgs. 216/2023)
     function detrazioneLavoro(redditoComplessivo) {
-      if (redditoComplessivo <= 15000) return 1955;
-      if (redditoComplessivo <= 28000) return 1910 + 1190 * (28000 - redditoComplessivo) / 13000;
-      if (redditoComplessivo <= 50000) return 1910 * (50000 - redditoComplessivo) / 22000;
-      return 0;
+      if (redditoComplessivo <= 0) return 0;
+      var det = 0;
+      if (redditoComplessivo <= 15000) det = 1955;
+      else if (redditoComplessivo <= 28000) det = 1910 + 1190 * (28000 - redditoComplessivo) / 13000;
+      else if (redditoComplessivo <= 50000) det = 1910 * (50000 - redditoComplessivo) / 22000;
+      if (redditoComplessivo > 25000 && redditoComplessivo <= 35000) det += 65;
+      return det;
     }
 
     function aliquota(imponibile) {
@@ -278,7 +269,7 @@
       var inps = ral * INPS;
       var imponibile = Math.max(0, ral - inps);
       var lorda = irpefLorda(imponibile);
-      var det = Math.min(lorda, detrazioneLavoro(ral)); // la detrazione non puo' superare l'imposta
+      var det = Math.min(lorda, detrazioneLavoro(imponibile)); // la detrazione non puo' superare l'imposta
       var irpef = Math.max(0, lorda - det);
       var add = imponibile * (addPct / 100);
       return {
@@ -307,12 +298,11 @@
     function $(id) { return document.getElementById(id); }
 
     function render() {
-      var ral = parseNum($('lordo').value);
-      var addPct = parseNum($('add').value);
+      var ral = Math.max(0, parseNum($('lordo').value));
+      var addPct = Math.max(0, parseNum($('add').value));
       var s = scatto(ral, addPct);
 
-      // A 15.000 euro la legge ha uno scalino: la detrazione sale da 1.955 a 3.100.
-      // In quel punto "100 euro in piu" valgono piu' di 100 e il numero non ha senso: si avvisa.
+      // Risultati anomali presso le soglie non sono rappresentativi senza tutte le altre misure.
       var scalino = (s.netto > 100 || s.netto < 0);
 
       $('out-netto').textContent = scalino ? '—' : it(s.netto);
@@ -320,7 +310,7 @@
       $('r-imp').textContent = it(s.imponibile) + ' €';
       $('r-al').textContent = Math.round(s.aliquota * 100) + '%';
       $('r-irpef').textContent = '−' + it(s.lorda) + ' €';
-      $('r-det').textContent = (s.tad > 0.005 ? '−' + it(s.tad) : '0,00') + ' €';
+      $('r-det').textContent = (s.tad > 0.005 ? '−' + it(s.tad) : s.tad < -0.005 ? '+' + it(-s.tad) : '0,00') + ' €';
       $('r-addp').textContent = it(addPct) + '%';
       $('r-add').textContent = '−' + it(s.add) + ' €';
       $('r-net').textContent = (scalino ? '—' : it(s.netto)) + ' €';
