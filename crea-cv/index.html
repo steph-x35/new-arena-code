@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Crea CV Gratis Online — Generatore Curriculum Vitae PDF senza registrazione</title>
-  <meta name="description" content="Crea e scarica il tuo Curriculum Vitae in PDF in 5 minuti: gratis, senza registrazione e senza watermark. Modello professionale leggibile dai software ATS, 100% privato." />
+  <meta name="description" content="Crea e scarica il tuo Curriculum Vitae in PDF in 5 minuti: gratis, senza registrazione e senza watermark. Modelli personalizzabili e stampa in PDF." />
   <meta name="keywords" content="crea cv gratis, curriculum vitae gratis online, generatore cv pdf, modello cv compilabile, crea curriculum senza registrazione, cv gratis pdf" />
   <link rel="icon" type="image/svg+xml" href="../logo-icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -48,7 +48,7 @@
         "name": "Il modello è compatibile con i software ATS usati dai selezionatori?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Sì: il testo generato è testo reale e selezionabile (non un'immagine), formattato con gerarchia standard che permette ai software aziendali di estrarre facilmente nome, contatti, titoli di studio ed esperienze lavorative."
+          "text": "La lettura dipende dal software ATS, dal modello e dal PDF prodotto. Non possiamo garantire la compatibilità: controlla il PDF prima di inviarlo."
         }
       },
       {
@@ -314,25 +314,29 @@
       @page { size: A4 portrait; margin: 0; }
     }
   </style>
+  <link rel="stylesheet" href="../lavorofacile/strumenti.css?v=1" />
+  <script src="../lavorofacile/strumenti.js?v=1" defer></script>
+  <link rel="stylesheet" href="../lavorofacile/menu-glass.css?v=1">
+  <script src="../lavorofacile/menu-glass.js?v=1" defer></script>
 </head>
-<body>
+<body class="lf-tool">
 
   <!-- ============ HEADER HUB ============ -->
-  <header class="site-header no-print">
-    <div class="wrap header-inner">
-      <a class="brand" href="../" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:8px;">
-        <img src="../logo-icon.svg" alt="LF" width="28" height="28" style="border-radius:6px; display:inline-block;" />
-        <span class="brand-name">Lavoro<span>Facile</span></span>
-      </a>
-      <p class="brand-tag">Strumenti gratis per chi vive di lavoro</p>
-      <nav class="nav-links">
-        <a href="../">Fatture</a>
-        <a href="../stipendio-netto/">Stipendio netto</a>
-        <a href="index.html" class="is-active">Crea CV</a>
-        <a href="../calcolo-tfr/">Calcolo TFR</a>
-      </nav>
-    </div>
-  </header>
+  <header class="lf-header no-print">
+  <div class="lf-shell">
+    <a class="lf-brand" href="../lavorofacile/" aria-label="LavoroFacile, pagina principale"><img src="../logo-icon.svg" alt="" width="38" height="38"><span>Lavoro<strong>Facile</strong><small>IL LAVORO, PIÙ CHIARO</small></span></a>
+    <nav class="lf-desktop" aria-label="Navigazione principale"><details class="glass-tools"><summary>Strumenti</summary><div class="glass-tools-panel"><a href="../calcolo-tfr/"><span aria-hidden="true">€</span><div>Calcolo TFR<small>Stima la liquidazione</small></div></a><a href="../stipendio-netto/"><span aria-hidden="true">≋</span><div>Stipendio netto<small>Dal lordo al netto</small></div></a><a href="../quanto-resta/"><span aria-hidden="true">%</span><div>100 € lordi in più<small>Scopri la stima netta</small></div></a><a href="../crea-cv/"><span aria-hidden="true">✳</span><div>Crea il tuo CV<small>Compila e salva in PDF</small></div></a><a href="../index.html"><span aria-hidden="true">▤</span><div>Fatture e preventivi<small>Strumento FatturaFacile</small></div></a></div></details><a href="../lavorofacile/#kit">Kit Carriera</a><a href="../lavorofacile/#guide">Guide</a><a href="../lavorofacile/#domande">Domande</a></nav>
+    <a class="lf-cta" href="../crea-cv/">Crea il tuo CV ↗</a>
+    <button class="lf-toggle" type="button" aria-expanded="false" aria-controls="lf-mobile-menu" aria-label="Apri menu"><span></span><span></span></button>
+    <nav id="lf-mobile-menu" class="lf-mobile" aria-label="Navigazione mobile" hidden>
+      <details class="glass-tools"><summary>Strumenti gratuiti</summary><div class="glass-tools-panel"><a href="../calcolo-tfr/"><span aria-hidden="true">€</span><div>Calcolo TFR<small>Stima la liquidazione</small></div></a><a href="../stipendio-netto/"><span aria-hidden="true">≋</span><div>Stipendio netto<small>Dal lordo al netto</small></div></a><a href="../quanto-resta/"><span aria-hidden="true">%</span><div>100 € lordi in più<small>Scopri la stima netta</small></div></a><a href="../crea-cv/"><span aria-hidden="true">✳</span><div>Crea il tuo CV<small>Compila e salva in PDF</small></div></a><a href="../index.html"><span aria-hidden="true">▤</span><div>Fatture e preventivi<small>Strumento FatturaFacile</small></div></a></div></details>
+      <a href="../lavorofacile/#kit"><span>02</span> Kit Carriera <b>↗</b></a>
+      <a href="../lavorofacile/#guide"><span>03</span> Guide digitali <b>↗</b></a>
+      <a href="../lavorofacile/#domande"><span>04</span> Domande frequenti <b>↗</b></a>
+      <a class="lf-cta" href="../crea-cv/">Crea il tuo CV gratis <b>↗</b></a>
+    </nav>
+  </div>
+</header>
 
   <!-- ============ HERO ============ -->
   <section class="hero no-print">
@@ -344,8 +348,8 @@
       </p>
       <ul class="hero-badges">
         <li>✅ 100% gratuito e senza watermark</li>
-        <li>🔒 Privacy totale (zero server)</li>
-        <li>⚡ Modello compatibile con filtri ATS</li>
+        <li>🔒 Dati del CV elaborati nel browser</li>
+        <li>⚡ Due modelli da personalizzare</li>
         <li>📄 Export PDF pronto per la candidatura</li>
       </ul>
     </div>
@@ -373,7 +377,7 @@
           <label for="cv-template-select">Modello:</label>
           <select id="cv-template-select" class="tmpl-select">
             <option value="modern">Moderno (2 colonne)</option>
-            <option value="classic">Classico ATS (Lineare)</option>
+            <option value="classic">Classico (lineare)</option>
           </select>
         </div>
         <div class="cv-opts-group">
@@ -534,23 +538,22 @@
 
       <!-- PROMO KIT CARRIERA (PAYHIP) -->
       <aside class="kit-promo-box" aria-label="Kit Carriera LavoroFacile">
-        <img src="../kit-cover.png" alt="Kit Carriera LavoroFacile" class="kit-promo-thumb" />
+        <img src="../lavorofacile/kit-carriera.jpg" alt="Kit Carriera LavoroFacile" class="kit-promo-thumb" />
         <div class="kit-promo-content">
           <span class="kit-promo-badge">💼 Cerchi il lavoro perfetto?</span>
-          <div class="kit-promo-title">Kit Carriera: 5 Modelli CV ATS + 10 Lettere + Guida Colloquio</div>
+          <div class="kit-promo-title">Kit Carriera: 5 modelli CV + 10 tracce di lettere + guida al colloquio</div>
           <p class="kit-promo-desc">
-            Vuoi modelli pronti in formato Word modificabile e superare il colloquio con successo? Scarica il kit con 5 stili grafici, 10 lettere per ogni mestiere e la guida alle 20 domande più difficili dei selezionatori.
+            Cinque modelli CV Word, dieci tracce di lettere in Word e PDF, una guida al colloquio e istruzioni: 9 documenti da adattare alla tua esperienza. Nessuna garanzia di assunzione o lettura da parte dei sistemi di selezione.
           </p>
           <div class="kit-promo-features">
             <span>⚡ Download immediato</span>
-            <span>📝 File Word e PDF modificabili</span>
+            <span>📝 CV Word e tracce Word/PDF</span>
             <span>🔒 Pagamento sicuro PayPal/Carte</span>
           </div>
         </div>
         <div class="kit-promo-action">
           <div class="kit-price-row">
             <span class="kit-price-curr">4,90 €</span>
-            <span class="kit-price-old">29,00 €</span>
           </div>
           <a href="https://payhip.com/b/utzIY" target="_blank" rel="noopener" class="kit-promo-btn">
             Scarica il Kit (4,90 €) →
@@ -600,7 +603,7 @@
 
       <details>
         <summary>Il CV generato supera i filtri ATS (Applicant Tracking System)?</summary>
-        <p>Sì: il PDF generato contiene testo puro vettoriale e selezionabile, non una scansione grafica o un'immagine. Le sezioni sono strutturate secondo le convenzioni standard utilizzate dagli algoritmi delle agenzie per il lavoro e dai reparti HR aziendali.</p>
+        <p>Non possiamo garantirlo: i sistemi ATS leggono i documenti in modi diversi. Controlla il PDF esportato, la leggibilità e la selezionabilità del testo prima dell’invio.</p>
       </details>
 
       <details>
@@ -610,17 +613,13 @@
 
       <details>
         <summary>La clausola sulla privacy è obbligatoria sul CV in Italia?</summary>
-        <p>Sì, è fortemente raccomandata: in Italia i selezionatori non possono trattare i tuoi dati personali senza il tuo esplicito consenso. La clausola conforme al D.Lgs. 196/2003 e al GDPR (Regolamento UE 2016/679) viene inclusa automaticamente in fondo alla pagina.</p>
+        <p>Non è sempre obbligatoria: per la valutazione di una candidatura il consenso non è dovuto nei limiti previsti dall’art. 111-bis del Codice privacy. La frase nel generatore è facoltativa: puoi disattivarla. Segui eventuali istruzioni dell’annuncio e consulta l’informativa del selezionatore.</p>
       </details>
     </div>
   </section>
 
   <!-- ============ FOOTER ============ -->
-  <footer class="site-footer no-print">
-    <div class="wrap">
-      <p>© 2026 FatturaFacile Hub · Strumenti gratuiti per chi lavora · 100% nel tuo browser, nessun dato su server esterni.</p>
-    </div>
-  </footer>
+  <footer class="site-footer no-print"><div class="wrap"><p><strong>LavoroFacile</strong> · Strumenti gratuiti e guide per orientarti nel mondo del lavoro.</p><div class="lf-footer-links"><a href="../lavorofacile/">Pagina principale</a><a href="../lavorofacile/#strumenti">Strumenti gratuiti</a><a href="../lavorofacile/#guide">Guide digitali</a></div></div></footer>
 
   <div id="toast" class="toast no-print" role="status"></div>
 

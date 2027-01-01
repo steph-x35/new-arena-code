@@ -22,9 +22,58 @@ func _ready() -> void:
 	_row_toggle(v, Loc.t("settings.fps"), "target_fps", 60, 30)
 	_row_toggle(v, "Prestazioni (dispositivi lenti)", "lowgfx", false, true)
 	_row_toggle(v, Loc.t("settings.meter"), "show_shot_meter", true, false)
+	_meter_style_row(v)
+	_row_toggle(v, "Visuale campo predefinita: 3D / 2D" if Loc.lang == "it" else "Default court view: 3D / 2D", "court_default_3d", true, false)
+	_row_toggle(v, Loc.t("settings.names"), "show_player_names", true, false)
 	_row_toggle(v, Loc.t("settings.left"), "left_handed_ui", true, false)
 
 	_lang_row(v)
+
+	# HALLOWEEN: zucche e pipistrelli. Di serie decide il calendario del
+	# telefono; questo interruttore scrive una scelta fissa (e la toglie).
+	_section(v, "HALLOWEEN")
+	var hbtn := Button.new()
+	hbtn.custom_minimum_size = Vector2(620, 62)
+	hbtn.add_theme_font_size_override("font_size", 22)
+	var paint_h := func():
+		hbtn.text = "%s    [%s]" % [Loc.t("spooky.title"),
+			"ON" if Spooky.active() else "OFF"]
+	paint_h.call()
+	hbtn.pressed.connect(func():
+		Settings.set_v("halloween", not Spooky.active())
+		Spooky.refresh()          # la cache di Spooky e' per frame
+		paint_h.call())
+	v.add_child(hbtn)
+	var hhint := Label.new()
+	hhint.text = Loc.t("spooky.hint")
+	hhint.add_theme_font_size_override("font_size", 16)
+	hhint.modulate = Color(1, 1, 1, 0.5)
+	hhint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(hhint)
+
+	# CAMPO: il colore del parquet indoor. Quattro scelte, un tasto che gira.
+	_section(v, Loc.t("floor.title"))
+	var flbl := Label.new()
+	flbl.add_theme_font_size_override("font_size", 21)
+	flbl.text = "%s:  %s" % [Loc.t("floor.title"),
+		Loc.t(CourtStage.floor_name_key(CourtStage.floor_style()))]
+	v.add_child(flbl)
+	var fbtn := Button.new()
+	fbtn.text = Loc.t("floor.change")
+	fbtn.custom_minimum_size = Vector2(420, 64)
+	fbtn.add_theme_font_size_override("font_size", 20)
+	fbtn.pressed.connect(func():
+		var n: int = (CourtStage.floor_style() + 1) % CourtStage.FLOOR_STYLES
+		Settings.set_v("floor_style", n)
+		flbl.text = "%s:  %s" % [Loc.t("floor.title"), Loc.t(CourtStage.floor_name_key(n))]
+		Events.toast.emit(Loc.t(CourtStage.floor_name_key(n))))
+	v.add_child(fbtn)
+	var fhint := Label.new()
+	fhint.text = Loc.t("floor.hint")
+	fhint.add_theme_font_size_override("font_size", 16)
+	fhint.modulate = Color(1, 1, 1, 0.5)
+	fhint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(fhint)
 
 	_section(v, Loc.t("settings.controls"))
 	_row_slider(v, Loc.t("settings.stick"), "joystick_sensitivity", 0.4, 2.0, 0.1)
@@ -36,24 +85,24 @@ func _ready() -> void:
 	_row_slider(v, Loc.t("settings.voice"), "voice", 0.0, 1.0, 0.05)
 	_row_slider(v, Loc.t("settings.crowd"), "crowd", 0.0, 1.0, 0.05)
 
-	_section(v, "DIFFICOLTA")
+	_section(v, "DIFFICOLTA" if Loc.lang == "it" else "DIFFICULTY")
 	var dlbl := Label.new()
-	var names: Array = Game.DIFF_NAMES
-	dlbl.text = "Livello avversari:  " + String(names[Game.difficulty()])
+	var names: Array = Game.DIFF_NAMES if Loc.lang == "it" else ["EASY", "NORMAL", "HARD", "NIGHTMARE"]
+	dlbl.text = ("Livello avversari:  " if Loc.lang == "it" else "Opponent level:  ") + String(names[Game.difficulty()])
 	dlbl.add_theme_font_size_override("font_size", 21)
 	v.add_child(dlbl)
 	var dbtn := Button.new()
-	dbtn.text = "Cambia (vale dalla prossima partita)"
+	dbtn.text = "Cambia (vale dalla prossima partita)" if Loc.lang == "it" else "Change (applies next game)"
 	dbtn.custom_minimum_size = Vector2(420, 64)
 	dbtn.add_theme_font_size_override("font_size", 20)
 	dbtn.pressed.connect(func():
 		var nd: int = (Game.difficulty() + 1) % 4
 		Settings.set_v("difficulty", nd)
-		dlbl.text = "Livello avversari:  " + String(Game.DIFF_NAMES[nd])
-		Events.toast.emit("Difficolta: " + String(Game.DIFF_NAMES[nd])))
+		dlbl.text = ("Livello avversari:  " if Loc.lang == "it" else "Opponent level:  ") + String(names[nd])
+		Events.toast.emit(("Difficolta: " if Loc.lang == "it" else "Difficulty: ") + String(names[nd])))
 	v.add_child(dbtn)
 	var hint := Label.new()
-	hint.text = "FACILE · NORMALE · DURO · INCUBO — con DURO e INCUBO anche i salvataggi nuovi affrontano difensori tosti.\nGuadagni: FACILE 70% · NORMALE 85% · DURO 100% · INCUBO 125%. Piu dura, piu paga."
+	hint.text = "FACILE · NORMALE · DURO · INCUBO — con DURO e INCUBO anche i salvataggi nuovi affrontano difensori tosti.\nGuadagni: FACILE 70% · NORMALE 85% · DURO 100% · INCUBO 125%. Piu dura, piu paga." if Loc.lang == "it" else "EASY · NORMAL · HARD · NIGHTMARE — harder levels mean tougher defenders.\nEarnings: EASY 70% · NORMAL 85% · HARD 100% · NIGHTMARE 125%."
 	hint.add_theme_font_size_override("font_size", 16)
 	hint.modulate = Color(1, 1, 1, 0.5)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -70,6 +119,13 @@ func _ready() -> void:
 	v.add_child(del)
 
 
+	_section(v, "CREDITI AUDIO")
+	var credits := Label.new()
+	credits.text = "Indoor basketball game — Tomlija, Freesound (CC BY 3.0).\nModificato: mono, compressione e dissolvenze.\nhttps://freesound.org/people/Tomlija/sounds/99201/\nhttps://creativecommons.org/licenses/by/3.0/"
+	credits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	credits.add_theme_font_size_override("font_size", 16)
+	v.add_child(credits)
+
 	info = Label.new()
 	info.add_theme_font_size_override("font_size", 18)
 	info.modulate = Color(1, 1, 1, 0.7)
@@ -79,9 +135,27 @@ func _ready() -> void:
 	back.text = Loc.t("common.back")
 	back.custom_minimum_size = Vector2(240, 70)
 	back.add_theme_font_size_override("font_size", 24)
-	back.pressed.connect(func(): SceneRouter.goto("res://src/scenes/IntroScene.tscn"))
+	back.pressed.connect(func():
+		SceneRouter.protect_menu_return = true
+		SceneRouter.goto("res://src/scenes/MainMenu.tscn"))
 	v.add_child(back)
 	_refresh()
+
+func _meter_style_row(v: VBoxContainer) -> void:
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(620, 62)
+	button.add_theme_font_size_override("font_size", 21)
+	var styles := ["vertical", "arc", "horizontal"]
+	var update := func():
+		var labels := ["Verticale", "Arco classico", "Orizzontale"] if Loc.lang == "it" else ["Vertical", "Classic arc", "Horizontal"]
+		var n: int = maxi(styles.find(String(Settings.get_v("shot_meter_style", "vertical"))), 0)
+		button.text = ("Barra tiro: " if Loc.lang == "it" else "Shot meter: ") + labels[n]
+	button.pressed.connect(func():
+		var n: int = maxi(styles.find(String(Settings.get_v("shot_meter_style", "vertical"))), 0)
+		Settings.set_v("shot_meter_style", styles[(n + 1) % styles.size()])
+		update.call())
+	update.call()
+	v.add_child(button)
 
 func _lang_row(v: VBoxContainer) -> void:
 	var row := HBoxContainer.new()

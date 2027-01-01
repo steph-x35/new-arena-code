@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111621">
+<title>Hoop City Life · controllo grafico</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111621;color:#f6f3ee;font:17px/1.5 system-ui,sans-serif}
+main{max-width:600px;margin:auto;padding:32px 22px}h1{font-size:30px;line-height:1.1}p{color:#d5d9e1}
+.card{background:#1b202b;border:1px solid #394050;border-radius:16px;padding:20px;margin:22px 0}
+#result{font-size:21px;font-weight:700;color:#ffbf7b}canvas{width:128px;height:64px;display:block;border:1px solid #6d7789;margin:18px 0;image-rendering:pixelated}
+button,a{display:inline-block;background:#ef832c;color:#111621;border:0;border-radius:12px;padding:15px 18px;font-weight:700;font-size:16px;text-decoration:none;cursor:pointer}small{color:#bbc4d2}
+</style>
+</head>
+<body><main>
+<h1>Controllo grafico iPhone</h1>
+<p>Questo controllo non apre il gioco. Verifica se Safari riesce a creare e mantenere un piccolo disegno WebGL 2.</p>
+<div class="card" aria-live="polite">
+<div id="result">Controllo in corso…</div>
+<p id="detail">Attendi qualche secondo.</p>
+<canvas id="test" width="128" height="64" aria-label="Riquadro di prova grafica"></canvas>
+</div>
+<button type="button" id="retry">Ripeti il controllo</button>
+<p><small>Il risultato resta sul tuo telefono: questa pagina non raccoglie né invia dati diagnostici. Se la pagina stessa si blocca, fai uno screenshot e comunicacelo.</small></p>
+<a href="../">Torna alla prova del gioco</a>
+</main>
+<script>
+(function () {
+  'use strict';
+  const result = document.getElementById('result');
+  const detail = document.getElementById('detail');
+  let timer = null;
+  let attempt = 0;
+  function show(title, description) { result.textContent = title; detail.textContent = description; }
+  function run() {
+    if (timer) clearTimeout(timer);
+    const currentAttempt = ++attempt;
+    const previous = document.getElementById('test');
+    const canvas = previous.cloneNode(false);
+    previous.replaceWith(canvas);
+    let lost = false;
+    canvas.addEventListener('webglcontextlost', function (event) {
+      event.preventDefault();
+      lost = true;
+      if (currentAttempt === attempt) show('WebGL 2 interrotto', 'Safari ha creato il contesto grafico ma lo ha subito perso. Invia uno screenshot di questa pagina.');
+    });
+    show('Controllo in corso…', 'Attendi qualche secondo.');
+    let gl;
+    try { gl = canvas.getContext('webgl2', {antialias:false, depth:false, stencil:false, preserveDrawingBuffer:true}); }
+    catch (error) { show('WebGL 2 non disponibile', 'Safari ha segnalato un errore durante la creazione del contesto. Invia uno screenshot.'); return; }
+    if (!gl) { show('WebGL 2 non disponibile', 'Safari non ha restituito un contesto WebGL 2. Invia uno screenshot di questa pagina.'); return; }
+    if (gl.isContextLost()) { show('WebGL 2 interrotto', 'Il contesto risulta già perso. Invia uno screenshot di questa pagina.'); return; }
+    try {
+      gl.clearColor(0.12, 0.72, 0.45, 1.0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      const pixel = new Uint8Array(4);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      if (gl.isContextLost()) { show('WebGL 2 interrotto', 'Safari ha perso il contesto mentre disegnava. Invia uno screenshot.'); return; }
+      if (pixel[1] < 100 || pixel[3] < 200) { show('Disegno non riuscito', 'WebGL 2 è stato creato ma il risultato grafico non è corretto. Invia uno screenshot.'); return; }
+    } catch (error) { show('Disegno non riuscito', 'Safari ha segnalato un errore durante il disegno. Invia uno screenshot.'); return; }
+    timer = setTimeout(function () {
+      if (currentAttempt !== attempt || lost) return;
+      if (gl.isContextLost()) show('WebGL 2 interrotto', 'Il contesto grafico si è interrotto dopo l’avvio. Invia uno screenshot.');
+      else show('WebGL 2 disponibile', 'Il controllo leggero è riuscito. Se il gioco si blocca comunque, il risultato non garantisce che il gioco funzioni: inviaci questo screenshot.');
+    }, 3000);
+  }
+  document.getElementById('retry').addEventListener('click', run);
+  run();
+}());
+</script>
+</body></html>

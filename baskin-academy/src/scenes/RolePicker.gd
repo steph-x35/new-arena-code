@@ -4,8 +4,14 @@ extends Node2D
 
 @onready var root: Control = $UI/Root
 
+const TITLE_FONT = preload("res://assets/TitleSans-Bold.ttf")
+const ROLE_ART = [
+	preload("res://assets/role-1.jpg"), preload("res://assets/role-2.jpg"),
+	preload("res://assets/role-3.jpg"), preload("res://assets/role-4.jpg"),
+	preload("res://assets/role-5.jpg"),
+]
 const CARD_W := 224.0
-const CARD_H := 396.0
+const CARD_H := 430.0
 
 var selected := 5
 
@@ -18,13 +24,14 @@ func _build() -> void:
 		c.queue_free()
 	var dx := UIKit.center_dx(root)
 	var bg := ColorRect.new()
-	bg.color = Color(0.08, 0.09, 0.13)
+	bg.color = Color(0.035, 0.055, 0.09)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(bg)
 	var t := Label.new()
 	t.text = Loc.t("rolepick.title")
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_font_size_override("font_size", 46)
+	t.add_theme_font_override("font", TITLE_FONT)
+	t.add_theme_font_size_override("font_size", 42)
 	t.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))
 	t.position = Vector2(dx, 26)
 	t.size = Vector2(1280, 60)
@@ -40,7 +47,7 @@ func _build() -> void:
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
-	row.position = Vector2(56.0 + dx, 150)
+	row.position = Vector2(56.0 + dx, 145)
 	root.add_child(row)
 	for r in [1, 2, 3, 4, 5]:
 		row.add_child(_card(r))
@@ -72,9 +79,11 @@ func _card(r: int) -> PanelContainer:
 	var sel: bool = r == selected
 	var pc := PanelContainer.new()
 	pc.custom_minimum_size = Vector2(CARD_W, CARD_H)
+	pc.focus_mode = Control.FOCUS_ALL
+	pc.tooltip_text = Loc.t("role.%d" % r) + " — " + Loc.t("role.%d.d" % r)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.10, 0.13, 0.21, 0.98) if sel else Color(0.055, 0.06, 0.09, 0.95)
-	sb.set_corner_radius_all(14)
+	sb.bg_color = Color(0.12, 0.20, 0.29, 1.0) if sel else Color(0.075, 0.105, 0.15, 1.0)
+	sb.set_corner_radius_all(22)
 	sb.set_border_width_all(3 if sel else 1)
 	sb.border_color = Color(1.0, 0.82, 0.35, 0.9) if sel else Color(1, 1, 1, 0.22)
 	sb.content_margin_left = 14
@@ -83,13 +92,22 @@ func _card(r: int) -> PanelContainer:
 	sb.content_margin_bottom = 10
 	pc.add_theme_stylebox_override("panel", sb)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 6)
+	vb.add_theme_constant_override("separation", 3)
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.add_child(vb)
+	# Fictional educational artwork, never a real athlete's classification.
+	var art := TextureRect.new()
+	art.texture = ROLE_ART[r - 1]
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.custom_minimum_size = Vector2(0, 68)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(art)
 	var num := Label.new()
 	num.text = str(r)
 	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	num.add_theme_font_size_override("font_size", 62)
+	num.add_theme_font_override("font", TITLE_FONT)
+	num.add_theme_font_size_override("font_size", 42)
 	num.add_theme_color_override("font_color",
 		Color(1.0, 0.86, 0.45) if sel else Color(1, 1, 1, 0.55))
 	num.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -105,14 +123,14 @@ func _card(r: int) -> PanelContainer:
 	vb.add_child(nm)
 	var ds := Label.new()
 	ds.text = Loc.t("role.%d.d" % r)
-	ds.add_theme_font_size_override("font_size", 16)
+	ds.add_theme_font_size_override("font_size", 15)
 	ds.modulate = Color(1, 1, 1, 0.85)
 	ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ds.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(ds)
 	var hn := Label.new()
 	hn.text = Loc.t("role.%d.hint" % r)
-	hn.add_theme_font_size_override("font_size", 15)
+	hn.add_theme_font_size_override("font_size", 14)
 	hn.add_theme_color_override("font_color", Color(0.55, 0.85, 1.0))
 	hn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hn.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -121,7 +139,10 @@ func _card(r: int) -> PanelContainer:
 	pc.gui_input.connect(func(ev: InputEvent):
 		if ev is InputEventMouseButton and ev.pressed \
 		and ev.button_index == MOUSE_BUTTON_LEFT:
-			_select(rr))
+			_select(rr)
+		elif ev.is_action_pressed("ui_accept"):
+			_select(rr)
+			get_viewport().set_input_as_handled())
 	return pc
 
 func _select(r: int) -> void:

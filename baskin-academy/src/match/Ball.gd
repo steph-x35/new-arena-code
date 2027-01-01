@@ -40,6 +40,8 @@ var _pa_he := 49.0                # where it is taken in the hand
 var shot_result_pending := false
 var rattled := false               # true: ha gia' toccato il ferro su questo tiro
 var made_flag := false
+var layup_bank := false
+var _pa_handoff := false
 var swish_clean := false   # nothing but net (louder swish)
 var last_touch_team := 0
 var is_free_throw := false   # this shot counts one and skips normal possession
@@ -100,10 +102,11 @@ func detach() -> void:
 	pass_arc = 0.0
 	_pa_who = null
 
-func shoot(from: Vector2, target: Vector2, apex: float, flight_time: float, made: bool, by: Node, rim_h := -1.0) -> void:
+func shoot(from: Vector2, target: Vector2, apex: float, flight_time: float, made: bool, by: Node, rim_h := -1.0, start_height := 67.0) -> void:
 	## Solve a ballistic arc that lands on the rim in `flight_time` seconds.
 	global_position = from
-	h = 67.0
+	h = start_height
+	layup_bank = false
 	shooter = by
 	made_flag = made
 	shot_result_pending = true
@@ -176,6 +179,25 @@ func landing_spot() -> Vector2:
 	_land_ok = true
 	return p
 
+func bank_toward(target: Vector2, flight_time: float) -> void:
+	# Rebound from the actual impact point/height to the rim; retain the same
+	# shooter, make/miss verdict and pending foul throughout the flight.
+	var k := AIR
+	var f: float = (1.0 - exp(-k * flight_time)) / k
+	_ana_from = global_position
+	_ana_h0 = h
+	_ana_v0 = (target - global_position) / f
+	_ana_vh0 = (court.RIM_HEIGHT - h + (G / k) * flight_time) / f - G / k
+	_ana_t = 0.0
+	_ana_T = flight_time
+	_ana = true
+	vel = _ana_v0
+	vh = _ana_vh0
+	prev_pos = global_position
+	prev_h = h
+	layup_bank = false
+
+
 func kill_analytic() -> void:
 	## After any rim/board interaction the ball switches back to plain
 	## Euler physics: bounces and loose-ball rolls do not need arc exactness.
@@ -212,9 +234,10 @@ func pass_to(from: Vector2, target: Vector2, speed: float, by: Node, to_player: 
 	_pa_speed = speed
 	_pa_dist0 = maxf(from.distance_to(target), 1.0)
 	_pa_hump = clampf(8.0 + d.length() * 0.030, 8.0, 30.0)
+	_pa_handoff = to_player is BallPlayer and to_player.role <= 2 and d.length() < 190.0
 	_pa_hs = 55.0
 	_pa_he = 49.0
-	if to_player is BallPlayer and to_player.role <= 2 and d.length() < 190.0:
+	if _pa_handoff:
 		# CONSEGNA (hand-off): la palla passa di mano in mano, bassa e subito.
 		_pa_hump = 5.0
 		_pa_hs = 49.0
@@ -294,6 +317,16 @@ func _physics_process(delta: float) -> void:
 		# MAGNET: no gravity, no floor. The ball is steered at the receiver's
 		# hands, so it meets him in the run and never slips past.
 		_pa_t += delta
+		# Ordinary passes use HCL's exact interpolation and height. Baskin's
+		# pivot hand-off remains a close hand-to-hand action.
+		if not _pa_handoff and is_instance_valid(_pa_who):
+			var progress: float = clampf(_pa_t / maxf(_pa_T, 0.12), 0.0, 1.0)
+			global_position = _pa_from.lerp(_pa_who.global_position, progress)
+			h = 55.0 + sin(progress * PI) * 12.0
+			prev_pos = global_position
+			prev_h = h
+			queue_redraw()
+			return
 		var aim: Vector2 = _pa_to
 		if is_instance_valid(_pa_who) and _pa_who is BallPlayer and not _pa_who.has_ball:
 			# Where his hands are NOW, with a whisker of lead so the ball closes

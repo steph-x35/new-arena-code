@@ -93,6 +93,7 @@ func _ready() -> void:
 	Events.rule.connect(_on_rule)
 	_build_inbound_transition()
 	court.inbound_transition.connect(_on_inbound_transition)
+	court.free_throw_transition.connect(_on_free_throw_transition)
 	court.pivot_declare.connect(_on_pivot_declare)
 	Sfx.start_crowd()
 	Sfx.set_match_live(true)
@@ -122,9 +123,8 @@ func _ready() -> void:
 	add_child(nf)
 	# Hold play for the countdown: nobody moves until "GO!".
 	court.play_live = false
-	if court.onboarding:
-		# PRIMA PARTITA: prima i consigli (al tocco), POI il 3-2-1.
-		_setup_onboarding()
+	if not bool(Game.profile.get("baskin_onboarded", false)):
+		# Optional first-match explanations, without objectives or progression.
 		_tip_step = 0
 		_show_tip()
 		tip_left = 0.0
@@ -392,7 +392,8 @@ func _process(delta: float) -> void:
 	# The green band tightens with distance (from half court it is a sliver),
 	# and it always matches what the sim scores.
 	var mft: float = court.px_to_ft(u.global_position.distance_to(court.attack_hoop_for(u)))
-	var mw: Dictionary = ShotSystem.shot_windows(mft, court.user_heat)
+	var skill := ShotSystem.rating_for_distance(float(u.ratings["close"]), float(u.ratings["mid"]), float(u.ratings["three"]), mft)
+	var mw: Dictionary = ShotSystem.shot_windows(mft, court.user_heat, skill)
 	meter.perfect_window = float(mw["perfect"])
 	meter.good_window = float(mw["good"])
 	_place_meter()
@@ -848,6 +849,13 @@ func _button(txt: String, pos: Vector2, sz: Vector2, on_down: Callable, on_up: C
 func _shoot_down() -> void:
 	var u := court.user
 	if u == null: return
+	# A free throw is a separate dead-ball state: never run live-play
+	# inbound, catch cooldown, dunk or behind-the-hoop checks here.
+	if court.ft_active:
+		if court.free_throws_armed() and court.ft_shooter == u and u.has_ball:
+			u.shot_charge = 0.0
+			u.shot_ideal = 0.5
+		return
 	if court._inbound_preparing or court.inbound_wait > 0.0:
 		if u == court._inbounder:
 			court._finish_inbound(null)
@@ -872,6 +880,9 @@ func _shoot_down() -> void:
 		else:
 			u.chase(h.global_position)
 		return
+	if u.own_miss_rebound:
+		Events.toast.emit(Loc.t("match.rebound.pass_out"))
+		return
 	# RETE ANTI TIRO-RIMBAMBITO: un tocco arrivato insieme alla ricezione (il
 	# tap della rimessa che finisce sul bottone TIRA) non parte piu' come
 	# tiro da meta' campo — mezzo secondo di grazia dalla presa.
@@ -885,12 +896,19 @@ func _shoot_down() -> void:
 		# Close enough to throw it down: skip the meter entirely.
 		u.do_dunk()
 		return
+	# HCL layup on a classic hoop; keep role 3 and role 4 restrictions.
+	var drive: Vector2 = court.attack_hoop_for(u) - u.global_position
+	if (court.one_on_one or u.role == 5) and not u.posting and not court.behind_hoop(u) 	and not court.is_side_hoop(court.attack_hoop_for(u)) and court.px_to_ft(drive.length()) < 8.0:
+		u.do_layup()
+		return
 	# At the free-throw line the routine is always the same: charge the meter
 	# toward the fixed ideal and release.
 	if court.behind_hoop(u):
 		Events.toast.emit("No shot from behind the hoop")
 		return
-	if court.ft_active and court.ft_shooter == u:
+	# Il metro del libero parte solo a velo alzato: durante la transizione del
+	# fallo lo schermo e' coperto e il tiro non deve nemmeno armarsi.
+	if court.free_throws_armed() and court.ft_shooter == u:
 		u.shot_charge = 0.0
 		u.shot_ideal = 0.5
 		return
@@ -1472,12 +1490,30 @@ func _build_inbound_transition() -> void:
 	inbound_veil.add_child(inbound_caption)
 
 func _on_inbound_transition(_duration: float) -> void:
+	# "RIMESSA" di norma, "FALLO · RIMESSA" quando nasce da un fallo.
+	_play_veil(Loc.t(court.inbound_caption_key),
+		Court.INBOUND_FADE_IN, 0.0, Court.INBOUND_FADE_OUT)
+
+func _on_free_throw_transition(shots: int) -> void:
+	# Stesso velo, tempi piu' larghi: qui si vede la scena del fallo sparire,
+	# la fila sistemarsi e il campo tornare — non un salto secco.
+	_play_veil(Loc.t("match.ft.transition") % shots,
+		Court.FT_FADE_IN, Court.FT_HOLD, Court.FT_FADE_OUT)
+
+## Il velo delle transizioni: cala, resta pieno un istante (e' li' che il
+## campo si riordina, al coperto) e si alza. Una sola curva per rimessa e
+## tiro libero, cosi' i due momenti si sentono come lo stesso gesto.
+func _play_veil(text: String, fade_in: float, hold: float, fade_out: float) -> void:
 	if is_instance_valid(inbound_tween): inbound_tween.kill()
-	inbound_caption.text = Loc.t("match.inbound.transition")
+	inbound_caption.text = text
 	inbound_veil.modulate.a = 0.0
 	inbound_tween = create_tween()
-	inbound_tween.tween_property(inbound_veil, "modulate:a", 1.0, Court.INBOUND_FADE_IN).set_trans(Tween.TRANS_SINE)
-	inbound_tween.tween_property(inbound_veil, "modulate:a", 0.0, Court.INBOUND_FADE_OUT).set_trans(Tween.TRANS_SINE)
+	inbound_tween.tween_property(inbound_veil, "modulate:a", 1.0, fade_in) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if hold > 0.0:
+		inbound_tween.tween_interval(hold)
+	inbound_tween.tween_property(inbound_veil, "modulate:a", 0.0, fade_out) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 func _build_rule_card() -> void:
 	## The contextual rule explainer: top-right, shows the rule behind every

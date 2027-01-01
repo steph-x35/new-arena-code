@@ -6,6 +6,8 @@ extends Node2D
 ## beside it, so a first-timer knows exactly what to press first.
 
 @onready var root: Control = $UI/Root
+const TITLE_FONT = preload("res://assets/TitleSans-Bold.ttf")
+const ARENA = preload("res://assets/menu-arena.jpg")
 
 var bg: Node2D
 var buildings := []
@@ -22,8 +24,21 @@ func _ready() -> void:
 	vw = maxf(vs.x, 1280.0)
 	var dx := UIKit.center_dx(root)
 
+	# Keep a photographic-style backdrop separate from the controls.
+	var hero := TextureRect.new()
+	hero.texture = ARENA
+	hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	hero.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(hero)
+	var shade := ColorRect.new()
+	shade.color = Color(0.025, 0.035, 0.065, 0.68)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(shade)
 	bg = Node2D.new()
-	bg.z_index = -5
+	bg.z_index = 0
 	bg.draw.connect(_draw_bg)
 	root.add_child(bg)
 
@@ -65,8 +80,9 @@ func _ready() -> void:
 	title_l = Label.new()
 	title_l.text = "BASKIN ACADEMY"
 	title_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_l.add_theme_font_size_override("font_size", 96)
-	title_l.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))
+	title_l.add_theme_font_override("font", TITLE_FONT)
+	title_l.add_theme_font_size_override("font_size", 76)
+	title_l.add_theme_color_override("font_color", Color(1.0, 0.98, 0.94))
 	title_l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.65))
 	title_l.add_theme_constant_override("shadow_offset_x", 4)
 	title_l.add_theme_constant_override("shadow_offset_y", 5)
@@ -111,25 +127,11 @@ func _draw_bg() -> void:
 	var vs: Vector2 = root.get_viewport_rect().size
 	var sw := maxf(vs.x, 1280.0)
 	var sh := maxf(vs.y, 720.0)
-	# vertical gradient: ink at the top, warmer charcoal at the horizon
-	for i in 24:
-		var k := float(i) / 24.0
-		bg.draw_rect(Rect2(0, k * sh, sw, sh / 24.0 + 1.0),
-			Art.INK.lerp(Color(0.16, 0.12, 0.10), k * 0.8))
-	# court-line motif: a giant faint centre circle behind the title
-	bg.draw_arc(Vector2(sw * 0.5, sh * 1.25), 560, 0, TAU, 64, Color(0.949, 0.420, 0.114, 0.10), 3.0)
-	bg.draw_arc(Vector2(sw * 0.5, sh * 1.25), 400, 0, TAU, 64, Color(0.949, 0.420, 0.114, 0.07), 2.0)
-	# skyline silhouette with lit windows
-	for b in buildings:
-		var top := sh - float(b["h"])
-		bg.draw_rect(Rect2(b["x"], top, b["w"], b["h"]), Color(0.045, 0.050, 0.068))
-		for w in b["wins"]:
-			bg.draw_rect(Rect2(b["x"] + w[0], top + w[1], 6, 8),
-				Color(0.98, 0.78, 0.26, w[2]))
+	# Restrained court lines over the arena, never obscuring the controls.
+	bg.draw_arc(Vector2(sw * 0.5, sh * 1.25), 560, 0, TAU, 64, Color(1.0, 0.7, 0.4, 0.07), 2.0)
 	# drifting embers
 	for m in motes:
 		bg.draw_circle(m["p"], m["r"], Color(0.949, 0.420, 0.114, m["a"]))
-	_draw_hero_hoop()
 
 ## The baskin signature as hero art: one pole, TWO baskets — 2.20 m and
 ## 1.20 m — in spotlight, right of the buttons. Scale: 90 px = 1 m, floor

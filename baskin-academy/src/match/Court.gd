@@ -147,6 +147,16 @@ var ft_shooter: BallPlayer = null
 var ft_total := 0
 var ft_left := 0
 var ft_timer := 0.0                 # NPC routine timer, see _process
+## TRANSIZIONE DEL TIRO LIBERO (v1.19): il fallo non deve teletrasportare
+## nessuno davanti agli occhi. Il velo cala, la fila si sistema al coperto,
+## il velo si alza. `_ft_ready` resta false finche' la fila non e' a posto:
+## ne' l'utente ne' l'IA possono tirare mentre lo schermo e' coperto.
+var _ft_ready := false
+var _ft_epoch := 0
+var _ft_watch := 0.0              # rete di sicurezza sotto il velo                  # annulla una transizione rimasta in volo
+const FT_FADE_IN := 0.18            # il velo cala
+const FT_HOLD := 0.12               # buio pieno: qui avviene lo spostamento
+const FT_FADE_OUT := 0.26           # il velo si alza
 
 var hoops := [Vector2(-COURT_W * 0.5 + FIBA_HOOP_INSET, 0), Vector2(COURT_W * 0.5 - FIBA_HOOP_INSET, 0)]
 var side_hoops := [Vector2(0, -COURT_H * 0.5), Vector2(0, COURT_H * 0.5)]   # baskin: team 0 far, team 1 near
@@ -188,13 +198,9 @@ func _ready() -> void:
 	randomize()
 	if Game.profile.has("next_match_mode") and String(Game.profile["next_match_mode"]) == "1v1":
 		one_on_one = true
-	# ONBOARDING: la PRIMA partita porta tre obiettivi didattici (consegna,
-	# canestro del pivot, canestro classico). Consumato subito: se si esce
-	# a meta', al prossimo match si riparte da capo.
-	onboarding = not one_on_one \
-		and bool(Game.profile.get("baskin_onboarding", false))
-	if onboarding:
-		Game.profile["baskin_onboarding"] = false
+	# No objective checklist: keep teaching tips independent of match goals.
+	onboarding = false
+	Game.profile["baskin_onboarding"] = false
 	if one_on_one:
 		team_size = 1
 		# Both players attack the SAME rim in a half-court game.
@@ -536,13 +542,9 @@ func give_ball(p: BallPlayer) -> void:
 		p.tutor = last_passer
 	if p.role == 1:
 		p.pivot_clock = 10.0
-		# Rev.19: il ruolo 1 COMUNICA PRIMA la scelta — 1 tiro da 3 punti
-		# oppure 2 tiri da 2 punti. L'IA decide da sola; per l'utente ci
-		# pensa _pivot_decl_watch() quando il gioco e' VIVO (v1.21.2: alla
-		# palla a due si riceve a gioco fermo e il pannello si trovava
-		# sopra una partita gia' ripartita).
+		# Variante della prova: un solo tiro da tre anche per il ruolo 1.
 		if p.pivot_decl == "" and not one_on_one and not p.is_user:
-			p.pivot_decl = "two" if randf() < 0.6 else "one"
+			p.pivot_decl = "one"
 	elif p.role == 2:
 		p.pivot_clock = 7.0 if p.variant == "2R" else 10.0
 	else:
@@ -579,13 +581,18 @@ func try_grab(p: BallPlayer) -> bool:
 		Events.toast.emit(Loc.t("match.area.reach"))
 		return false
 	var prev_team: int = possession
+	# attach() clears ball.shooter, so retain the actual shooter before the catch.
+	var own_side_miss: bool = rebound_watch > 0.0 and ball.shooter == p and p.role == 2
+	# A new legal possession clears any prior rebound restriction.
+	p.own_miss_rebound = false
 	give_ball(p)
 	# Rebounds: the pivot who grabbed his OWN miss may not shoot again, he
 	# must move the ball out to the rebounders.
 	if p.role <= 2:
-		if rebound_watch > 0.0 and ball.shooter != null and ball.shooter == p:
+		if own_side_miss:
 			p.own_miss_rebound = true
-			p.pivot_clock = 10.0 if p.wheelchair else 5.0
+			p.pivot_clock = 10.0 if p.wheelchair or p.variant == "2T" else 5.0
+			Events.toast.emit(Loc.t("match.rebound.pass_out"))
 	shot_clock = maxf(shot_clock, 14.0)
 	_shoot_call = false
 	if p.is_user: box["reb"] += 1
@@ -969,6 +976,13 @@ func _end_quarter() -> void:
 	_inbound_preparing = false
 	_inbound_requested = false
 	inbound_wait = 0.0
+	# Un tiro libero non puo' sopravvivere al suono della sirena: annulla la
+	# transizione eventualmente in volo e togli lo stato, altrimenti il quarto
+	# dopo comincia con la fila ancora schierata.
+	_ft_epoch += 1
+	_ft_ready = false
+	ft_active = false
+	ft_shooter = null
 	if is_fixture and not user_on_court and not finished:
 		unbench_user()
 		benched_time = 0.0
@@ -1086,7 +1100,7 @@ func behind_hoop(p: BallPlayer) -> bool:
 		return p.global_position.x > hoop.x + 8.0
 	return p.global_position.x < hoop.x - 8.0
 
-func attempt_shot(shooter: BallPlayer, timing_err: float) -> void:
+func attempt_shot(shooter: BallPlayer, timing_err: float, layup := false) -> void:
 	if not shooter.has_ball or not play_live: return
 	if behind_hoop(shooter):
 		Events.toast.emit("No shot from behind the hoop")
@@ -1127,7 +1141,9 @@ func attempt_shot(shooter: BallPlayer, timing_err: float) -> void:
 	var going_away: bool = shooter.velocity.dot(hoop_dir.normalized()) < -60.0
 	var back_to: bool = signf(float(shooter.facing)) != signf(hoop_dir.x) \
 		and absf(hoop_dir.x) > 1.0   # spalle al canestro
-	if going_away and dist_ft < 8.0 and not shooter.posting:
+	if layup:
+		Events.popup.emit("LAYUP", shooter.global_position, Color(0.75, 0.9, 1.0), false)
+	elif going_away and dist_ft < 8.0 and not shooter.posting:
 		contest *= 0.55
 		timing_err *= 1.20
 		Events.popup.emit("REVERSE", shooter.global_position, Color(0.8, 0.9, 1.0), true)
@@ -1197,6 +1213,7 @@ func attempt_shot(shooter: BallPlayer, timing_err: float) -> void:
 		if shooter.is_user: box["fga"] += 1
 		return
 
+	var release_offset: Dictionary = shooter.carry_ball_offset() if layup else {"active": false}
 	shooter.has_ball = false
 	shooter.stamina -= lerpf(2.0, 7.0, clampf(dist_ft / 26.0, 0.0, 1.0))
 
@@ -1237,7 +1254,13 @@ func attempt_shot(shooter: BallPlayer, timing_err: float) -> void:
 	ball.shot_hoop = hoop
 	ball.shot_is_side = is_side_hoop(hoop)
 	ball.shot_value = bpts
-	ball.shoot(shooter.global_position + Vector2(0, -50), aim, 480.0, flight, res["made"], shooter, rim_height_of(hoop, shooter.role))
+	if layup:
+		aim = hoop + Vector2(signf(hoop.x) * 50.0, 0.0)
+		flight = 0.55
+	var shot_from: Vector2 = shooter.global_position + Vector2(float(release_offset.get("x", 0.0)), 0.0) if layup else shooter.global_position + Vector2(0, -50)
+	var shot_height: float = float(release_offset.get("h", 67.0)) if layup else 67.0
+	ball.shoot(shot_from, aim, 520.0 if layup else 480.0, flight, res["made"], shooter, rim_height_of(hoop, shooter.role) + (25.0 if layup else 0.0), shot_height)
+	ball.layup_bank = layup
 	ball.last_touch_team = shooter.team
 
 	# Bullet-time / Slow-mo (da Hoop City): al buzzer o su un tiro clutch
@@ -1276,7 +1299,7 @@ func attempt_shot(shooter: BallPlayer, timing_err: float) -> void:
 			_voice("rebound", 2.5)
 		# BASKIN: after the pivot's shot the ball is alive around his area —
 		# two rebounders per team from outside, the pivot may step in.
-		if shooter.role <= 2 and is_side_hoop(hoop) and not one_on_one:
+		if shooter.role == 2 and is_side_hoop(hoop) and not one_on_one:
 			_open_pivot_rebound(shooter)
 	shot_clock = maxf(shot_clock, 2.0)
 
@@ -1433,10 +1456,15 @@ func check_ball_collisions(b: Ball) -> void:
 		if (hoop.x < 0 and b.global_position.x < board_x and b.vel.x < 0) \
 		or (hoop.x > 0 and b.global_position.x > board_x and b.vel.x > 0):
 			b.global_position.x = board_x
+			if b.layup_bank:
+				Sfx.play("trial_backboard", -7.0)
+				var target: Vector2 = hoop + Vector2(randf_range(-4.0, 4.0), randf_range(-6.0, 6.0)) if b.made_flag else hoop + Vector2(-signf(hoop.x) * randf_range(48.0, 65.0), randf_range(-35.0, 35.0))
+				b.bank_toward(target, 0.30)
+				return
 			b.vel.x = -b.vel.x * 0.55
 			b.vel.y *= 0.8
 			b.kill_analytic()
-			Sfx.play("backboard", -7.0)
+			Sfx.play("trial_backboard", -7.0)
 			Events.shake.emit(0.28)
 			_net_bump(_hidx, 0.35)
 			_rim_quake(_hidx, 0.30)
@@ -1467,7 +1495,10 @@ func check_ball_collisions(b: Ball) -> void:
 				b.global_position = hoop - rn * 9.0
 				b.vh = randf_range(500.0, 640.0)
 				b.vel = rn * randf_range(30.0, 60.0) + Vector2(randf_range(-35, 35), randf_range(-35, 35))
-				Sfx.play("rim", -0.5, randf_range(0.95, 1.08))
+				if b.made_flag:
+					Sfx.play("trial_made_rim", -3.5)
+				else:
+					Sfx.court_rim_miss()
 				Events.shake.emit(0.60)
 				_rim_fx("rattle", hoop, _rim_h)
 				_net_bump(_hidx, 0.9)
@@ -1483,7 +1514,7 @@ func check_ball_collisions(b: Ball) -> void:
 			b.kill_analytic()
 			b.vh = absf(b.vh) * Ball.REST_RIM
 			b.vel = b.vel.bounce(nrm) * 0.55
-			Sfx.play("rim", -3.5, randf_range(0.94, 1.06))
+			Sfx.court_rim_miss()
 			Events.shake.emit(0.32)
 			_net_bump(_hidx, 0.85)
 			_rim_quake(_hidx, 0.45)
@@ -1548,7 +1579,7 @@ func on_dunk_started(p: BallPlayer) -> void:
 	p.grab_rim()
 	# Rim-rattler: the impact carries the whole stack -- shake, rim clang and
 	# the loudest crowd pop in the game.
-	Sfx.play("dunk", 1.0)
+	Sfx.play("trial_dunk", -1.0)
 	Sfx.haptic(60)
 	Sfx.cheer(true)
 	Events.shake.emit(1.0)
@@ -1618,7 +1649,7 @@ func _score_basket(b: Ball) -> void:
 		b.dunk_drop = 1.0
 		b.global_position = hoop
 		b.h = RIM_HEIGHT + 8.0
-		Sfx.play("swish", -4.0)
+		Sfx.court_swish()
 		Sfx.cheer(false)
 		Events.popup.emit("+1", hoop, Color(0.7, 1.0, 0.75), false)
 		_net_bump(hoop_index_of(hoop), 1.0)
@@ -1641,7 +1672,7 @@ func _score_basket(b: Ball) -> void:
 	total_makes += 1
 	_add_score(shooter, pts)
 	bench_cheer[shooter.team] = 3.0        # la sua panchina si alza
-	Sfx.play("swish", -1.5 if b.swish_clean else -3.5)
+	Sfx.court_swish()
 	Sfx.cheer(beyond_arc)
 	Events.shake.emit(0.5 if beyond_arc else 0.32)
 	var pop_extra := ""
@@ -1744,7 +1775,10 @@ func resolve_missed_shot(b: Ball) -> void:
 			return
 		_missed_last_free_throw(b)
 		return
-	if b.shooter != null and is_instance_valid(b.shooter) and b.shooter.role <= 2 and not one_on_one:
+	if b.shooter != null and is_instance_valid(b.shooter) and b.shooter.role == 1 and not one_on_one and b.shot_is_side:
+		_inbound(1 - b.shooter.team, side_hoops[b.shooter.team])
+		return
+	if b.shooter != null and is_instance_valid(b.shooter) and b.shooter.role == 2 and not one_on_one:
 		# BASKIN: a pivot's miss stays ALIVE: two players per team crash the
 		# board from outside the semicircle while the pivot may step in. If
 		# nobody can take it, the ball goes back outside the small areas.
@@ -1789,6 +1823,31 @@ func resolve_missed_shot(b: Ball) -> void:
 			Color(0.60, 0.88, 1.0), false)
 		Sfx.add_hype(0.05)
 	Events.toast.emit(Loc.t("t.rebound") % best.jersey_num)
+
+## Rebounders assemble as soon as a role-2 pivot receives the ball. Two per
+## team, outside the arc; the delivering tutor is not a rebounder.
+func side_rebound_slot(p: BallPlayer) -> Variant:
+	if one_on_one or not play_live or ft_active or p.role <= 2:
+		return null
+	var pivot := ball_handler()
+	if pivot == null or pivot.role != 2 or pivot.own_miss_rebound:
+		return null
+	if p == pivot.tutor:
+		return null
+	var eligible: Array = []
+	for q in players:
+		if q.team == p.team and q.role > 2 and q != pivot.tutor and not q.entering and not q.leaving:
+			eligible.append(q)
+	var hoop: Vector2 = side_hoops[pivot.team]
+	eligible.sort_custom(func(a, b): return a.global_position.distance_squared_to(hoop) < b.global_position.distance_squared_to(hoop))
+	var rank := eligible.find(p)
+	if rank < 0 or rank > 1:
+		return null
+	var sx := -1.0 if rank == 0 else 1.0
+	var inward := -signf(hoop.y)
+	var angle: float = 0.48 if p.team == pivot.team else 1.02
+	var radius: float = SIDE_DASH_R + 30.0 if pivot.variant == "2R" else SIDE_AREA_R + 30.0
+	return hoop + Vector2(sx * sin(angle), inward * cos(angle)) * radius
 
 ## A pivot's shot is up for grabs: the two closest role 3-5 of each team
 ## are the rebounders (four in all, per the regulation), the pivot may enter.
@@ -1839,17 +1898,27 @@ func _pivot_dead_ball() -> void:
 	_inbound(1 - team, rebound_hoop if rebound_hoop.length() > 1.0 else side_hoops[team])
 
 signal inbound_transition(duration: float)
-const INBOUND_FADE_IN := 0.12
-const INBOUND_FADE_OUT := 0.18
+## Il fallo che porta in lunetta: stessa transizione morbida della rimessa,
+## con la sua scritta ("TIRI LIBERI ×2"). Emesso quando lo schermo comincia
+## a coprirsi, prima che la fila venga sistemata.
+signal free_throw_transition(shots: int)
+const INBOUND_FADE_IN := 0.30
+const INBOUND_FADE_OUT := 0.32
+## Testo mostrato sotto il velo: la rimessa normale dice "RIMESSA", quella
+## che nasce da un fallo dice "FALLO · RIMESSA". Lo legge la MatchScene.
+var inbound_caption_key := "match.inbound.transition"
 var _inbound_epoch := 0
 var _inbound_preparing := false
 var _inbound_requested := false
 var _inbound_caller: BallPlayer = null
 
-func _inbound(team: int, from_hoop: Vector2 = Vector2.ZERO) -> void:
+func _inbound(team: int, from_hoop: Vector2 = Vector2.ZERO, caption_key := "") -> void:
 	if finished: return
 	_inbound_epoch += 1
 	var epoch := _inbound_epoch
+	# La scritta sotto il velo: "RIMESSA" di norma, "FALLO · RIMESSA" quando
+	# la rimessa nasce da un fallo.
+	inbound_caption_key = caption_key if caption_key != "" else "match.inbound.transition"
 	possession = team
 	restarting = true
 	play_live = false
@@ -1891,6 +1960,8 @@ func _inbound(team: int, from_hoop: Vector2 = Vector2.ZERO) -> void:
 		if m != inbounder and (m as BallPlayer).role > 2:
 			receiver = m
 			break
+	if team == 0 and is_instance_valid(user) and user_on_court and user.role > 2 and user != inbounder:
+		receiver = user
 	if receiver == null:
 		receiver = mates[0]
 	if from_hoop.length() > 1.0 and is_side_hoop(from_hoop):
@@ -1967,7 +2038,7 @@ func inbound_defense_target(d: BallPlayer) -> Vector2:
 func _place_inbound_defense() -> void:
 	_assign_man(1 - possession, Time.get_ticks_msec())
 	for d in players:
-		if d.team == possession or d.role <= 2 or d.is_user or d.entering or d.leaving:
+		if d.team == possession or d.role <= 2 or d.entering or d.leaving:
 			continue
 		d.global_position = inbound_defense_target(d)
 		d.velocity = Vector2.ZERO
@@ -2028,6 +2099,10 @@ func pass_allowed(from: BallPlayer, to: BallPlayer, notify := true) -> bool:
 		if notify and from.is_user:
 			Events.toast.emit(Loc.t("match.deliver.two_man"))
 		return false
+	if not one_on_one and from.own_miss_rebound and (to.role <= 2 or in_side_area(to.global_position)):
+		if notify and from.is_user:
+			Events.toast.emit(Loc.t("match.rebound.pass_out"))
+		return false
 	# The pivot may not hand it straight back to the tutor who just fed him.
 	if not one_on_one and from.role <= 2 and from.tutor != null and to == from.tutor:
 		if notify and from.is_user:
@@ -2042,7 +2117,7 @@ func do_pass(from: BallPlayer, to: BallPlayer) -> void:
 	_inbound_feed = false
 	last_passer = from
 	last_pass_time = Time.get_ticks_msec() / 1000.0
-	var speed: float = lerpf(500.0, 820.0, from.ratings["pass"] / 99.0)
+	var speed: float = lerpf(700.0, 1120.0, from.ratings["pass"] / 99.0)
 	if feed: speed = maxf(speed, 1100.0)
 	var gap: float = from.global_position.distance_to(to.global_position)
 	# Da vicino, dentro l'area laterale, non e' un passaggio lanciato ma una
@@ -2055,7 +2130,10 @@ func do_pass(from: BallPlayer, to: BallPlayer) -> void:
 	# re-aiming there every frame while it flies (Ball._physics_process), so a
 	# man on the run is met where he actually is, and the pass is taken in the
 	# hands instead of chased -- fluid, direct, magnetic.
-	ball.pass_to(from.ball_anchor(), to.ball_anchor(), speed, from, to)
+	if to.role <= 2 and gap < 190.0:
+		ball.pass_to(from.ball_anchor(), to.ball_anchor(), speed, from, to)
+	else:
+		ball.pass_to(from.global_position, to.global_position, speed, from, to)
 	ball.pass_target = to
 	# interception check along the lane — rare, only a hand right on the line
 	for d in players:
@@ -2109,11 +2187,13 @@ func on_turnover(from: BallPlayer, to: BallPlayer) -> void:
 ## ANY change of possession is a dead ball: the new attacking team throws the
 ## ball in from the sideline/baseline. Used by steals, interceptions and
 ## defensive rebounds, so play always restarts the same way.
-func _possession_restart(team: int, reason := "Turnover") -> void:
+func _possession_restart(team: int, reason := "Turnover", caption_key := "") -> bool:
 	if one_on_one or finished or ft_active or restarting or inbound_wait > 0.0:
-		return
-	Events.toast.emit(reason)
-	_inbound(team, _side_near_ball())
+		return false
+	if reason != "":
+		Events.toast.emit(reason)
+	_inbound(team, _side_near_ball(), caption_key)
+	return true
 
 ## Loose ball picked up by the OTHER team: hand it over with a throw-in.
 func _after_loose_grab(p: BallPlayer, prev_team: int) -> void:
@@ -2171,7 +2251,7 @@ var charges := [0, 0]              # falli in attacco fischiati, per squadra
 
 func _charge_check(delta: float) -> void:
 	_charge_cd = maxf(0.0, _charge_cd - delta)
-	if _charge_cd > 0.0 or ft_active or inbound_wait > 0.0:
+	if _charge_cd > 0.0 or ft_active or inbound_wait > 0.0 or restarting:
 		return
 	var h: BallPlayer = ball_handler()
 	if h == null or not h.has_ball or h.jumping or h.dunking or h.hanging:
@@ -2218,7 +2298,11 @@ func call_charge(offender: BallPlayer, defender: BallPlayer) -> void:
 		stat_add("tov", 1)
 		Events.shake.emit(0.35)
 	possession = defender.team
-	_turnover_to(defender.team)
+	# Fallo in attacco = palla morta: si riprende con la RIMESSA, non con un
+	# passaggio di palla istantaneo. Cosi' anche questo fallo ha la sua
+	# transizione morbida invece del teletrasporto del pallone.
+	if not _possession_restart(defender.team, "", "match.foul.transition"):
+		_turnover_to(defender.team)
 
 func _turnover_to(team: int) -> void:
 	possession = team
@@ -2244,7 +2328,9 @@ func call_foul(defender: BallPlayer, victim: BallPlayer, pts_attempt := 0) -> vo
 	var bonus: bool = team_fouls[defender.team] >= 5
 	if pts_attempt <= 0 and not bonus:
 		Events.toast.emit(Loc.t("t.foul.inbound"))
-		_possession_restart(victim.team, "Foul")
+		# Il fallo senza tiri si riprende con la rimessa: stessa transizione
+		# morbida, ma la scritta dice che nasce da un fallo.
+		_possession_restart(victim.team, "Foul", "match.foul.transition")
 		return
 	if pts_attempt <= 0:
 		Events.toast.emit(Loc.t("t.foul.bonus"))
@@ -2256,6 +2342,27 @@ func call_foul(defender: BallPlayer, victim: BallPlayer, pts_attempt := 0) -> vo
 ## middle of the free-throw line and takes his shots. Everything else on the
 ## floor freezes until the last one lands.
 func _start_free_throws(victim: BallPlayer, shots: int) -> void:
+	_prepare_free_throws(victim, shots)
+	var epoch := _ft_epoch
+	# Il velo comincia a calare ADESSO, mentre i giocatori sono ancora dove
+	# il fallo e' stato fischiato: si vede la scena reale, non un salto.
+	free_throw_transition.emit(shots)
+	await get_tree().create_timer(FT_FADE_IN).timeout
+	if epoch != _ft_epoch or finished or not ft_active:
+		return
+	_arrange_free_throws()
+	# Buio pieno: il tiro parte solo quando il velo ha finito di calare.
+	await get_tree().create_timer(FT_HOLD).timeout
+	if epoch != _ft_epoch or finished or not ft_active:
+		return
+	ft_timer = 1.0
+	_ft_ready = true
+
+## Stati del tiro libero, tutti SUBITO (la palla e' morta dall'istante del
+## fischio): e' solo il posizionamento che aspetta il velo.
+func _prepare_free_throws(victim: BallPlayer, shots: int) -> void:
+	_ft_epoch += 1
+	_ft_ready = false
 	_inbound_epoch += 1
 	_inbound_preparing = false
 	_inbound_requested = false
@@ -2271,6 +2378,16 @@ func _start_free_throws(victim: BallPlayer, shots: int) -> void:
 	# the HIGH side basket from the dashed line (the 2R's spot). A pivot who
 	# is fouled shoots at his own side basket, from his usual spot.
 	ft_side = not one_on_one and victim.role <= 3
+	if ball != null:
+		ball.live = false
+		ball.shot_result_pending = false
+
+## Posizionamento al coperto: la vittima sulla lunetta, la fila nelle corsie.
+## Tutto quello che prima "compariva" di colpo succede qui, sotto il velo.
+func _arrange_free_throws() -> void:
+	var victim := ft_shooter
+	if not ft_active or victim == null or not is_instance_valid(victim):
+		return
 	var hoop: Vector2 = hoop_for(victim.team)
 	var dir := -1.0 if hoop.x > 0.0 else 1.0
 	if ft_side:
@@ -2289,16 +2406,27 @@ func _start_free_throws(victim: BallPlayer, shots: int) -> void:
 	# corsia, gli altri fuori dall'arco. Serve perche' sull'ULTIMO libero
 	# sbagliato la palla resta VIVA e il rimbalzo si gioca davvero.
 	_line_up_for_free_throws(victim, hoop, dir, ft_side)
-	if ball != null:
-		ball.live = false
-		ball.shot_result_pending = false
 	give_ball(victim)
-	Events.toast.emit("Free throws ×%d" % shots)
+	Events.toast.emit("Free throws ×%d" % ft_total)
+
+## Stessa sequenza senza velo, in un frame: la usano gli strumenti che
+## fotografano la fila del tiro libero (Batch13Shot) e i test headless.
+func _start_free_throws_instant(victim: BallPlayer, shots: int) -> void:
+	_prepare_free_throws(victim, shots)
+	_arrange_free_throws()
+	_ft_ready = true
+
+## Vero solo quando la fila e' a posto e il velo si e' alzato. La MatchScene
+## lo usa per non far partire il metro del tiro mentre lo schermo e' coperto.
+func free_throws_armed() -> bool:
+	return ft_active and _ft_ready
 
 ## The user's shot-meter release lands here; NPC shooters run a timed routine
 ## in _process instead.
 func free_throw_release(shooter: BallPlayer, err: float) -> void:
-	if not ft_active or shooter != ft_shooter:
+	# `_ft_ready` e' false mentre il velo copre la scena: nessun tiro parte
+	# prima che la fila sia a posto e lo schermo torni visibile.
+	if not ft_active or not _ft_ready or shooter != ft_shooter:
 		return
 	_ft_shoot(err)
 
@@ -2331,6 +2459,16 @@ func _process(delta: float) -> void:
 			or (ball.live and ball.shooter == user))
 	if not ft_active or finished:
 		return
+	if not _ft_ready:
+		# Rete di sicurezza: se la transizione non si chiude per qualsiasi
+		# motivo, il libero si arma lo stesso invece di fermare la partita.
+		_ft_watch += delta
+		if _ft_watch < 2.0:
+			return
+		_arrange_free_throws()
+		ft_timer = 1.0
+		_ft_ready = true
+	_ft_watch = 0.0
 	if ft_shooter == null or not is_instance_valid(ft_shooter):
 		_end_free_throws()
 		return
@@ -2415,6 +2553,8 @@ func _line_up_for_free_throws(victim: BallPlayer, hoop: Vector2, dir: float,
 func _missed_last_free_throw(b: Ball) -> void:
 	ft_left = maxi(0, ft_left - 1)
 	ft_active = false
+	_ft_ready = false
+	_ft_epoch += 1
 	ft_shooter = null
 	restarting = false
 	_ft_keep_possession = false
@@ -2451,6 +2591,8 @@ func _missed_last_free_throw(b: Ball) -> void:
 
 func _end_free_throws() -> void:
 	ft_active = false
+	_ft_ready = false
+	_ft_epoch += 1
 	var shooter := ft_shooter
 	ft_shooter = null
 	if ball != null:
@@ -2716,40 +2858,14 @@ func baskin_ai_may_shoot(p: BallPlayer, hoop: Vector2) -> bool:
 		return false
 	return true
 
-## 3 SECONDS and 5 SECONDS, the two time infractions baskin actually calls
-## (Regola 8). The key rule only ever counts the ATTACKING side, only while the
-## ball is in play and held (a shot in the air stops the count), and never for
-## the pivots (roles 1-2 live in their side area, which is not the key).
+## Closely guarded five-second count; there is no three-second paint rule.
 func _time_infractions(delta: float) -> void:
 	if one_on_one or finished or not play_live or restarting or ft_active:
 		return
 	var h := ball_handler()
 	_key_warn_cd = maxf(0.0, _key_warn_cd - delta)
 	_guard_warn_cd = maxf(0.0, _guard_warn_cd - delta)
-	# --- 3 SECONDS in the key -------------------------------------------------
-	var live_hold: bool = h != null
-	for p in players:
-		if p.role <= 2 or p.team != possession:
-			continue
-		var key_x: float = COURT_W * 0.5 - FIBA_KEY_LEN
-		var hoop_x: float = signf(attack_hoop_for(p).x)
-		var in_key: bool = live_hold and absf(p.global_position.x) > key_x \
-			and signf(p.global_position.x) == hoop_x \
-			and absf(p.global_position.y) < FIBA_PAINT_W * 0.5
-		if not in_key:
-			_key_time.erase(p.get_instance_id())
-			continue
-		var t: float = float(_key_time.get(p.get_instance_id(), 0.0)) + delta
-		_key_time[p.get_instance_id()] = t
-		if t > 2.0 and t < 3.0 and _key_warn_cd <= 0.0:
-			_key_warn_cd = 1.0
-			# L'avviso vale per TUTTI (non solo l'utente): quando il fischio
-			# arriva, si capisce da chi e perche'.
-			Events.toast.emit(Loc.t("t.three_sec_warn") + "  ·  R" + str(p.role))
-		if t >= 3.0:
-			_key_time.clear()
-			_violation(p, "v_3sec")
-			return
+	# Baskin: no three-second key violation.
 	# --- 5 SECONDS, closely guarded ------------------------------------------
 	if h != null and h.role > 2:
 		var guarded := false
@@ -3206,7 +3322,20 @@ func _assign_man(team: int, now: int) -> void:
 	# starts by matching equal role numbers, and only the leftovers fall back
 	# to the general rule (the lower role may take a higher one).
 	if not one_on_one:
-		for dd in defenders.duplicate():
+		if is_instance_valid(user) and user.role == 5 and user.team != team and user_on_court and free_opp.has(user):
+			var guard: BallPlayer = null
+			var nearest := INF
+			for candidate in free_def:
+				if candidate.role == 5 and not candidate.entering and not candidate.leaving:
+					var dist: float = candidate.global_position.distance_to(user.global_position)
+					if dist < nearest:
+						guard = candidate
+						nearest = dist
+			if guard != null:
+				_man_marks[guard.get_instance_id()] = user.get_instance_id()
+				free_def.erase(guard)
+				free_opp.erase(user)
+		for dd in free_def.duplicate():
 			var dref0: BallPlayer = dd
 			var best_o0: BallPlayer = null
 			var bd0 := 1e18
@@ -3921,17 +4050,12 @@ func pivot_declared(choice: String) -> void:
 		_decl_hold = false
 
 func _pivot_decl_watch() -> void:
-	## Rev.19 (v1.21.2): la domanda al pivot utente parte quando il gioco e'
-	## VIVO e ha lui la palla — in qualsiasi modo l'abbia presa (tip della
-	## palla a due, rimessa, passaggio, consegna). Chiederla dentro give_ball
-	## rompeva alla palla a due: la ricezione precede il GO, cosi' il pannello
-	## restava sopra una partita gia' ripartita senza poterla fermare.
+	## Variante di gioco: il ruolo 1 usa sempre un solo tiro da tre.
 	if _decl_hold or one_on_one or ft_active or finished or not play_live:
 		return
 	if ball == null or not (ball.holder is BallPlayer):
 		return
 	var h: BallPlayer = ball.holder
 	if h.role == 1 and h.is_user and h.has_ball and h.pivot_decl == "":
-		_decl_hold = true
-		play_live = false
-		pivot_declare.emit(h)
+		h.pivot_decl = "one"
+

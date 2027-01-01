@@ -1,30 +1,50 @@
 extends Node
 ## Central audio: one-shot SFX pool, reactive crowd bed and looping music.
-## Autoloaded as `Sfx`. Every sound in the game is procedural (assets/sfx),
-## so there are no licensing dependencies. Volumes follow the Settings sliders.
+## Autoloaded as `Sfx`. Volumes follow the Settings sliders; the user's
+## supplied crowd chants and horn live alongside the existing sound assets.
 
 const SFX_DIR := "res://assets/sfx/"
 const POOL_SIZE := 18
+const DUNK_HEY := preload("res://assets/sfx/user/dunk-hey.mp3")
+const USER_HORN := preload("res://assets/sfx/user/nba-horn.mp3")
+const DEFENSE_CHANTS := [preload("res://assets/sfx/user/defense-chant.mp3"), preload("res://assets/sfx/user/defense-nba.mp3")]
 
 ## Every one-shot in the game. Kept as an explicit list so the export packer
 ## always includes them (see _ready).
 const SFX_NAMES := [
 	"backboard", "beep", "block", "body", "bounce1", "bounce2", "bounce3",
 	"buzzer", "crossover", "crowd_amb",
-	"defeat", "dunk", "go", "music_loop", "rim",
-	"shot_release", "squeak1", "squeak2", "squeak3", "steal", "swish", "traffic_loop", "ui_tap",
+	"defeat", "dunk", "go", "music_loop", "rim", "outdoor_rim_miss",
+	"shot_release", "squeak1", "squeak2", "squeak3", "steal", "swish", "traffic_loop", "nyc_street", "ui_tap",
 	"victory", "whistle", "whistle_short", "music_jazz", "music_lounge", "music_jazz2", "court_amb", "music_rhythm",
 	"rain_loop", "crowd_whistle", "crowd_cheer", "crowd_cheer2", "crowd_ooh",
 	"voice_defense", "voice_ball", "voice_shoot", "voice_pass",
 	"voice_rebound", "voice_nice",
+	"trial_dribble1", "trial_dribble2", "trial_dribble3", "trial_dunk",
+	"trial_swish_old", "trial_swish_new", "trial_made_rim", "trial_backboard",
+	"trial_miss6", "trial_miss8", "trial_miss11", "trial_miss15", "trial_miss17", "trial_miss20",
 ]
 
 var _streams: Dictionary = {}
 var _pool: Array[AudioStreamPlayer] = []
 var _pool_i := 0
+# Only SoloCourt's indoor ball/shoe sounds use this small, dedicated pool.
+# Its bus sends into SFX, so the existing SFX volume/mute still governs it.
+var _gym_pool: Array[AudioStreamPlayer] = []
+const GYM_BUS := "SoloGymEcho"
 var _bounce_i := 0
+var _trial_dribble_i := 0
+var _trial_swish_i := 0
+var _trial_miss_i := 0
 
 var crowd: AudioStreamPlayer
+var defense_chant: AudioStreamPlayer
+var defense_chant_index := 0
+var _chant_level := 0.0
+var _chant_target := 0.0
+const CHANT_FADE_IN := 1.2
+const CHANT_FADE_OUT := 1.0
+const CHANT_VOLUME_DB := -8.0
 var music: AudioStreamPlayer
 var amb: AudioStreamPlayer
 var ambient: AudioStreamPlayer        # traffic bed (city), dedicated loop
@@ -54,6 +74,10 @@ func _ready() -> void:
 	crowd = AudioStreamPlayer.new()
 	crowd.bus = "Crowd"
 	add_child(crowd)
+	defense_chant = AudioStreamPlayer.new()
+	defense_chant.bus = "Crowd"
+	defense_chant.volume_db = -8.0
+	add_child(defense_chant)
 	music = AudioStreamPlayer.new()
 	music.bus = "Music"
 	add_child(music)
@@ -74,14 +98,21 @@ func _ready() -> void:
 	# .sample remaps are), so the directory scan found nothing on Android and
 	# every Sfx.play() became a silent no-op -- the "no audio at all" bug.
 	for n in SFX_NAMES:
+		# Large ambience/music tracks are deferred only in the experimental
+		# iPhone build. Loading every WAV before the menu spikes memory.
+		if OS.has_feature("iphone_beta") and n in ["music_rhythm", "music_lounge", "music_jazz2", "court_amb", "nyc_street"]:
+			continue
 		var s = load(SFX_DIR + n + ".wav") as AudioStreamWAV
 		if s:
 			_streams[n] = s
 		else:
 			push_warning("Sfx: missing stream " + n)
+	# All existing buzzer calls now use the supplied horn without affecting
+	# the fallback loading of the other WAV effects.
+	_streams["buzzer"] = USER_HORN
 	# Garanzia di LOOP a runtime, qualunque sia lo stato dell'import: questi
 	# suoni devono girare all'infinito (pioggia, lounge, jazz, folla).
-	for n in ["traffic_loop", "rain_loop", "music_lounge", "music_jazz", "music_jazz2", "crowd_amb", "court_amb", "music_rhythm"]:
+	for n in ["traffic_loop", "nyc_street", "rain_loop", "music_lounge", "music_jazz", "music_jazz2", "crowd_amb", "court_amb", "music_rhythm"]:
 		var s: AudioStreamWAV = _streams.get(n)
 		if s != null and s.loop_mode != AudioStreamWAV.LOOP_FORWARD:
 			s.loop_mode = AudioStreamWAV.LOOP_FORWARD
@@ -91,7 +122,24 @@ func _ready() -> void:
 				else s.data.size() / 2
 	apply_settings()
 
+func _get_stream(name: String) -> AudioStream:
+	var stream: AudioStream = _streams.get(name)
+	if stream == null and OS.has_feature("iphone_beta") and name in SFX_NAMES:
+		var wav := load(SFX_DIR + name + ".wav") as AudioStreamWAV
+		if wav != null:
+			if name in ["traffic_loop", "nyc_street", "rain_loop", "music_lounge", "music_jazz", "music_jazz2", "crowd_amb", "court_amb", "music_rhythm"]:
+				wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+				wav.loop_begin = 0
+				wav.loop_end = wav.data.size() * 2 if wav.format == AudioStreamWAV.FORMAT_IMA_ADPCM else wav.data.size() / 2
+			_streams[name] = wav
+			stream = wav
+	return stream
+
 func apply_settings() -> void:
+	# Settings can load before this autoload has created its audio buses.
+	# _ready applies them again as soon as all four buses exist.
+	if AudioServer.get_bus_index("SFX") < 0 or AudioServer.get_bus_index("Music") < 0 or AudioServer.get_bus_index("Voice") < 0 or AudioServer.get_bus_index("Crowd") < 0:
+		return
 	var sfx_v: float = float(Settings.get_v("sfx", 1.0))
 	var mus_v: float = float(Settings.get_v("music", 0.7))
 	var voice_v: float = float(Settings.get_v("voice", 1.0))
@@ -105,6 +153,12 @@ func apply_settings() -> void:
 	_crowd_base_db = linear_to_db(maxf(crowd_v, 0.0001))
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Crowd"), _crowd_base_db)
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Crowd"), crowd_v <= 0.001)
+
+# Longer single pulse only for the player's successful dunk.
+const DUNK_HAPTIC_MS := 260
+
+func dunk_haptic() -> void:
+	haptic(DUNK_HAPTIC_MS)
 
 ## Micro-vibrazione aptica per mobile (safe e silenziosa su desktop/web)
 func haptic(ms: int = 50) -> void:
@@ -128,7 +182,7 @@ func play(name: String, volume_db := 0.0, pitch := 1.0) -> void:
 	_play_impl(_pool, name, volume_db, pitch)
 
 func _play_impl(pool: Array, name: String, volume_db: float, pitch: float) -> void:
-	var s: AudioStreamWAV = _streams.get(name)
+	var s: AudioStream = _get_stream(name)
 	if s == null:
 		return
 	var p: AudioStreamPlayer = pool[0]
@@ -143,13 +197,69 @@ func _play_impl(pool: Array, name: String, volume_db: float, pitch: float) -> vo
 ## phase into a machine-gun effect. Pitch nudges with ball speed/height.
 ## Il palleggio suona SEMPRE identico: stesso campione, stessa altezza.
 ## (La rotazione bounce1/2/3 resta per i rimbalzi liberi a terra.)
-func dribble_thud() -> void:
+func _ensure_gym_echo() -> void:
+	var idx: int = AudioServer.get_bus_index(GYM_BUS)
+	if idx < 0:
+		AudioServer.add_bus()
+		idx = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(idx, GYM_BUS)
+		AudioServer.set_bus_send(idx, "SFX")
+		var reverb := AudioEffectReverb.new()
+		reverb.room_size = 0.48
+		reverb.damping = 0.72
+		reverb.wet = 0.12
+		reverb.dry = 1.0
+		reverb.predelay_msec = 18.0
+		AudioServer.add_bus_effect(idx, reverb)
+	AudioServer.set_bus_effect_enabled(idx, 0, true)
+	if _gym_pool.is_empty():
+		for i in 6:
+			var player := AudioStreamPlayer.new()
+			player.bus = GYM_BUS
+			add_child(player)
+			_gym_pool.append(player)
+
+func stop_gym_echo() -> void:
+	# Stop only the gym pool and its tail when leaving the scene; no SFX,
+	# music, crowd or voice bus is changed.
+	for player in _gym_pool:
+		player.stop()
+	var idx: int = AudioServer.get_bus_index(GYM_BUS)
+	if idx >= 0 and AudioServer.get_bus_effect_count(idx) > 0:
+		AudioServer.set_bus_effect_enabled(idx, 0, false)
+
+func dribble_thud(gym_echo := false) -> void:
 	# Da solo resta DELICATO a -13.5. Sopra il pubblico (scrimmage/partite)
 	# il file utente guadagna 2 dB: prima il letto della folla lo copriva
 	# del tutto (-6..-8 dB del letto vs -13 dB del palleggio).
 	# In partita il thud sale sopra il letto di folla (stesso suono
 	# delicato dei court solo, qui +4.5 dB per restare udibile).
-	play("bounce1", -9.0 if crowd.playing else -13.5, 1.0)
+	var volume: float = -9.0 if crowd.playing else -13.5
+	if gym_echo:
+		_ensure_gym_echo()
+		_play_impl(_gym_pool, "bounce1", volume, 1.0)
+	else:
+		play("bounce1", volume, 1.0)
+
+# Solo preview only: fire one of the three takes on the existing ball contact.
+func trial_dribble(gym_echo := false) -> void:
+	var name: String = "trial_dribble%d" % (1 + _trial_dribble_i % 3)
+	_trial_dribble_i += 1
+	if gym_echo:
+		_ensure_gym_echo()
+		_play_impl(_gym_pool, name, 7.0, 1.0)
+	else:
+		play(name, 7.0)
+
+func trial_swish() -> void:
+	var names := ["trial_swish_old", "trial_swish_new"]
+	play(names[_trial_swish_i % names.size()], -2.5)
+	_trial_swish_i += 1
+
+func trial_rim_miss() -> void:
+	var names := ["trial_miss6", "trial_miss8", "trial_miss11", "trial_miss15", "trial_miss17", "trial_miss20"]
+	play(names[_trial_miss_i % names.size()], -5.0)
+	_trial_miss_i += 1
 
 func bounce(pitch := 1.0) -> void:
 	var n: String = "bounce%d" % (1 + (_bounce_i % 3))
@@ -173,15 +283,44 @@ func start_crowd() -> void:
 				crowd.stream = st
 		if crowd.stream == null:
 			crowd.stream = _streams.get("crowd_amb")
+	if crowd.stream != null and not crowd.playing:
 		_crowd_vol = -14.0
 		crowd.volume_db = -14.0
 		crowd.play()
 		set_hype(0.0)
 
 func stop_crowd() -> void:
+	stop_defense_chant(true)
 	if crowd.playing:
 		crowd.stop()
 	_hype = 0.0
+
+# Crowd chants are separate from the SFX pool so Crowd settings control them
+# and we can stop them immediately when the possession changes.
+func play_defense_chant() -> void:
+	if not match_live or defense_chant == null or defense_chant.playing:
+		return
+	defense_chant.stream = DEFENSE_CHANTS[defense_chant_index % DEFENSE_CHANTS.size()]
+	defense_chant_index += 1
+	_chant_level = 0.0
+	_chant_target = 1.0
+	defense_chant.volume_db = -80.0
+	defense_chant.play()
+
+func stop_defense_chant(immediate := false) -> void:
+	_chant_target = 0.0
+	if immediate and defense_chant != null:
+		_chant_level = 0.0
+		defense_chant.stop()
+
+func _update_defense_chant(delta: float) -> void:
+	if defense_chant == null or not defense_chant.playing:
+		return
+	var fade_time := CHANT_FADE_IN if _chant_target > _chant_level else CHANT_FADE_OUT
+	_chant_level = move_toward(_chant_level, _chant_target, delta / fade_time)
+	defense_chant.volume_db = CHANT_VOLUME_DB + linear_to_db(maxf(_chant_level, 0.0001))
+	if _chant_level <= 0.0 and _chant_target == 0.0:
+		defense_chant.stop()
 
 ## Ambiente del court ESTERNO (registrazione dell'utente): player dedicato,
 ## non puo' essere rubato dal pool dei one-shot.
@@ -191,7 +330,7 @@ func start_amb() -> void:
 		amb.bus = "SFX"
 		add_child(amb)
 	if amb.stream == null or not amb.playing:
-		amb.stream = _streams.get("court_amb")
+		amb.stream = _get_stream("court_amb")
 		amb.volume_db = -9.0
 		amb.play()
 
@@ -225,6 +364,7 @@ func ooh() -> void:
 		play("crowd_ooh", -7.0, randf_range(0.95, 1.06))
 
 func _process(delta: float) -> void:
+	_update_defense_chant(delta)
 	_squeak_cd = maxf(0.0, _squeak_cd - delta)
 	if _duck_t > 0.0:
 		_duck_t -= delta
@@ -259,11 +399,16 @@ func _process(delta: float) -> void:
 				_hype = minf(_hype + randf_range(0.06, 0.20), 1.0)
 
 # ----------------------------------------------------------------- ambient
-## City street bed: RIMOSSO dal mix su richiesta — la citta' suona solo
-## jazz (+ pioggia quando piove). La funzione resta come no-op per non
-## toccare tutti i call site.
+## NYC street ambience: traffic and distant conversations, on the SFX bus.
 func start_traffic() -> void:
-	pass
+	var s: AudioStreamWAV = _get_stream("nyc_street") as AudioStreamWAV
+	if s == null:
+		return
+	if ambient.stream == s and ambient.playing:
+		return
+	ambient.stream = s
+	ambient.volume_db = -20.0
+	ambient.play()
 
 ## Pioggia leggera: solo quando il meteo e' "rain", molto sotto ogni musica.
 func start_rain() -> void:
@@ -283,7 +428,7 @@ func stop_traffic() -> void:
 
 # ------------------------------------------------------------------- music
 func play_music(name := "music_loop") -> void:
-	var s: AudioStreamWAV = _streams.get(name)
+	var s: AudioStreamWAV = _get_stream(name) as AudioStreamWAV
 	if s == null or (music.stream == s and music.playing):
 		return
 	music.stream = s
@@ -326,17 +471,32 @@ func play_life() -> void:
 
 ## Sneaker stop on parquet, rate limited so stops never machine-gun.
 var _sq_i := 0
-func squeak() -> void:
+func squeak(gym_echo := false) -> void:
 	# I TRE STRIDORI REALI dell'utente (shoes squeak.mp3): rotazione con
 	# pitch leggermente variabile, resta raro e discreto come da regola.
 	if _squeak_cd > 0.0:
 		return
 	_squeak_cd = 0.32
 	_sq_i += 1
-	play("squeak%d" % (1 + (_sq_i % 3)), -2.0, randf_range(0.95, 1.12))
+	var name: String = "squeak%d" % (1 + (_sq_i % 3))
+	var pitch: float = randf_range(0.95, 1.12)
+	if gym_echo:
+		_ensure_gym_echo()
+		_play_impl(_gym_pool, name, -2.0, pitch)
+	else:
+		play(name, -2.0, pitch)
 
 ## On-court shout from a team-mate ("defense", "ball", ...). Loaded only when
 ## the voice clips exist; a silent no-op otherwise (solo courts never call it).
+func dunk_exclamation() -> void:
+	# The supplied short NBA-style voice stays on the Voice volume bus.
+	var p: AudioStreamPlayer = _vpool.pop_front()
+	_vpool.append(p)
+	p.stream = DUNK_HEY
+	p.volume_db = -7.0
+	p.pitch_scale = randf_range(0.97, 1.03)
+	p.play()
+
 func voice(id: String, volume_db := 0.0) -> void:
 	_play_impl(_vpool, "voice_" + id, volume_db, randf_range(0.90, 1.04))
 	# dip the crowd bed so the shout reads clearly over the arena
@@ -347,3 +507,4 @@ func set_match_live(v: bool) -> void:
 	match_live = v
 	if not v:
 		_chaos_t = 0.0
+		stop_defense_chant(true)

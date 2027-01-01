@@ -5,10 +5,12 @@
   const $ = (s) => document.querySelector(s);
 
   // Parametri 2026 (indicativi, editabili dall'utente)
+  // Scaglioni IRPEF 2026 (L. 199/2025): la seconda aliquota e' scesa
+  // dal 35% al 33% dal 1 gennaio 2026. Struttura a TRE scaglioni, non
+  // quattro: il 25% sulla fascia 15.000-28.000 non esiste piu' dal 2024.
   const IRPEF_BRACKETS = [
-    { upTo: 15000, rate: 0.23 },
-    { upTo: 28000, rate: 0.25 },  // scaglione 25% dal 2024
-    { upTo: 50000, rate: 0.35 },
+    { upTo: 28000, rate: 0.23 },
+    { upTo: 50000, rate: 0.33 },
     { upTo: Infinity, rate: 0.43 },
   ];
 
@@ -44,7 +46,6 @@
     umbria: 'Umbria', valle: "Valle d'Aosta", veneto: 'Veneto',
   };
 
-  const FAM = { coniuge: 1220, sotto3: 950, f3_10: 840, f10_18: 695, oltre18: 540 };
 
   /* ---------- helpers ---------- */
   function parseNum(v) {
@@ -94,21 +95,25 @@
     return tax;
   }
 
-  function detrazioneLavoro(imponibile) {
-    if (imponibile <= 0) return 0;
-    if (imponibile <= 15000) return 1955; // comunque limitata all'IRPEF dovuta
-    if (imponibile <= 28000) return 1955 * (28000 - imponibile) / 13000;
-    return 0;
+  // Art. 13 TUIR: ipotesi semplificata di lavoro per l'intero anno.
+  function detrazioneLavoro(reddito) {
+    if (reddito <= 0) return 0;
+    let det = 0;
+    if (reddito <= 15000) det = 1955;
+    else if (reddito <= 28000) det = 1910 + 1190 * (28000 - reddito) / 13000;
+    else if (reddito <= 50000) det = 1910 * (50000 - reddito) / 22000;
+    if (reddito > 25000 && reddito <= 35000) det += 65;
+    return det;
   }
 
   /* ---------- calcolo ---------- */
   function compute() {
-    const lordo = parseNum($('#lordo').value);
+    const lordo = Math.max(0, parseNum($('#lordo').value));
     const mensilita = parseInt($('#mensilita').value, 10) || 13;
-    const inpsRate = parseNum($('#inps').value) / 100;
-    const regRate = parseNum($('#reg-rate').value) / 100;
-    const comRate = parseNum($('#com-rate').value) / 100;
-    const comExempt = parseNum($('#com-exempt').value);
+    const inpsRate = Math.min(100, Math.max(0, parseNum($('#inps').value))) / 100;
+    const regRate = Math.min(100, Math.max(0, parseNum($('#reg-rate').value))) / 100;
+    const comRate = Math.min(100, Math.max(0, parseNum($('#com-rate').value))) / 100;
+    const comExempt = Math.max(0, parseNum($('#com-exempt').value));
     const comune = $('#comune').value.trim();
     const regione = $('#regione').value;
 
@@ -125,18 +130,15 @@
       const manual = $('#det-manual').value.trim();
       detLavoro = manual ? parseNum(manual) : 0;
     }
-    const detFamiglia =
-      parseInt($('#coniuge').value, 10) * FAM.coniuge +
-      parseInt($('#figli-0-3').value, 10) * FAM.sotto3 +
-      parseInt($('#figli-3-10').value, 10) * FAM.f3_10 +
-      parseInt($('#figli-10-18').value, 10) * FAM.f10_18 +
-      parseInt($('#figli-18').value, 10) * FAM.oltre18;
+    // Nessuna spettanza per familiari e' presunta: inserimento manuale informato.
+    const detFamiglia = Math.max(0, parseNum($('#det-famiglia').value));
 
     const detrazioni = Math.min(irpefBrutta, Math.max(0, detLavoro + detFamiglia));
     const irpefNetta = Math.max(0, irpefBrutta - detrazioni);
 
     const addRegionale = imponibile * regRate;
-    const addComunale = Math.max(0, imponibile - comExempt) * comRate;
+    // Soglia indicativa di esenzione totale, non una franchigia parziale.
+    const addComunale = imponibile <= comExempt ? 0 : imponibile * comRate;
 
     const nettoAnno = Math.max(0, lordo - inps - irpefNetta - addRegionale - addComunale);
     const nettoMese = nettoAnno / mensilita;
@@ -159,11 +161,7 @@
     $('#r-imponibile').textContent = fmt(r.imponibile);
     $('#r-irpef').textContent = '−' + fmt(r.irpefBrutta);
 
-    const nFigli =
-      parseInt($('#figli-0-3').value, 10) + parseInt($('#figli-3-10').value, 10) +
-      parseInt($('#figli-10-18').value, 10) + parseInt($('#figli-18').value, 10);
-    $('#r-det-label').textContent =
-      `Detrazioni (lavoro${nFigli || parseInt($('#coniuge').value, 10) ? ' + famiglia' : ''})`;
+    $('#r-det-label').textContent = 'Detrazioni considerate';
     $('#r-det').textContent = '−' + fmt(r.detrazioni);
     $('#r-irpef-netta').textContent = '−' + fmt(r.irpefNetta);
 
@@ -179,7 +177,7 @@
     $('#r-netto-mese').textContent = fmt(r.nettoMese);
 
     $('#out-rate').textContent =
-      r.lordo > 0 ? `Prelievo fiscale effettivo: ${fmtPct(r.prelievo)}` : 'Prelievo fiscale effettivo: —';
+      r.lordo > 0 ? `Contributi e imposte stimati: ${fmtPct(r.prelievo)}` : 'Contributi e imposte stimati: —';
   }
 
   /* ---------- init ---------- */

@@ -5,7 +5,7 @@ const BUILDINGS := [
 	{"id": "home",  "name": "Home",         "pos": Vector2(-760, 60),  "scene": "res://src/scenes/HomeScene.tscn",  "color": Color(0.35, 0.45, 0.62)},
 	{"id": "gym",   "name": "Iron Gym",     "pos": Vector2(-260, 60),  "scene": "res://src/scenes/GymScene.tscn",   "color": Color(0.62, 0.38, 0.30)},
 	{"id": "court", "name": "Team Court",   "pos": Vector2(300, 60),   "scene": "res://src/scenes/TeamCourt.tscn",  "color": Color(0.30, 0.55, 0.42)},
-	{"id": "arena", "name": "Riverside Arena","pos": Vector2(880, 60), "scene": "res://src/scenes/ArenaLobby.tscn",  "color": Color(0.55, 0.35, 0.62)},
+	{"id": "arena", "name": "Hoop City Arena","pos": Vector2(880, 60), "scene": "res://src/scenes/ArenaLobby.tscn",  "color": Color(0.55, 0.35, 0.62)},
 	{"id": "shop",  "name": "Fit & Kicks",  "pos": Vector2(-1180, 60), "scene": "res://src/scenes/ShopScene.tscn",  "color": Color(0.66, 0.56, 0.25)},
 	{"id": "furn",  "name": "Home & Hearth","pos": Vector2(-1460, 60), "scene": "res://src/scenes/FurnitureShop.tscn",  "color": Color(0.55, 0.50, 0.35)},
 	{"id": "books", "name": "Page & Print", "pos": Vector2(1340, 60), "scene": "res://src/scenes/BookShop.tscn", "color": Color(0.42, 0.35, 0.58)},
@@ -24,8 +24,14 @@ var _walk_accum := 0.0
 var joystick: VirtualJoystick
 
 const SPEED := 260.0
+const CITY_ZOOM := Vector2(0.88, 0.88)
+
+static func city_camera_target(player_position: Vector2) -> Vector2:
+	return player_position + Vector2(0.0, -210.0)
 
 func _ready() -> void:
+	Sfx.stop_music()
+	Sfx.start_traffic()
 	_build_world()
 	_build_hud()
 	set_process(true)
@@ -52,6 +58,7 @@ func _celebrate_title() -> void:
 
 func _exit_tree() -> void:
 	Sfx.stop_rain()
+	Sfx.stop_traffic()
 
 func _build_world() -> void:
 	tint = CanvasModulate.new()
@@ -104,7 +111,7 @@ func _build_world() -> void:
 	# what made the street view judder once you got walking.
 	var cam := Camera2D.new()
 	# Raised so the frame is the street + shop roofs, not empty tarmac below.
-	cam.zoom = Vector2(0.88, 0.88)
+	cam.zoom = CITY_ZOOM
 	add_child(cam)
 	cam.make_current()
 
@@ -212,7 +219,7 @@ func _process(delta: float) -> void:
 	# Follow the player with the sibling camera (no smoothing, so no jitter).
 	var cam := get_viewport().get_camera_2d()
 	if cam != null:
-		cam.position = player.position + Vector2(0.0, -210.0)
+		cam.position = city_camera_target(player.position)
 	# Time advances with DISTANCE walked, not with frames: the old code called
 	# Game.advance_time() every single frame while moving (the %30 gate still
 	# ran advance_time(0) on the other 29), and each call walked the profile,

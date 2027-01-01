@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Calcolatore Stipendio Netto 2026 — Lordo a Netto online gratis</title>
-  <meta name="description" content="Calcola lo stipendio netto 2026 dal lordo: IRPEF 2026 (23/25/35/43), INPS 9,19%, addizionale regionale e comunale, detrazioni per carichi di famiglia. Gratis, senza account, i dati restano nel browser." />
+  <meta name="description" content="Calcola lo stipendio netto 2026 dal lordo: IRPEF 2026 (23/33/43), INPS 9,19%, addizionali indicative e detrazioni inseribili manualmente. Gratis, senza account, i dati restano nel browser." />
   <meta name="keywords" content="calcolatore stipendio netto, lordo a netto, stipendio netto 2026, calcolo busta paga, netto dal lordo, addizionale regionale" />
   <link rel="icon" type="image/svg+xml" href="../logo-icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -77,39 +77,43 @@
     .tools { padding: 8px 0 54px; }
     .tools h2 { font-size: 1.35rem; letter-spacing: -.02em; margin: 0 0 16px; }
   </style>
+  <link rel="stylesheet" href="../lavorofacile/strumenti.css?v=1" />
+  <script src="../lavorofacile/strumenti.js?v=1" defer></script>
+  <link rel="stylesheet" href="../lavorofacile/menu-glass.css?v=1">
+  <script src="../lavorofacile/menu-glass.js?v=1" defer></script>
 </head>
-<body>
+<body class="lf-tool">
 
-  <header class="site-header no-print">
-    <div class="wrap header-inner">
-      <a class="brand" href="../" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:8px;">
-        <img src="../logo-icon.svg" alt="LF" width="28" height="28" style="border-radius:6px; display:inline-block;" />
-        <span class="brand-name">Lavoro<span>Facile</span></span>
-      </a>
-      <p class="brand-tag">Strumenti gratis per chi vive di lavoro</p>
-      <nav class="nav-links">
-        <a href="../">Fatture</a>
-        <a href="index.html" class="is-active">Stipendio netto</a>
-        <a href="../crea-cv/">Crea CV</a>
-        <a href="../calcolo-tfr/">Calcolo TFR</a>
-      </nav>
-    </div>
-  </header>
+  <header class="lf-header no-print">
+  <div class="lf-shell">
+    <a class="lf-brand" href="../lavorofacile/" aria-label="LavoroFacile, pagina principale"><img src="../logo-icon.svg" alt="" width="38" height="38"><span>Lavoro<strong>Facile</strong><small>IL LAVORO, PIÙ CHIARO</small></span></a>
+    <nav class="lf-desktop" aria-label="Navigazione principale"><details class="glass-tools"><summary>Strumenti</summary><div class="glass-tools-panel"><a href="../calcolo-tfr/"><span aria-hidden="true">€</span><div>Calcolo TFR<small>Stima la liquidazione</small></div></a><a href="../stipendio-netto/"><span aria-hidden="true">≋</span><div>Stipendio netto<small>Dal lordo al netto</small></div></a><a href="../quanto-resta/"><span aria-hidden="true">%</span><div>100 € lordi in più<small>Scopri la stima netta</small></div></a><a href="../crea-cv/"><span aria-hidden="true">✳</span><div>Crea il tuo CV<small>Compila e salva in PDF</small></div></a><a href="../index.html"><span aria-hidden="true">▤</span><div>Fatture e preventivi<small>Strumento FatturaFacile</small></div></a></div></details><a href="../lavorofacile/#kit">Kit Carriera</a><a href="../lavorofacile/#guide">Guide</a><a href="../lavorofacile/#domande">Domande</a></nav>
+    <a class="lf-cta" href="../crea-cv/">Crea il tuo CV ↗</a>
+    <button class="lf-toggle" type="button" aria-expanded="false" aria-controls="lf-mobile-menu" aria-label="Apri menu"><span></span><span></span></button>
+    <nav id="lf-mobile-menu" class="lf-mobile" aria-label="Navigazione mobile" hidden>
+      <details class="glass-tools"><summary>Strumenti gratuiti</summary><div class="glass-tools-panel"><a href="../calcolo-tfr/"><span aria-hidden="true">€</span><div>Calcolo TFR<small>Stima la liquidazione</small></div></a><a href="../stipendio-netto/"><span aria-hidden="true">≋</span><div>Stipendio netto<small>Dal lordo al netto</small></div></a><a href="../quanto-resta/"><span aria-hidden="true">%</span><div>100 € lordi in più<small>Scopri la stima netta</small></div></a><a href="../crea-cv/"><span aria-hidden="true">✳</span><div>Crea il tuo CV<small>Compila e salva in PDF</small></div></a><a href="../index.html"><span aria-hidden="true">▤</span><div>Fatture e preventivi<small>Strumento FatturaFacile</small></div></a></div></details>
+      <a href="../lavorofacile/#kit"><span>02</span> Kit Carriera <b>↗</b></a>
+      <a href="../lavorofacile/#guide"><span>03</span> Guide digitali <b>↗</b></a>
+      <a href="../lavorofacile/#domande"><span>04</span> Domande frequenti <b>↗</b></a>
+      <a class="lf-cta" href="../crea-cv/">Crea il tuo CV gratis <b>↗</b></a>
+    </nav>
+  </div>
+</header>
 
   <main>
     <section class="hero no-print">
       <div class="wrap">
         <h1>Calcolatore Stipendio Netto <em>2026</em>: da lordo a netto in 10 secondi</h1>
         <p class="hero-sub">
-          Inserisci il reddito lordo, la regione e i carichi di famiglia: ottieni subito
-          <strong>netto mensile e annuale</strong> con il dettaglio di IRPEF, INPS, addizionali e detrazioni.
+          Inserisci il reddito lordo e le aliquote disponibili: ottieni una stima del
+          <strong>netto mensile e annuale</strong> con un dettaglio semplificato di IRPEF, INPS, addizionali e detrazioni.
           Zero registrazione, i dati restano nel tuo browser.
         </p>
         <ul class="hero-badges">
           <li>✅ 100% gratuito</li>
-          <li>🇹 Parametri 2026: IRPEF 23/25/35/43 · INPS 9,19%</li>
-          <li>📍 Addizionale regionale di tutte le 20 regioni</li>
-          <li>👨‍‍👧 Detrazioni carichi di famiglia</li>
+          <li>🇹 Parametri 2026: IRPEF 23/33/43 · INPS 9,19%</li>
+          <li>📍 Aliquote regionali indicative, modificabili</li>
+          <li>👨‍‍👧 Altre detrazioni inseribili manualmente</li>
         </ul>
       </div>
     </section>
@@ -175,41 +179,24 @@
             <label>Add. comunale (%)
               <input id="com-rate" type="text" inputmode="decimal" value="0,8" />
             </label>
-            <label>Esente fino a (€)
-              <input id="com-exempt" type="text" inputmode="decimal" value="12.000" />
+            <label>Soglia di esenzione totale comunale (€)
+              <input id="com-exempt" type="text" inputmode="decimal" value="0" />
             </label>
           </div>
         </fieldset>
 
         <fieldset class="fsection">
-          <legend>3 · Carichi di famiglia</legend>
+          <legend>3 · Detrazioni</legend>
           <div class="grid2">
-            <label>Coniuge (reddito &lt; 2.880,71 €)
-              <select id="coniuge">
-                <option value="0" selected>Nessuno</option>
-                <option value="1">1 coniuge (−1.220 €)</option>
-              </select>
+            <label>Detrazione lavoro annuale (€)
+              <input id="det-manual" type="text" inputmode="decimal" placeholder="calcolata in automatico" disabled />
             </label>
-            <label>Figli sotto i 3 anni (−950 €/figlio)
-              <input id="figli-0-3" type="text" inputmode="numeric" value="0" />
-            </label>
-            <label>Figli 3–10 anni (−840 €/figlio)
-              <input id="figli-3-10" type="text" inputmode="numeric" value="0" />
-            </label>
-            <label>Figli 10–18 anni (−695 €/figlio)
-              <input id="figli-10-18" type="text" inputmode="numeric" value="0" />
-            </label>
-            <label>Figli oltre 18 anni (−540 €/figlio)
-              <input id="figli-18" type="text" inputmode="numeric" value="0" />
-            </label>
-            <label>Detrazione lavoro (€)
-              <input id="det-manual" type="text" inputmode="decimal" placeholder="calcolata in automatico" />
+            <label>Altre detrazioni annuali note (€)
+              <input id="det-famiglia" type="text" inputmode="decimal" value="0" />
             </label>
           </div>
-          <label class="checkline">
-            <input id="det-auto" type="checkbox" checked />
-            Calcola la detrazione lavoro in automatico (massimo 1.955 € per redditi fino a 15.000 €, scende a 0 a 28.000 €)
-          </label>
+          <label class="checkline"><input id="det-auto" type="checkbox" checked /> Calcola la detrazione lavoro in automatico: ipotesi di lavoro per l'intero anno.</label>
+          <p style="font-size:.82rem;color:var(--muted);margin:10px 2px 0;">Le detrazioni per familiari non sono calcolate automaticamente. Inserisci solo l'importo annuo che ti spetta, se noto. Le regole dipendono dal caso personale.</p>
         </fieldset>
       </div>
 
@@ -225,8 +212,8 @@
             <tr><td>Reddito lordo annuo</td><td id="r-lordo">0,00 €</td></tr>
             <tr class="neg"><td id="r-inps-label">INPS (9,19%)</td><td id="r-inps">−0,00 €</td></tr>
             <tr><td>Imponibile IRPEF</td><td id="r-imponibile">0,00 €</td></tr>
-            <tr class="neg"><td>IRPEF lorda (23 / 25 / 35 / 43)</td><td id="r-irpef">−0,00 €</td></tr>
-            <tr><td id="r-det-label">Detrazioni (lavoro + famiglia)</td><td id="r-det">0,00 €</td></tr>
+            <tr class="neg"><td>IRPEF lorda (23 / 33 / 43)</td><td id="r-irpef">−0,00 €</td></tr>
+            <tr><td id="r-det-label">Detrazioni considerate</td><td id="r-det">0,00 €</td></tr>
             <tr class="neg"><td>IRPEF netta</td><td id="r-irpef-netta">−0,00 €</td></tr>
             <tr class="neg"><td id="r-reg-label">Addizionale regionale (1,23%)</td><td id="r-reg">−0,00 €</td></tr>
             <tr class="neg"><td id="r-com-label">Addizionale comunale (0,8%)</td><td id="r-com">−0,00 €</td></tr>
@@ -235,11 +222,11 @@
           </tbody>
         </table>
       <div class="result-cta">
-        🧾 <strong>E tutte le altre voci della busta paga?</strong> Ratei, addizionali, giacenze, conguagli: ognuna spiegata con esempi numerici nella <a href="https://payhip.com/b/kbpxY" target="_blank" rel="noopener">Busta Paga Decodificata — 2,90 €</a>, con il controllo da 10 minuti per capire se ti pagano giusto.
+        🧾 <strong>E tutte le altre voci della busta paga?</strong> La <a href="https://payhip.com/b/kbpxY" target="_blank" rel="noopener">Busta Paga Decodificata — 2,90 €</a> raccoglie materiali introduttivi per orientarti tra le voci del cedolino.
       </div>
-      <span class="rate-badge"span class="rate-badge" id="out-rate">Prelievo fiscale effettivo: —</span>
+      <span class="rate-badge" id="out-rate">Contributi e imposte stimati: —</span>
         <div class="disclaimer">
-          ⚠️ <strong>Stima indicativa.</strong> Il calcolo usa i parametri 2026 (IRPEF 23/25/35/43 su scaglioni 15.000/28.000/50.000 €, INPS 9,19%, aliquote base addizionali) e non tiene conto di detrazioni speciali (part-time, disabilità, lavoro al sud, ecc.). Per il dato esatto della busta paga rivolgiti a un CAF o al tuo consulente.
+          ⚠️ <strong>Stima semplificata, non un cedolino.</strong> Assume un intero anno di lavoro e nessun altro reddito. Non calcola automaticamente le detrazioni familiari, il trattamento integrativo, le somme e l’ulteriore detrazione sul cuneo fiscale, né tutte le agevolazioni. Le aliquote e la soglia comunale sono solo valori indicativi: verifica le regole del tuo comune. Le mensilità sono una media, non la busta effettiva. Per decisioni economiche o verifiche rivolgiti a un CAF o consulente.
         </div>
       </div>
     </section>
@@ -249,24 +236,22 @@
 
         <!-- PROMO BUSTA PAGA DECODIFICATA (PAYHIP) -->
         <aside class="kit-promo-box" aria-label="La Busta Paga Decodificata">
-          <img src="../busta-paga-cover.png" alt="La Busta Paga Decodificata" class="kit-promo-thumb" />
+          <img src="../lavorofacile/busta-paga.jpg" alt="La Busta Paga Decodificata" class="kit-promo-thumb" />
           <div class="kit-promo-content">
             <span class="kit-promo-badge">🧾 Non capisci tutte le voci?</span>
-            <div class="kit-promo-title">La Busta Paga Decodificata: ogni voce spiegata in 1 ora</div>
+            <div class="kit-promo-title">La Busta Paga Decodificata: guida al cedolino</div>
             <p class="kit-promo-desc">
-              Perché dal lordo al netto mancano quei soldi? Ratei, INPS, IRPEF 2026, addizionali e giacenze spiegate con esempi numerici reali, più il controllo da 10 minuti per capire se la busta è sbagliata.
+              Materiali introduttivi per orientarti tra le voci della busta paga. Per controllare il tuo caso rivolgiti a un consulente del lavoro o a un sindacato.
             </p>
             <div class="kit-promo-features">
               <span>⚡ Download immediato</span>
               <span>📊 Cheat sheet mensile inclusa</span>
-              <span>🔒 Pagamento sicuro PayPal/Carte</span>
+              <span>🔒 Pagamento tramite Payhip</span>
             </div>
-            <p class="kit-quote">💬 Domanda vera arrivata sotto il nostro video: <b>«due anni con busta paga 1280 e due anni a 1600… quanto devo avere?»</b> Se anche tu guardi la busta senza capire cosa dicono i numeri, questa guida te li spiega tutti.</p>
           </div>
           <div class="kit-promo-action">
             <div class="kit-price-row">
               <span class="kit-price-curr">2,90 €</span>
-              <span class="kit-price-old">19,00 €</span>
             </div>
             <a href="https://payhip.com/b/kbpxY" target="_blank" rel="noopener" class="kit-promo-btn">
               Scarica la Guida (2,90 €) →
@@ -277,23 +262,22 @@
 
         <!-- PROMO KIT CARRIERA (PAYHIP) -->
         <aside class="kit-promo-box" aria-label="Kit Carriera LavoroFacile">
-          <img src="../kit-cover.png" alt="Kit Carriera LavoroFacile" class="kit-promo-thumb" />
+          <img src="../lavorofacile/kit-carriera.jpg" alt="Kit Carriera LavoroFacile" class="kit-promo-thumb" />
           <div class="kit-promo-content">
             <span class="kit-promo-badge">🎯 Vuoi uno stipendio più alto?</span>
-            <div class="kit-promo-title">Kit Carriera: 5 Modelli CV ATS + 10 Lettere + Guida Colloquio</div>
+            <div class="kit-promo-title">Kit Carriera: 5 modelli CV + 10 tracce di lettere + guida al colloquio</div>
             <p class="kit-promo-desc">
-              Per negoziare una RAL superiore serve presentarsi al meglio: modelli CV professionali, lettere di candidatura e le tecniche per rispondere alla domanda "Che stipendio ti aspetti?".
+              Cinque modelli CV Word, dieci tracce di lettere in Word e PDF, una guida al colloquio e istruzioni: 9 documenti da adattare alla tua esperienza. Nessuna garanzia di assunzione o lettura da parte dei sistemi di selezione.
             </p>
             <div class="kit-promo-features">
               <span>⚡ Download immediato</span>
-              <span>📝 File Word e PDF modificabili</span>
-              <span>🔒 Pagamento sicuro PayPal/Carte</span>
+              <span>📝 CV Word e tracce Word/PDF</span>
+              <span>🔒 Pagamento tramite Payhip</span>
             </div>
           </div>
           <div class="kit-promo-action">
             <div class="kit-price-row">
               <span class="kit-price-curr">4,90 €</span>
-              <span class="kit-price-old">29,00 €</span>
             </div>
             <a href="https://payhip.com/b/utzIY" target="_blank" rel="noopener" class="kit-promo-btn">
               Scarica il Kit (4,90 €) →
@@ -313,7 +297,7 @@
           <a class="tool-card" href="../crea-cv/">
             <span class="tool-icon">📄</span>
             <strong>Generatore CV</strong>
-            <p>Crea e scarica il tuo Curriculum Vitae in PDF in 5 minuti: gratis, senza account e compatibile ATS.</p>
+            <p>Crea e scarica il tuo Curriculum Vitae in PDF gratis e senza account.</p>
             <span class="tool-cta">Crea CV →</span>
           </a>
           <a class="tool-card" href="../calcolo-tfr/">
@@ -331,32 +315,28 @@
         <h2>Domande frequenti</h2>
         <details>
           <summary>Come calcola il netto?</summary>
-          <p>Parte dal lordo annuo, toglie i contributi INPS (9,19%, deducibili), calcola l'IRPEF a scaglioni (23% fino a 15.000 €, 25% fino a 28.000 €, 35% fino a 50.000 €, 43% oltre), applica le detrazioni (detrazione lavoro e carichi di famiglia) e infine sottrae le addizionali regionali e comunali. Il risultato viene diviso per le mensilità scelte (12, 13 o 14).</p>
+          <p>Parte dal lordo annuo, toglie i contributi INPS (9,19%, deducibili), calcola l'IRPEF a scaglioni (23% fino a 28.000 €, 33% fino a 50.000 €, 43% oltre), applica la detrazione lavoro stimata e le altre detrazioni inserite manualmente e infine sottrae le addizionali regionali e comunali. Il risultato viene diviso per le mensilità scelte (12, 13 o 14).</p>
         </details>
         <details>
           <summary>I risultati sono esatti come la busta paga?</summary>
-          <p>No: è una stima di orientamento, accurata per la maggior parte dei dipendenti a tempo pieno ma non per casi particolari (contratti part-time, indennità, rimborsi spese, detrazioni per disabilità o lavoro al sud). Per il dato esatto usa il cedolino o un CAF. Le aliquote preimpostate sono modificabili se la tua regione/comune hanno scaglioni diversi.</p>
+          <p>No. È una stima semplificata: esclude diverse voci e agevolazioni, incluse le misure sul cuneo fiscale. Aliquote e soglia comunale sono modificabili ma le regole locali possono essere diverse. Confronta il cedolino e chiedi una verifica a un CAF o consulente.</p>
         </details>
         <details>
           <summary>Cosa è la detrazione lavoro?</summary>
-          <p>Un bonus che riduce l'IRPEF per i redditi più bassi: massimo 1.955 € per redditi fino a 15.000 €, poi scende linearmente fino ad annullarsi a 28.000 €. Il calcolatore la applica in automatico, ma puoi inserirla a mano se conosci già l'importo esatto.</p>
+          <p>È una detrazione dall’IRPEF che dipende dal reddito complessivo e dal periodo di lavoro. La stima automatica assume lavoro per l'intero anno e nessun altro reddito; puoi inserire manualmente l'importo annuo se lo conosci. Per una verifica completa rivolgiti a un professionista.</p>
         </details>
         <details>
           <summary>Perché la regione conta?</summary>
-          <p>Sullo stesso imponibile si applica l'addizionale regionale, che varia da regione a regione (es. Veneto 1,23% unico, Lazio da 1,73% fino a 3,33% per i redditi alti) e l'addizionale comunale, che dipende dal tuo comune di residenza. A parità di stipendio, il netto mensile può cambiare di decine di euro.</p>
+          <p>Le addizionali dipendono dalle norme regionali e comunali e possono prevedere scaglioni o esenzioni. Qui sono applicate aliquote uniche modificabili: verifica i valori e le regole applicabili al tuo caso.</p>
         </details>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer no-print">
-    <div class="wrap">
-      <p>🧾 <strong>FatturaFacile</strong> — strumenti gratis per freelance e dipendenti. I tuoi dati non lasciano mai il browser.</p>
-    </div>
-  </footer>
+  <footer class="site-footer no-print"><div class="wrap"><p><strong>LavoroFacile</strong> · Strumenti gratuiti e guide per orientarti nel mondo del lavoro.</p><div class="lf-footer-links"><a href="../lavorofacile/">Pagina principale</a><a href="../lavorofacile/#strumenti">Strumenti gratuiti</a><a href="../lavorofacile/#guide">Guide digitali</a></div></div></footer>
 
   <div id="toast" class="toast no-print" role="status"></div>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

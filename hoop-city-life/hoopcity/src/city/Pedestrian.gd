@@ -15,6 +15,11 @@ var cols := {}
 var h_scale := 1.0
 var night := 0.0
 var t := 0.0
+var is_walking := false
+var crossing_state := 0 # walking, waiting, crossing out, far-side walk, crossing back, wait
+var crossing_x := 0.0
+var crossing_cooldown := 0.0
+var far_target_x := 0.0
 var _last_x := 0.0                  # repaint only when he has really moved
 
 const PAVEMENT_TOP := 252.0
@@ -51,14 +56,10 @@ func set_night(v: float) -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
-	t += delta * (6.0 + speed * 0.02)
-	position.x += dir * speed * delta
-	if position.x > 2460.0:
-		position.x = 2460.0
-		dir = -1.0
-	if position.x < -1680.0:
-		position.x = -1680.0
-		dir = 1.0
+	var may_cross := false
+	if crossing_state in [1, 5] and StreetTraffic.may_start_crossing():
+		may_cross = _crossing_is_clear()
+	_advance(delta, may_cross)
 	# Cull work off screen: no repaint while the pedestrian is far from the
 	# camera, which keeps a dozen walkers from costing anything most frames.
 	var cam := get_viewport().get_camera_2d()
@@ -66,10 +67,72 @@ func _process(delta: float) -> void:
 		visible = false
 		return
 	visible = true
-	# Repaint only when he has actually walked a couple of pixels: the shared
-	# avatar is the same cost as the player's, and nine of them re-drawing at
-	# 60 fps was the other half of the street stutter.
 	queue_redraw()
+
+## Move first, then choose the pose from actual movement. Waiting pedestrians
+## have a motionless idle pose and do not advance their walk animation.
+func _advance(delta: float, may_cross: bool) -> void:
+	var previous_position := position
+	crossing_cooldown = maxf(0.0, crossing_cooldown - delta)
+	if crossing_state == 0:
+		var previous_x := position.x
+		position.x += dir * speed * delta
+		var crossing := roundf(position.x / StreetTraffic.CROSSING_INTERVAL) * StreetTraffic.CROSSING_INTERVAL
+		if crossing_cooldown <= 0.0 and crossing >= -900.0 and crossing <= 1800.0 and (crossing - previous_x) * (crossing - position.x) <= 0.0:
+			crossing_x = crossing
+			position.x = crossing
+			crossing_state = 1
+	else:
+		_crossing_step(delta, may_cross)
+	if position.x > 2460.0:
+		position.x = 2460.0
+		dir = -1.0
+	if position.x < -1680.0:
+		position.x = -1680.0
+		dir = 1.0
+	is_walking = position.distance_squared_to(previous_position) > 0.000001
+	if is_walking:
+		t += delta * (6.0 + speed * 0.02)
+
+## A pedestrian can enter only during the early red phase and after cars
+## already inside the crossing have cleared. The return uses a later red.
+func _crossing_is_clear() -> bool:
+	var parent := get_parent()
+	if parent == null:
+		return true
+	for car in parent.get_children():
+		if car.get_script() == preload("res://src/city/Car.gd") and absf(car.position.x - crossing_x) < 90.0:
+			return false
+	return true
+
+func _crossing_step(delta: float, allowed: bool) -> void:
+	match crossing_state:
+		1:
+			position.y = move_toward(position.y, 325.0, speed * delta)
+			if position.y >= 325.0 and allowed:
+				crossing_state = 2
+		2:
+			position.y = move_toward(position.y, 580.0, 95.0 * delta)
+			if position.y >= 580.0:
+				# Continue along the opposite sidewalk, naturally leaving the
+				# camera view instead of vanishing or instantly turning around.
+				if (crossing_x >= 1800.0 and dir > 0.0) or (crossing_x <= -900.0 and dir < 0.0):
+					dir = -dir
+				far_target_x = crossing_x + dir * StreetTraffic.CROSSING_INTERVAL
+				crossing_state = 3
+		3:
+			position.x = move_toward(position.x, far_target_x, speed * delta)
+			if is_equal_approx(position.x, far_target_x):
+				crossing_x = far_target_x
+				crossing_state = 5
+		5:
+			if allowed:
+				crossing_state = 4
+		4:
+			position.y = move_toward(position.y, 310.0, 95.0 * delta)
+			if position.y <= 310.0:
+				crossing_state = 0
+				crossing_cooldown = 12.0
 
 func _draw() -> void:
 	var h := 62.0 * h_scale
@@ -85,4 +148,4 @@ func _draw() -> void:
 		else:
 			c[k] = cols[k]
 	Avatar.draw_body(self, Vector2.ZERO, h, dir,
-		Avatar.pose(Avatar.RUN, t), c, false, true, false)
+		Avatar.pose(Avatar.RUN if is_walking else Avatar.IDLE, t if is_walking else 0.0), c, false, true, false)
